@@ -5,7 +5,7 @@
 
 ## Как читать документ
 
-- **Схема** — электрическая связь, видимая на Rev. 3A; это не подтверждение собранной платы.
+- **Схема** — электрическая связь, видимая на Rev. 3A; 
 - **Код STM32** — поведение исходников `DIME-TILL-DEATH/pangaea_cp100fx`, ветка `dev`, проверенный checkout `f5b4ab0`.
 - **Документация ADI/AKM/ST** — требования и функции микросхем; это не подтверждение, что плата или код настроены именно так.
 - **Проверить** — факт нельзя определить только по схеме и имеющемуся коду; необходимы измерения или согласование с разработчиком платы.
@@ -212,6 +212,3 @@ CCES создаёт `.ldr` из `.dxe` и сегментов, описанных
 - [`ADSP-21489 SPI slave boot example (ADI EngineerZone)`](https://ez.analog.com/dsp/sharc-processors/a/documents/DO26057/example-for-spi-slave-boot-mode-for-adsp-21489-using-cces): полезен для сравнения альтернативного Slave Boot режима; он не является предписанием менять boot strap CP100FX.
 - [`Bit-reverse loader stream for ADSP-214xx SPI slave boot (ADI EngineerZone)`](https://ez.analog.com/dsp/software-and-development-tools/cces/a/documents/DO16077/bit-reverse-the-loader-file-in-the-adsp-214xx-spi-slave-boot-mode): относится к Slave Boot; не переносить его настройки на Master Boot без сверки с текущей версией CCES и HRM.
 
-## Ограничения текущих свидетельств
-
-Нет исходников прошивки SHARC, исходного CCES-проекта, LDF/DXE, описания handshake со стороны DSP, подтверждённых осциллограмм, BOM и измерений собранной PCB. Поэтому нельзя утверждать фактическую совместимость встроенных `.ldr` с Master Boot, реальную функцию SSEL на DPI_P01, точное выравнивание первых dummy/boot байтов, частоту ядра/аудио, настройку SPORT/SRU или адреса SDRAM только по этому документу. Подтверждённое схемой направление `BOOT_CFG=001` и настройка STM32 в SPI slave не являются конфликтом ролей; первоочередная проверка — снять команду и ответный MISO stream, определить владельца `ADSP_CS` при boot и сравнить с Master Boot header/packing из HRM.
