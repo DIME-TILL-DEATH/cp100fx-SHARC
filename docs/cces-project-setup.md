@@ -2,18 +2,23 @@
 
 ## Результат и ограничение
 
-Это руководство описывает создание CCES-проекта на основе исходного scaffold. Сам scaffold не является готовым к импорту CCES-проектом и не подтверждает сборку `.dxe`/`.ldr` или работу платы:
+Готовый CCES-проект лежит в `sharc-cces/` (см. `sharc-cces/README.md`): он открывается в CCES 2.12.1, собирается в `.dxe` и `.ldr` для ADSP-21489 (Debug и Release, 0 предупреждений), но **не проверен на железе**. Платформенный слой (SPIA slave, ready, PCG, SPORT/DMA) реализован, подробности и список непроверенных допущений — в `sharc-cces/README.md`. Ниже описаны исходная схема работы и ограничения, которые остаются в силе, пока нет измерений на плате.
+
+Исходные файлы проекта:
 
 - `sharc-cces/source/cp100fx_app.c` — entry point, startup/runtime pair pumping, audio DMA callback hook;
 - `sharc-cces/source/cp100fx_audio.h`, `cp100fx_audio.c` — master/expression volume state and 24-bit sample scaling;
 - `sharc-cces/source/cp100fx_protocol.h`, `cp100fx_protocol.c` — STM32 startup preset stream and runtime bulk/parameter state machines;
-- `sharc-cces/source/cp100fx_sru_data_routes.h`, `cp100fx_sru_data_routes.c` — confirmed DAI_P10→SPORT3 RX, SPORT0 TX→DAI_P20 data routes and DAI_P07 ready GPIO output;
+- `sharc-cces/source/cp100fx_sru_data_routes.h`, `cp100fx_sru_data_routes.c` — DAI_P10→SPORT3 RX, SPORT0 TX→DAI_P20, маршруты аудио-клоков PCG→DAI_P05/P08/P09 и SPORT, DAI_P07 ready;
 - `sharc-cces/source/cp100fx_sru_spi_routes.h`, `cp100fx_sru_spi_routes.c` — runtime SPIA SRU2 mapping matching the four SPI nets in Rev. 3A;
-- `sharc-cces/source/cp100fx_platform.h` — exact but still unimplemented board-driver contract;
+- `sharc-cces/source/cp100fx_spi_slave.h`, `cp100fx_spi_slave.c` — SPIA slave, приём пары 16-битных слов по SPI DMA;
+- `sharc-cces/source/cp100fx_audio_hw.h`, `cp100fx_audio_hw.c` — PCG, SPORT3 RX / SPORT0 TX (I2S slave), chained ping-pong DMA, прерывание блока;
+- `sharc-cces/source/cp100fx_platform.h`, `cp100fx_platform.c` — контракт и реализация платформенных функций для `cp100fx_app.c`;
+- `sharc-cces/source/cp100fx_config.h` — параметры платы и допущения bring-up;
 - `sharc-cces/source/cp100fx_memory_guard.h` — compile-time guard against opting into unverified SDRAM;
-- `sharc-cces/tests/test_cp100fx_audio.c`, `test_cp100fx_protocol.c` — host regression tests.
+- `sharc-cces/tests/test_cp100fx_audio.c`, `test_cp100fx_protocol.c` — host regression tests (не входят в сборку CCES).
 
-Host-portable logic and SRU route fragments are implemented. This is **not yet a fully linkable or hardware-ready board firmware**: `cp100fx_platform.h` needs an ADSP-21489 implementation for SPIA control-register/interrupt or DMA operation, safe startup, CS observation, SPORT clock configuration, DMA descriptors and actual slot packing. The SRU files do not program SPIA mode/width or any audio clock.
+Host-portable logic, SRU-маршруты и платформенный слой собираются `cc21k`. Что именно **не подтверждено** (частоты, формат I2S, SPI DMA, ready-импульс, boot): см. список в `sharc-cces/README.md`. Старый текст ниже описывает прежнее состояние scaffold, где `cp100fx_platform.h` не имел реализации.
 
 ## cc21k ABI note
 

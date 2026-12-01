@@ -1,4 +1,5 @@
 #include "cp100fx_audio.h"
+#include "cp100fx_config.h"
 #include "cp100fx_memory_guard.h"
 #include "cp100fx_platform.h"
 #include "cp100fx_protocol.h"
@@ -39,7 +40,7 @@ static int service_runtime_transaction(void)
 	result = cp100fx_runtime_accept_pair(word0, word1);
 
 	if (result == CP100FX_RUNTIME_BULK_CANDIDATE &&
-			cp100fx_platform_spi_select_active())
+			cp100fx_platform_spi_select_held())
 	{
 		while (cp100fx_runtime_is_bulk_active())
 		{
@@ -62,12 +63,24 @@ int main(void)
 
 	if (cp100fx_platform_init_safe() != 0)
 		return 1;
+
+#if CP100FX_STANDALONE_BRINGUP
+	/*
+	 * Bench bring-up without the STM32 preset stream: clocks, SPORT and DMA
+	 * start immediately and the codec path runs as a volume-scaled
+	 * pass-through. A runtime parameter write from the STM32 still works.
+	 */
+	if (cp100fx_platform_start_audio_dma() != 0)
+		return 4;
+	cp100fx_set_master_volume(CP100FX_BRINGUP_MASTER_VOLUME);
+#else
 	if (receive_startup_presets() != 0)
 		return 2;
 	if (cp100fx_platform_wait_spi_select_inactive() != 0)
 		return 3;
 	if (cp100fx_platform_start_audio_dma() != 0)
 		return 4;
+#endif
 
 	for (;;)
 	{

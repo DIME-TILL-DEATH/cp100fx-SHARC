@@ -1,2 +1,8 @@
 
 *.autosave
+
+# CCES build output and workspace metadata
+sharc-cces/Debug/
+sharc-cces/Release/
+.metadata/
+.tmp-*/
