@@ -14,6 +14,12 @@ CP100FX Rev. 3A: STM32F405 управляет устройством, ADSP-21489
 
 Текущая обработка — stereo 24-bit sample path с программным master/expression gain, не bit-exact bypass. При значении master volume 32/127 сигнал масштабируется. Не называйте это unity/transparent bypass.
 
+## Типы аппаратной конфигурации
+
+В `sharc-cces/source/cp100fx_config.h` выбирается ровно один тип проекта: `MONO_MODEL`, `STEREO_MODEL` или `DEV_BOARD`. Если ни один макрос не задан в compiler preprocessor settings, временным default для bring-up является `DEV_BOARD`. Несколько одновременно заданных типов должны приводить к compile-time error.
+
+Пока это только выбор варианта сборки. Не предполагать, что различия GPIO/SRU, clock ownership, периферии или аудиомаршрутов уже реализованы: перед такими изменениями сопоставить схемы соответствующих плат и внести явные variant-specific настройки. Не менять pin assignments по одному лишь имени варианта.
+
 ## Карта документов
 
 - [bring-up-pass-through.md](bring-up-pass-through.md) — актуальная цель, сигнальный путь, режим сборки, ограничения и план первичной проверки.

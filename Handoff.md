@@ -3,7 +3,7 @@
 Короткое состояние между сессиями. В начале работы прочитать вместе с [docs/AGENTS.md](docs/AGENTS.md). Подробности и схема — в [docs/](docs/README.md).
 
 **Дата состояния:** 2026-12-22  
-**Репозиторий/ветка:** `DIME-TILL-DEATH/cp100fx-SHARC` / `dev`  
+**Репозиторий/ветка:** `DIME-TILL-DEATH/cp100fx-SHARC` / `test/standalone-bringout`  
 **Этап:** первичное тестирование проходного аудиотракта на CP100FX Rev. 3A. DSP-эффекты пока вне scope.
 
 ## Цель текущего этапа
@@ -39,6 +39,14 @@ STM32 источники:
 - Открытый вопрос: STM32 `CODEC_Start()` пишет AK4621 `0xA265`. Интерпретацию DFS/CKS и фактическую частоту нужно подтвердить по AK4621 datasheet и измерением LRCK. Не менять clock plan на основании одного комментария.
 - Также подтвердить I2S edge/phase, channel order, sign extension/slot alignment, RX/TX DMA half-buffer ownership, отсутствие underrun/overrun и аналоговый уровень.
 - SPI runtime, SPI Master Boot и SDRAM отложены.
+
+## Варианты аппаратной конфигурации и текущая задача
+
+Создана ветка `test/standalone-bringout` от актуальной `dev`. В `sharc-cces/source/cp100fx_config.h` введён compile-time selector: `MONO_MODEL`, `STEREO_MODEL`, `DEV_BOARD` (по умолчанию, если не задан другой). Должен быть выбран ровно один вариант.
+
+На этой стадии selector задаёт только тип сборки. Различающиеся назначения выводов и прочее variant-specific поведение ещё не реализованы. Не считать текущие pin routes автоматически подходящими для MONO/STEREO/DEV_BOARD до анализа соответствующих схем.
+
+Фактическая последовательность SHARC init и открытые вопросы по STM32/AK4621 записаны в [docs/bring-up-pass-through.md](docs/bring-up-pass-through.md). Изменения последовательности инициализации, pin maps и SPI/codec setup в этой задаче не выполнялись.
 
 ## Быстрые точки входа
 

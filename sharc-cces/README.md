@@ -4,6 +4,18 @@
 
 **Статус этапа.** Текущий scope — первичное тестирование автономного проходного аудиотракта. `CP100FX_STANDALONE_BRINGUP=1` по умолчанию: SHARC не ждёт startup-поток STM32 и не опрашивает runtime SPI; SPORT/DMA обрабатывают стерео 24-bit поток с программным gain. Это не bit-exact bypass. Базовые проверки JTAG 1.1–1.3 отмечены в `../Hardware_test_checklist.md`; прохождение звука и частоты тактов не подтверждены до измерений. SPI runtime, SPI Master Boot, IR processing и SDRAM отложены.
 
+## Выбор аппаратного варианта
+
+Тип платы задаётся compile-time макросом в `sharc-cces/source/cp100fx_config.h`:
+
+- `MONO_MODEL` — серийная моно-плата;
+- `STEREO_MODEL` — серийная стерео-плата;
+- `DEV_BOARD` — отладочная плата (default для текущего bring-up).
+
+В CCES макрос выбранного варианта задаётся в `C/C++ Build > Settings > CrossCore SHARC Compiler > Preprocessor` (и в настройках assembler, если соответствующие исходники используют этот выбор). Одновременно должен быть задан ровно один макрос. Если ни один не задан, конфигурация автоматически выбирает `DEV_BOARD`.
+
+Пока это только идентификатор варианта сборки: pin/SRU assignments и остальные аппаратные различия ещё не переключаются автоматически. Их реализация будет добавляться после сверки схем MONO_MODEL, STEREO_MODEL и DEV_BOARD.
+
 ## Открыть и собрать
 
 1. CCES 2.12.1: `File > Open Projects from File System...` → выбрать каталог `sharc-cces` → `Finish` (или `Import > General > Existing Projects into Workspace`).

@@ -9,6 +9,24 @@
  * settings instead of editing the platform sources.
  */
 
+/*
+ * Hardware/project variant selection.
+ * Define exactly one of MONO_MODEL, STEREO_MODEL or DEV_BOARD in the
+ * compiler preprocessor settings. If none is supplied, DEV_BOARD is used
+ * for the current standalone hardware bring-up.
+ *
+ * The selector is intentionally only a configuration identity at this stage:
+ * variant-specific SRU pin maps and peripheral behavior are not implemented
+ * until the schematic differences are fully mapped.
+ */
+#if !defined(MONO_MODEL) && !defined(STEREO_MODEL) && !defined(DEV_BOARD)
+#define DEV_BOARD 1
+#endif
+
+#if (defined(MONO_MODEL) + defined(STEREO_MODEL) + defined(DEV_BOARD)) != 1
+#error "Define exactly one project type: MONO_MODEL, STEREO_MODEL or DEV_BOARD"
+#endif
+
 /* 24.576 MHz crystal on the Rev. 3A sheet. The audio clocks are derived from it. */
 #define CP100FX_CLKIN_HZ 24576000u
 
