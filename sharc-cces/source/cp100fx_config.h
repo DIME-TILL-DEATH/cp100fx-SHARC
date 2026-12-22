@@ -85,7 +85,7 @@
  * instead of mute, so keep the analog output safe when enabling it.
  */
 #ifndef CP100FX_STANDALONE_BRINGUP
-#define CP100FX_STANDALONE_BRINGUP 0
+#define CP100FX_STANDALONE_BRINGUP 1
 #endif
 #ifndef CP100FX_BRINGUP_MASTER_VOLUME
 #define CP100FX_BRINGUP_MASTER_VOLUME 32u

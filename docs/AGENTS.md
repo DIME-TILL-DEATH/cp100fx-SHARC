@@ -1,18 +1,11 @@
 # Windows AI-Agent Handoff: CP100FX Rev. 3A CCES Project
 
-## Goal
-
-On a Windows machine with CrossCore Embedded Studio (CCES), the cc21k compiler, ADSP-21489 support, and the relevant examples installed, complete the source scaffold as an ADSP-21489 project. The goal is a CCES project that builds a `.dxe`, can produce an `.ldr` compatible with the actual board, and processes AK4621 audio with master-volume control. Do not claim that boot, clocks, SDRAM, codec format, or the audio path work without a successful build and bench measurements.
-
-Work in the existing project checkout; do not create another worktree.
-
 ## Project materials
 
 **Reference documents:**
 
 - `docs/sharc-electrical-and-firmware-guide.md` — Rev. 3A connections, AK4621, boot, audio path, memory, bring-up plan, and separation of confirmed facts from hypotheses.
 - `docs/sharc-dsp.md` — STM32 runtime protocol and preset/IR data streams.
-- `docs/cces-project-setup.md` — cc21k ABI, source scaffold, STM32 protocol, and unfinished hardware integration.
 - `docs/PN_FXS_V3A-circuit.PDF` — original three-sheet schematic; visually verify nets and pins before making hardware decisions.
 
 **Source scaffold:**
@@ -92,10 +85,9 @@ The ADSP-21489 cc21k toolchain uses word addressing: exact-width `uint8_t`/`uint
 
 ### 4. SDRAM, linker, loader, and acceptance criteria
 
-1. Initially place all code, data, and buffers in internal SRAM. Inspect the generated LDF/linker map because `cp100fx_memory_guard.h` does not remove external-memory sections.
-2. The schematic identifies the SDRAM as MT48LC16M16 (16M × 16), but the complete part suffix/speed grade is unknown. Before initialization, obtain the BOM/device marking and the exact datasheet/speed/temperature grade. Check the ADSP-2148x controller requirements, determine refresh, CAS latency, clock and timings, startup order, and linker ranges. Only then remove the compile-time guard and test the full address/data range over JTAG.
-3. The target `.ldr` boot mode is BOOT_CFG=001, SPI Master Boot. Select the Master Boot kernel/header/format for the exact processor and CCES release; do not select SPI Slave Boot merely because the MCU is the slave in this pairing. Capture MOSI command/address, active SSEL, MISO header `0xA5`, initial boot blocks, and reset. Verify the `.ldr` against returned bytes, not its filename. Resolve the possible PA1/reset/GPIO high-impedance contention separately.
-4. Do not rely on host tests alone: they validate the algorithms and packet counts, not cc21k. CCES acceptance criteria: the project opens, cc21k compiles every target source, the linker resolves all symbols, the linker map contains no SDRAM sections, and a `.dxe` is produced. Then run the application from internal SRAM over JTAG; verify the SPI Master Boot waveform and run a ready/packet soak test; next test clock/SPORT loopback and audio pass-through, then SDRAM, and only then effects.
+1. The schematic identifies the SDRAM as MT48LC16M16 (16M × 16), but the complete part suffix/speed grade is unknown. Before initialization, obtain the BOM/device marking and the exact datasheet/speed/temperature grade. Check the ADSP-2148x controller requirements, determine refresh, CAS latency, clock and timings, startup order, and linker ranges. Only then remove the compile-time guard and test the full address/data range over JTAG.
+2. The target `.ldr` boot mode is BOOT_CFG=001, SPI Master Boot. Select the Master Boot kernel/header/format for the exact processor and CCES release; do not select SPI Slave Boot merely because the MCU is the slave in this pairing. Capture MOSI command/address, active SSEL, MISO header `0xA5`, initial boot blocks, and reset. Verify the `.ldr` against returned bytes, not its filename. Resolve the possible PA1/reset/GPIO high-impedance contention separately.
+3. Do not rely on host tests alone: they validate the algorithms and packet counts, not cc21k. CCES acceptance criteria: the project opens, cc21k compiles every target source, the linker resolves all symbols, the linker map contains no SDRAM sections, and a `.dxe` is produced. Then run the application from internal SRAM over JTAG; verify the SPI Master Boot waveform and run a ready/packet soak test; next test clock/SPORT loopback and audio pass-through, then SDRAM, and only then effects.
 
 ## Host-side portable-code tests
 

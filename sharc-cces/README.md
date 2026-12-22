@@ -68,9 +68,9 @@ Kernel по умолчанию (`SHARC\ldr\489_spi`) сам программир
 
 ## Поэтапная проверка
 
-1. **JTAG, без STM32.** Добавьте в `Properties > C/C++ Build > Settings > CrossCore SHARC C/C++ Compiler > Preprocessor` макрос `CP100FX_STANDALONE_BRINGUP=1`. Тогда `main()` не ждёт startup-потока, запускает DMA и ставит master volume `CP100FX_BRINGUP_MASTER_VOLUME` (32 из 127). Пункты 2–7 проверяются осциллографом на MCLK/BICK/LRCK и сигналом на входе кодека. Снизьте уровень на входе и держите безопасный аналоговый выход.
-2. **JTAG + STM32**: уберите макрос. Логический анализатор на PB9, ADSP_CS, SPI2 SCK/MOSI. `cp100fx_stats.spi_pairs` растёт, `spi_timeouts` равен 0.
-3. **SPI Master Boot**: загрузите `.ldr` штатным путём STM32; снимите MOSI/MISO/SCK/ADSP_CS/RESET.
+1. **Проходной звук, без STM32 и SPI (текущий режим).** `CP100FX_STANDALONE_BRINGUP` в `cp100fx_config.h` равен 1 по умолчанию. `main()` не ждёт startup-потока и не опрашивает SPI, цикл пустой, DMA запускается, master volume `CP100FX_BRINGUP_MASTER_VOLUME` (32 из 127). Проверка: MCLK/BICK/LRCK осциллографом, сигнал со входа кодека на выходе. Снизьте уровень на входе и держите безопасный аналоговый выход.
+2. **SPI-режим (отложен).** Установите `CP100FX_STANDALONE_BRINGUP` в 0. Логический анализатор на PB9, ADSP_CS, SPI2 SCK/MOSI. `cp100fx_stats.spi_pairs` растёт, `spi_timeouts` равен 0.
+3. **SPI Master Boot (отложен).** Загрузите `.ldr` штатным путём STM32; снимите MOSI/MISO/SCK/ADSP_CS/RESET.
 4. Эффекты, SDRAM — только после этого.
 
 ## Host-тесты

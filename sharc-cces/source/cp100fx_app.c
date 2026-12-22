@@ -73,6 +73,10 @@ int main(void)
 	if (cp100fx_platform_start_audio_dma() != 0)
 		return 4;
 	cp100fx_set_master_volume(CP100FX_BRINGUP_MASTER_VOLUME);
+	/* SPI is not polled here, so a missing STM32 cannot mute the output. */
+	for (;;)
+	{
+	}
 #else
 	if (receive_startup_presets() != 0)
 		return 2;
@@ -80,7 +84,6 @@ int main(void)
 		return 3;
 	if (cp100fx_platform_start_audio_dma() != 0)
 		return 4;
-#endif
 
 	for (;;)
 	{
@@ -90,6 +93,7 @@ int main(void)
 			cp100fx_set_master_volume(0u);
 		}
 	}
+#endif
 }
 
 /*
