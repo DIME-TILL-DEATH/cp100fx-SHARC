@@ -8,7 +8,7 @@
 
 ## Проект и границы текущего этапа
 
-CP100FX Rev. 3A: STM32F405 управляет устройством, ADSP-21489 SHARC обрабатывает аудио, AK4621 — stereo ADC/DAC. Сейчас приоритет — первичная проверка физического аудиотракта ADC → SHARC → DAC в режиме pass-through. Не начинать реализацию DSP-эффектов, SDRAM или SPI boot, пока владелец не подтвердит прохождение текущего этапа.
+CP100FX: STM32F405 управляет устройством, ADSP-21489 SHARC обрабатывает аудио, AK4621 — stereo ADC/DAC. Текущий bring-up идёт на DEV_BOARD PN_EB_V1A; серийные варианты — MONO_MODEL и STEREO_MODEL. Сейчас приоритет — первичная проверка физического аудиотракта ADC → SHARC → DAC в режиме pass-through. Не начинать реализацию DSP-эффектов, SDRAM или SPI boot, пока владелец не подтвердит прохождение текущего этапа.
 
 Текущая SHARC-сборка по умолчанию использует `CP100FX_STANDALONE_BRINGUP=1`: старт без startup-потока STM32, аудиотакты и SPORT/DMA запускаются автономно. Это **не** означает, что STM32 firmware переведена в standalone-режим: текущий код Pangaea всё ещё пытается загрузить DSP и передать preset-ы. См. раздел «STM32: важное поведение» ниже.
 
@@ -24,9 +24,10 @@ CP100FX Rev. 3A: STM32F405 управляет устройством, ADSP-21489
 
 - [bring-up-pass-through.md](bring-up-pass-through.md) — актуальная цель, сигнальный путь, режим сборки, ограничения и план первичной проверки.
 - [board-pinout.md](board-pinout.md) — краткая распиновка DEV_BOARD PN_EB_V1A, отличия от текущего MONO/STEREO firmware map и необходимые перемычки.
-- [sharc-electrical-and-firmware-guide.md](sharc-electrical-and-firmware-guide.md) — подробная схема Rev. 3A, распиновка, питание, AK4621, тактирование и аппаратные допущения. Использовать для решений по плате.
+- [board-pinout.md](board-pinout.md) — актуальная распиновка DEV_BOARD PN_EB_V1A и jumper.
+- [sharc-electrical-and-firmware-guide.md](sharc-electrical-and-firmware-guide.md) — электрический справочник серийной Rev. 3A, питание, AK4621, тактирование и аппаратные допущения. Использовать для решений по плате.
 - [sharc-dsp.md](sharc-dsp.md) — фактический STM32→SHARC протокол, отправители, размеры пакетов и runtime управление.
-- [PN_FXS_V3A-circuit.PDF](PN_FXS_V3A-circuit.PDF) — первичная схема; при споре о сети/выводе проверять PDF, а не полагаться только на текст.
+- [PN_FXS_V3A-circuit.PDF](PN_FXS_V3A-circuit.PDF) — схема серийной Rev. 3A; для DEV_BOARD использовать переданную PN_EB_V1A и сводку `board-pinout.md`.
 - [../Hardware_test_checklist.md](../Hardware_test_checklist.md) — журнал аппаратных проверок. Не менять отметки без результата от владельца/стенда.
 - [../Handoff.md](../Handoff.md) — короткое состояние на текущую сессию.
 
