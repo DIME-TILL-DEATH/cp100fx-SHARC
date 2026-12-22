@@ -1,61 +1,64 @@
-# HANDOFF
+# HANDOFF — CP100FX SHARC
 
-Файл передачи состояния между сессиями (человек или AI-агент). Формат по общепринятой конвенции HANDOFF.md: коротко, конкретно, до ~200 строк. В начале сессии прочитать, перед завершением многошаговой работы обновить.
+Короткое состояние между сессиями. В начале работы прочитать вместе с [docs/AGENTS.md](docs/AGENTS.md). Подробности и схема — в [docs/](docs/README.md).
 
-**Статус:** In-Progress (режим проходного звука, на железе не проверен)
-**Обновлено:** 2026-12-21
+**Дата состояния:** 2026-12-22  
+**Репозиторий/ветка:** `DIME-TILL-DEATH/cp100fx-SHARC` / `dev`  
+**Этап:** первичное тестирование проходного аудиотракта на CP100FX Rev. 3A. DSP-эффекты пока вне scope.
 
-## Текущий режим
+## Цель текущего этапа
 
-- `CP100FX_STANDALONE_BRINGUP = 1` (`cp100fx_config.h`): DSP стартует сам, без SPI-загрузки от STM32. Цикл `main()` пустой, SPI не опрашивается, звук не глушится по таймауту.
-- STM32 только инициализирует AK4621. DSP не управляется.
-- Неиспользуемый код не удалён, закрыт `#if`-веткой `#else`.
-- Сборка Debug: 0 ошибок, 0 предупреждений.
+Подтвердить физический тракт AK4621 ADC → ADSP-21489 SPORT/DMA → AK4621 DAC на стерео 24-bit audio. Сначала такты и корректный формат данных, затем стабильное прохождение звука. Не начинать DSP-эффекты, SDRAM или SPI boot до подтверждения этого этапа.
 
-## Требования проекта (зафиксировано владельцем)
+## Текущее состояние кода
 
-- Частота дискретизации **48 кГц**, разрядность **24 бита**.
-- Целевой процессор ADSP-21489, плата CP100FX Rev. 3A, CCES 2.12.1 (`D:\CrossCore Embedded Studio 2.12.1`).
-- Изменения выдавать так, чтобы владелец мог проверить локально и сам сделать PR; не коммитить без просьбы.
+- В `sharc-cces/source/cp100fx_config.h`: `CP100FX_STANDALONE_BRINGUP=1`, `CP100FX_BRINGUP_MASTER_VOLUME=32`, целевые параметры 48 kHz / 24 bit.
+- В standalone-ветке `cp100fx_app.c` не ждёт startup presets и не обслуживает runtime SPI. `cp100fx_platform_init_safe()` всё ещё настраивает runtime SPI pins/peripheral, но основной цикл не опрашивает SPI.
+- Запускаются PCG clocks и SPORT3 RX / SPORT0 TX ping-pong DMA. Callback вызывает `cp100fx_process_block()`.
+- Это volume-scaled stereo pass-through, не bit-exact bypass: master=32/127, expression=127/127. Для unity gain нужно отдельное осознанное изменение/настройка.
+- Runtime SPI/protocol код сохранён в не-standalone ветке и сейчас не является критерием pass-through этапа.
+- SDRAM не инициализируется; все buffers должны оставаться во внутренней памяти.
+- В коде есть сборка Debug/Release; прежние записи указывают 0 warnings, но перед новой правкой/передачей проверить фактическую сборку локально.
 
-## Сделано
+## Важное взаимодействие с текущим STM32 firmware
 
-- Проект CCES `sharc-cces/` (Debug/Release), `.dxe` и `.ldr` собираются без предупреждений.
-- Платформенный слой: SPIA slave + SPI DMA, ready на DAI_P07, PCG (MCLK/BICK/LRCK), SPORT3 RX / SPORT0 TX I2S slave, ping-pong DMA.
-- Аудио настроено на 48 кГц: MCLK 24.576 МГц (512 fs), BICK 3.072 МГц, LRCK 48 кГц (`cp100fx_config.h`).
-- Исправления по ревью: оборванная SPI-передача, различение bulk/параметр по удержанию SSEL, внешние такты SPORT.
+Reference: [pangaea_cp100fx, dev](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/tree/dev).
 
-## В работе / не проверено
+Текущий проверенный `main.cc` STM32 по-прежнему выполняет `SHARC_StartupLoad()`, затем `CODEC_Start()`, затем `SHARC_LoadAllData()`. `SHARC_LoadAllData()` ждёт falling-edge ready на PB9. В standalone SHARC ready остаётся idle-high и не генерируется, поэтому STM32 после инициализации кодека, вероятно, зависнет на ожидании первого ready. Это не мешает автономному DSP-коду продолжать DMA, но это **не** означает, что STM32 работает только как инициализатор кодека. Если на стенде используется изменённая локальная STM32-прошивка, сверить её с текущей веткой и зафиксировать отдельно.
 
-- Всё на железе: такты, формат I2S, SPI DMA, ready-импульс, boot `.ldr` (список в `sharc-cces/README.md`).
-- **Конфликт кодека:** STM32 `CODEC_Start()` пишет AK4621 `02h = 0x65` (double speed, 256 fs → 96 кГц при 24.576 МГц). Для 48 кГц нужен normal speed, 512 fs. Требуется правка в репозитории STM32 (`pangaea_cp100fx`) и проверка по datasheet.
-- **ОТКРЫТЫЙ ВОПРОС, ТРЕБУЕТ ОБСУЖДЕНИЯ:** IR загружаются как 48 кГц/24 бит, а по схеме DSP может работать на 96 кГц. Не решено, возможные варианты:
-  1. Расшифровка `0x65` неверна, кодек реально на 48 кГц (проверить таблицу регистров AK4621).
-  2. Кодек на 96 кГц, SHARC работает с 48 кГц через ASRC/делитель (нужна проверка SRU/DAI и схемы).
-  3. Всё на 96 кГц, IR пересэмплированы (тогда требования проекта неверны).
-  Измерение: осциллограф на LRCK (48 или 96 кГц). Уточнить у автора прошивки STM32.- Владение TX-половиной DMA-буфера на старте не доказано (ревью).
-- Возможный конфликт на PA1/ADSP_CS при SPI Master Boot.
-- SDRAM не инициализируется.
+STM32 источники:
+- [main.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/main.cc)
+- [sharc.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/sharc.cc)
+- [codec.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/codec.cc)
+- [gpio.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/gpio.cc)
 
-## Следующий шаг
+## Аппаратная проверка
 
-1. Отладка CCES: снять «Load symbols only», Suspend перед записью, Resume. Проверить Program(PM) по `0x8C000` и PC после старта. Этапы 0–2 `Hardware_test_checklist.md`.
-2. Осциллограф на MCLK/BICK/LRCK (ожидается 24.576 МГц / 3.072 МГц / 48 кГц). Закрыть вопрос 48/96 кГц.
-3. Проверить тракт звука (этап 2.5). Этапы SPI и SPI Master Boot отложены.
-4. STM32: только инициализация AK4621 на 48 кГц, без SPI-загрузки DSP. Согласовать с владельцем.
+- В `Hardware_test_checklist.md` отмечены `+` для базовых проверок отладчика 1.1–1.3. Остальные результаты оставлять как есть; аудиопроход и измерения тактов пока не считать подтверждёнными.
+- Ожидаемые настройки SHARC: MCLK 24.576 MHz (DAI_P08), BICK 3.072 MHz (DAI_P05), LRCK 48 kHz (DAI_P09), 2×32-bit slots, 24-bit data. Это расчётные значения из конфигурации, не измеренный факт.
+- Открытый вопрос: STM32 `CODEC_Start()` пишет AK4621 `0xA265`. Интерпретацию DFS/CKS и фактическую частоту нужно подтвердить по AK4621 datasheet и измерением LRCK. Не менять clock plan на основании одного комментария.
+- Также подтвердить I2S edge/phase, channel order, sign extension/slot alignment, RX/TX DMA half-buffer ownership, отсутствие underrun/overrun и аналоговый уровень.
+- SPI runtime, SPI Master Boot и SDRAM отложены.
 
-## Проверка состояния
+## Быстрые точки входа
 
+- [Текущий bring-up](docs/bring-up-pass-through.md)
+- [Схема и electrical guide](docs/sharc-electrical-and-firmware-guide.md)
+- [Протокол STM32 ↔ SHARC](docs/sharc-dsp.md)
+- [Чек-лист железа](Hardware_test_checklist.md)
+- [CCES build/source map](sharc-cces/README.md)
+
+## Сборка и тесты
+
+CCES 2.12.1, проект `sharc-cces/`, Debug/Release. Для target build использовать установленный CCES/cc21k и проверить map/linker output. Host tests:
+```sh
+cc -std=c99 -Wall -Wextra -Werror -pedantic sharc-cces/source/cp100fx_audio.c sharc-cces/tests/test_cp100fx_audio.c -o /tmp/cp100fx-audio-test
+/tmp/cp100fx-audio-test
+cc -std=c99 -Wall -Wextra -Werror -pedantic sharc-cces/source/cp100fx_audio.c sharc-cces/source/cp100fx_protocol.c sharc-cces/tests/test_cp100fx_protocol.c -o /tmp/cp100fx-protocol-test
+/tmp/cp100fx-protocol-test
 ```
-cd sharc-cces\Debug
-set PATH=D:\CrossCore Embedded Studio 2.12.1;%PATH%
-make ComSpec=C:\Windows\System32\cmd.exe all
-```
+Host tests do not validate SPORT/PCG/DMA or real audio.
 
-Ожидается `cp100fx_sharc.dxe` и `cp100fx_sharc.ldr` без предупреждений. (Из CCES: Project > Build Project.)
+## Правила handoff
 
-## Ключевые файлы
-
-- `sharc-cces/README.md` — сборка, допущения, порядок проверки.
-- `sharc-cces/source/cp100fx_config.h` — параметры платы и аудио.
-- `docs/` — схема, электрическое руководство, протокол STM32.
+В конце многошаговой работы обновить только фактический статус, измерения, воспроизводимые шаги и следующий конкретный тест. Не копировать сюда подробную схему/протокол. Не делать коммит без запроса владельца.

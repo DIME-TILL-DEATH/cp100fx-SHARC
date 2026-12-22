@@ -1,5 +1,9 @@
 # CP100FX Rev. 3A: SHARC, codec и руководство для прошивки DSP
 
+> **Текущий этап разработки:** первичный аппаратный bring-up проходного аудио, не реализация эффектов. Для короткого контекста и порядка проверок сначала см. [bring-up-pass-through.md](bring-up-pass-through.md). Этот документ — справочник по схеме и аппаратным решениям, а не статус текущих испытаний. Частоты, pin routing и формат SPORT, описанные как ожидаемые, требуют измерения на плате.
+> STM32 reference: [pangaea_cp100fx/dev](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/tree/dev); особенно [main.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/main.cc), [sharc.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/sharc.cc), [gpio.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/gpio.cc) и [codec.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/codec.cc).
+
+
 Документ предназначен для разработки новой прошивки ADSP-21489 в CrossCore Embedded Studio (CCES). Он сводит сведения из схемы `PN_FXS_V3A-circuit.PDF`, прошивки STM32 и документации производителей. Схема имеет обозначение **Pangaea CP-100FX Stereo**, Rev. **3A**, дата **02.09.2024**, три листа.
 > **Важное уточнение по загрузке:** на схеме уровни `BOOT_CFG[2:0]` соответствуют `001`, то есть по Table 10 ADSP-21489 это **SPI Master Boot**. В этом режиме SHARC — SPI master, а внешний источник boot stream должен быть SPI slave; код STM32 действительно настраивает SPI2 как slave при загрузке. Сочетание ролей само по себе корректно и не требует переключать SHARC в SPI Slave Boot. Однако совместимость конкретной последовательности STM32, CS/SS и встроенных `.ldr` с протоколом master boot пока не подтверждена; ниже перечислены измеримые вопросы.
 

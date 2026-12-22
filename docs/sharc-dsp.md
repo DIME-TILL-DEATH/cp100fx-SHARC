@@ -1,5 +1,10 @@
 # Управление SHARC DSP
 
+> Это справочник по фактическому STM32 sender/protocol, а не описание активного пути текущего SHARC standalone bring-up. При `CP100FX_STANDALONE_BRINGUP=1` parser и runtime SPI не обслуживаются. Текущий STM32 reference всё ещё выполняет startup load и ждёт ready при загрузке preset-ов; см. [текущий bring-up и это ограничение](bring-up-pass-through.md). Не считать SPI/boot проверенными на данном этапе.
+>
+> STM32 repository: [DIME-TILL-DEATH/pangaea_cp100fx](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx), branch `dev`.
+
+
 Документ описывает управляющий тракт SHARC в прошивке CP100FX. Описания внутренней прошивки DSP и спецификации протокола DSP в репозитории нет; ниже приведено только то, что подтверждается кодом MCU.
 
 ## Кратко об устройстве

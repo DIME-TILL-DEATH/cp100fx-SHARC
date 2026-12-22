@@ -2,7 +2,7 @@
 
 Проект `cp100fx_sharc` для ADSP-21489 (плата CP100FX Rev. 3A). Папка `sharc-cces/` и есть корень проекта CCES: рядом лежат `.project`, `.cproject`, `system.svc`, `source/` (прошивка), `system/` (сгенерированные Startup Code/LDF) и `tests/` (host-тесты, в сборку не входят).
 
-**Статус.** Проект собирается (Debug и Release, CCES 2.12.1, cc21k 6.3, 0 предупреждений), `.dxe` и `.ldr` получаются. На железе ничего не проверялось. Всё, что касается тактов, формата I2S, SPI и boot, — допущения, список ниже.
+**Статус этапа.** Текущий scope — первичное тестирование автономного проходного аудиотракта. `CP100FX_STANDALONE_BRINGUP=1` по умолчанию: SHARC не ждёт startup-поток STM32 и не опрашивает runtime SPI; SPORT/DMA обрабатывают стерео 24-bit поток с программным gain. Это не bit-exact bypass. Базовые проверки JTAG 1.1–1.3 отмечены в `../Hardware_test_checklist.md`; прохождение звука и частоты тактов не подтверждены до измерений. SPI runtime, SPI Master Boot, IR processing и SDRAM отложены.
 
 ## Открыть и собрать
 
