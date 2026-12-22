@@ -6,9 +6,10 @@
 |---|---|
 | [AGENTS.md](AGENTS.md) | Правила и навигация для AI-агента; читать в начале сессии |
 | [bring-up-pass-through.md](bring-up-pass-through.md) | Текущий этап: автономный проход звука, такты, DMA, критерии проверки |
+| [board-pinout.md](board-pinout.md) | DEV_BOARD PN_EB_V1A: pin map и перемычки для подключения SHARC/STM32/AK4621 |
 | [sharc-electrical-and-firmware-guide.md](sharc-electrical-and-firmware-guide.md) | Нужны схема, распиновка, питание, codec/clock ownership или boot |
 | [sharc-dsp.md](sharc-dsp.md) | Нужны команды STM32, SPI, preset/IR transfer или runtime параметры |
-| [PN_FXS_V3A-circuit.PDF](PN_FXS_V3A-circuit.PDF) | Первоисточник аппаратных соединений (3 листа) |
+| [PN_FXS_V3A-circuit.PDF](PN_FXS_V3A-circuit.PDF) | Первоисточник схемы серийной платы (3 листа; не схема DEV_BOARD) |
 
 Краткое состояние сессии находится в [../Handoff.md](../Handoff.md), журнал испытаний — в [../Hardware_test_checklist.md](../Hardware_test_checklist.md).
 
