@@ -4,7 +4,7 @@
 
 **Дата состояния:** 2026-12-22  
 **Репозиторий/ветка:** `DIME-TILL-DEATH/cp100fx-SHARC` / `test/standalone-bringout`  
-**Этап:** первичное тестирование проходного аудиотракта на CP100FX Rev. 3A. DSP-эффекты пока вне scope.
+**Этап:** первичное тестирование проходного аудиотракта на DEV_BOARD (схема PN_EB_V1A). DSP-эффекты пока вне scope.
 
 ## Цель текущего этапа
 
@@ -35,7 +35,7 @@ STM32 источники:
 ## Аппаратная проверка
 
 - В `Hardware_test_checklist.md` отмечены `+` для базовых проверок отладчика 1.1–1.3. Остальные результаты оставлять как есть; аудиопроход и измерения тактов пока не считать подтверждёнными.
-- Ожидаемые настройки SHARC: MCLK 24.576 MHz (DAI_P08), BICK 3.072 MHz (DAI_P05), LRCK 48 kHz (DAI_P09), 2×32-bit slots, 24-bit data. Это расчётные значения из конфигурации, не измеренный факт.
+- Ожидаемые настройки DEV_BOARD: MCLK 25 MHz (DAI_P08), BICK 3.125 MHz (DAI_P06), LRCK 48.828125 kHz (DAI_P09), 2×32-bit slots, 24-bit data. Это расчётные значения; MCLK на AK4621 появится только при перемычке XP2-30↔XP2-43.
 - Открытый вопрос: STM32 `CODEC_Start()` пишет AK4621 `0xA265`. Интерпретацию DFS/CKS и фактическую частоту нужно подтвердить по AK4621 datasheet и измерением LRCK. Не менять clock plan на основании одного комментария.
 - Также подтвердить I2S edge/phase, channel order, sign extension/slot alignment, RX/TX DMA half-buffer ownership, отсутствие underrun/overrun и аналоговый уровень.
 - SPI runtime, SPI Master Boot и SDRAM отложены.
@@ -44,9 +44,9 @@ STM32 источники:
 
 Создана ветка `test/standalone-bringout` от актуальной `dev`. В `sharc-cces/source/cp100fx_config.h` введён compile-time selector: `MONO_MODEL`, `STEREO_MODEL`, `DEV_BOARD` (по умолчанию, если не задан другой). Должен быть выбран ровно один вариант.
 
-На этой стадии selector задаёт только тип сборки. Различающиеся назначения выводов и прочее variant-specific поведение ещё не реализованы. Не считать текущие pin routes автоматически подходящими для MONO/STEREO/DEV_BOARD до анализа соответствующих схем.
+DEV_BOARD pin/clock map реализован по схеме PN_EB_V1A. Схемы MONO/STEREO в задаче не предоставлены, поэтому их прежние назначения сохранены, но не подтверждены по схемам.
 
-Фактическая последовательность SHARC init и открытые вопросы по STM32/AK4621 записаны в [docs/bring-up-pass-through.md](docs/bring-up-pass-through.md). Изменения последовательности инициализации, pin maps и SPI/codec setup в этой задаче не выполнялись.
+Краткая таблица распиновки и перемычек: [docs/board-pinout.md](docs/board-pinout.md). Фактическая последовательность SHARC init и вопросы по AK4621 — в [docs/bring-up-pass-through.md](docs/bring-up-pass-through.md).
 
 ## Быстрые точки входа
 

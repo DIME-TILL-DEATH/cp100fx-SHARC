@@ -43,11 +43,11 @@
 - `cp100fx_platform.c` — init sequencing.
 - `sharc-cces/README.md` — CCES project/build details.
 
-## Standalone mode: важное ограничение
+## Standalone mode: взаимодействие с STM32
 
-При `CP100FX_STANDALONE_BRINGUP=1` код не принимает startup preset stream и не выполняет runtime SPI polling. SPI routes и SPIA slave всё равно инициализируются платформенным init, но ready-пульсы не выдаются из main loop.
+При `CP100FX_STANDALONE_BRINGUP=1` SHARC не принимает startup preset stream и не выполняет runtime SPI polling. SPI routes и SPIA slave всё ещё инициализируются платформенным init, но ready-пульсы не выдаются из main loop.
 
-Текущий STM32 reference в [pangaea_cp100fx/dev](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/tree/dev) **не находится в таком standalone режиме**. Его `main.cc` вызывает `SHARC_StartupLoad()`, затем `CODEC_Start()`, затем `SHARC_LoadAllData()`. Последняя функция ждёт falling edge PB9 перед первым preset-пакетом. Поскольку standalone SHARC не генерирует ready, STM32, вероятно, остановится в ожидании после инициализации AK4621. Не описывать это как «STM32 только запускает кодек». Если для стенда используется другая локальная STM32-сборка, её состояние нужно отдельно проверить.
+В связанной ветке STM32 `test/shrac-standalone-bringup` выбор `MODIFICATION=DEV_BOARD` пропускает `SHARC_StartupLoad()` и `SHARC_LoadAllData()`. STM32 настраивает SPI2 master для AK4621 и не ожидает ready от SHARC. I2S3 на STM32 настроен как slave; clock master в этом сценарии — SHARC PCG.
 
 ## Что подтвердить на железе
 

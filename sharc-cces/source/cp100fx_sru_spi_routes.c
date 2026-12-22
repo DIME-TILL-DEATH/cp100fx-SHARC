@@ -2,11 +2,12 @@
 #include <sru.h>
 
 /*
- * Runtime SPIA wiring from the Rev. 3A sheet:
- *   DPI_P01 <- STM32 PA1 / ADSP_CS (slave select input)
+ * Runtime SPIA wiring:
+ *   DPI_P01 <- STM32 PB14 / ADSP_CS on DEV_BOARD; PA1 on MONO/STEREO
  *   DPI_P02 <- STM32 PC3 / MOSI
  *   DPI_P03 -> STM32 PC2 / MISO
  *   DPI_P04 <- STM32 PB13 / SCK
+ * DEV_BOARD connects these signals through header XP4.
  *
  * This is the SRU2 routing only. The caller must configure SPIA itself as
  * 16-bit, MSB-first, mode-3 slave and must not drive the select pin.
