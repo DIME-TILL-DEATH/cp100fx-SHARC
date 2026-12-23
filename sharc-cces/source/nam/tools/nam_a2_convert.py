@@ -75,6 +75,11 @@ def detect_a2_channels(config: object) -> int:
         raise ModelError("condition_dsp is unsupported")
     if not _number(config.get("head_scale")):
         raise ModelError("config.head_scale must be numeric")
+    try:
+        if not math.isfinite(float(config["head_scale"])):
+            raise ModelError("config.head_scale must be finite")
+    except (OverflowError, ValueError) as exc:
+        raise ModelError("config.head_scale must be finite") from exc
     if config.get("in_channels", 1) != 1:
         raise ModelError("A2 input must be mono")
 
