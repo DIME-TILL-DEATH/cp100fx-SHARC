@@ -33,6 +33,15 @@ def _number(value: object) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+def _is_sample_rate(value: object) -> bool:
+    if not _number(value):
+        return False
+    try:
+        return math.isfinite(float(value)) and float(value) == SAMPLE_RATE
+    except (OverflowError, ValueError):
+        return False
+
+
 def _all_none_strings(value: object) -> bool:
     return isinstance(value, list) and all(item == "none" for item in value)
 
@@ -92,7 +101,11 @@ def detect_a2_channels(config: object) -> int:
         if not isinstance(activation, dict) or activation.get("type") != "LeakyReLU":
             raise ModelError(f"layer activation {index} is not LeakyReLU")
         slope = activation.get("negative_slope", 0.0)
-        if not _number(slope) or abs(float(slope) - LEAKY_SLOPE) > 1e-7:
+        try:
+            valid_slope = _number(slope) and math.isfinite(float(slope)) and abs(float(slope) - LEAKY_SLOPE) <= 1e-7
+        except (OverflowError, ValueError):
+            valid_slope = False
+        if not valid_slope:
             raise ModelError(f"layer activation {index} must use negative_slope=0.01")
 
     gating = layer.get("gating_mode")
@@ -170,7 +183,7 @@ def _unwrap_slimmable(model: object, variant: str | None) -> tuple[dict, str]:
     if not isinstance(submodels, list) or not submodels:
         raise ModelError("SlimmableContainer config.submodels must be a non-empty array")
 
-    previous = -1.0
+    previous = 0.0
     candidates = []
     for index, entry in enumerate(submodels):
         if not isinstance(entry, dict):
@@ -196,7 +209,7 @@ def _unwrap_slimmable(model: object, variant: str | None) -> tuple[dict, str]:
         except ModelError:
             continue
         child_rate = child.get("sample_rate")
-        if not _number(child_rate) or float(child_rate) != SAMPLE_RATE:
+        if not _is_sample_rate(child_rate):
             continue
         if channels == (3 if variant == "lite" else 8):
             candidates.append((index, child))
@@ -237,7 +250,7 @@ def _float32_payload(weights: object, channels: int) -> bytes:
 def convert_model(model: object, variant: str | None = None) -> tuple[bytes, dict]:
     selected_model, selected_variant = _unwrap_slimmable(model, variant)
     sample_rate = selected_model.get("sample_rate")
-    if not _number(sample_rate) or float(sample_rate) != SAMPLE_RATE:
+    if not _is_sample_rate(sample_rate):
         raise ModelError("A2 models must use sample_rate=48000")
 
     channels = detect_a2_channels(selected_model.get("config"))
