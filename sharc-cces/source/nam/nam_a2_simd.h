@@ -48,8 +48,16 @@ int nam_a2_simd_pair_conv8(const float NAM_A2_DM * NAM_A2_RESTRICT history,
                            const float NAM_A2_PM * NAM_A2_RESTRICT bias,
                            float NAM_A2_DM * NAM_A2_RESTRICT output,
                            unsigned int taps);
+
 /* Iteration 4: one adjacent output pair using explicit PEx/PEy SIMD. */
 int nam_a2_simd_pair_asm_conv2(const float NAM_A2_DM *history,
+                               const float NAM_A2_PM *pair_weights,
+                               const float NAM_A2_DM *bias,
+                               float NAM_A2_DM *output,
+                               unsigned int taps);
+
+/* Four sequential SIMD pairs = one complete 8-channel convolution position. */
+int nam_a2_simd_pair_asm_conv8(const float NAM_A2_DM *history,
                                const float NAM_A2_PM *pair_weights,
                                const float NAM_A2_DM *bias,
                                float NAM_A2_DM *output,
