@@ -111,6 +111,21 @@ Link test with the application objects, NAM code, 23 rings in four translation u
 
 Three copies therefore depend on link order; do not rely on it without explicit LDF placement. Packing into the receive buffer after decoding is a proposal: only its memory footprint was link-tested, not the code. All rings in one translation unit still fail with li1040. The project sources define no NAM ring arrays yet, so the split must be kept when they are added.
 
+## First SIMD convolution microkernel (initial implementation)
+
+The new nam_a2_simd_conv8() function is the first isolated A2-Full SIMD experiment. It computes one 8-output convolution position for either 6 or 15 taps; it does not yet update rings or run a complete layer/model.
+
+- Input history layout: [tap][input channel], 8 contiguous values per tap, oldest tap first, placed in DM.
+- Weight layout: [tap][input channel][output channel], with output channel contiguous, placed in PM. Bias is also in PM; output is in DM. The explicit pointer-space qualifiers let CCES use PM and DM buses concurrently rather than treating both read streams as default DM data.
+- Adjacent loop iterations access adjacent coefficients and outputs, allowing CCES SIMD_for to map adjacent outputs to PEx/PEy. Keep PM weights/bias and DM history/output 64-bit aligned and confirm their actual internal blocks in the map.
+- Accumulation order remains tap-major then input-channel-major for each output, matching the scalar oracle.
+- The target source enables SIMD_for; the host regression defines NAM_A2_SIMD_HOST_TEST and runs the same arithmetic as a scalar oracle. Host tests establish indexing and arithmetic only; they do not prove SIMD code generation. CCES SIMD_for is a programmer assertion: all accesses must be suitably aligned, independent across loop iterations and non-aliasing. Keep arrays at least 64-bit aligned and verify actual addresses in the map.
+- The local CCES check must inspect generated assembly/listing and confirm PEYEN plus paired data transfers/register use. If the pragma is rejected or the compiler does not vectorize the loop, stop and fix that before extending the kernel.
+- This first microkernel is intended for internal SRAM, with the read-only coefficient stream in PM and history/output in DM. Do not put its SIMD operands in external SDRAM. SDRAM experiments concern cold/block-rate data only.
+- It is a correctness/measurement probe, not a performance claim. Measure 6-tap and 15-tap cases independently, with arrays in intended memory banks and a scalar reference call for comparison.
+
+The microkernel is deliberately not wired into the scalar streaming backend yet. Integration waits for CCES assembly inspection, cycle measurements and bank-placement validation.
+
 ## Kernel strategy
 
 Use A2-Full as the first optimized SHARC target: eight channels naturally form four SIMD pairs. Implement an independent ADSP-21489 kernel; do not copy hx-stomp-nam C or assembly.
@@ -147,9 +162,19 @@ On hardware, use the SHARC EMUCLK counter around a whole kernel invocation or bl
 
 The simulator is not a substitute for hardware measurement: memory/peripheral contention, interrupt timing, DMA interaction and exact board clocking can change results. Hardware worst-case deadline margin is the acceptance criterion.
 
+## Memory tiers: internal SRAM and external SDRAM
+
+The board has external MT48LC16M16 SDRAM in addition to the ADSP-21489's 5-Mbit internal SRAM. Treat these as different latency tiers, not interchangeable capacity.
+
+- Internal SRAM is the default for inference code, packed weights read per sample, recurrent layer/head histories, hot scratch, audio DMA buffers and callback state.
+- External SDRAM is a candidate for cold or low-frequency objects: model staging/receive copies, inactive model payload, metadata, diagnostics, parameter snapshots and tables fetched once per audio block.
+- Do not place per-sample weights or recurrent histories in SDRAM based only on capacity. A candidate needs verified SDRAM controller initialization, linker placement, access latency under DMA load, and deterministic worst-case timing.
+- SIMD microkernel operands stay internal for the initial experiment. ADSP-214xx supports SIMD access to external memory in some cases, but the first kernel must not rely on that before the exact access constraints and cycle cost are measured.
+- Avoid holding receive + source + packed copies of the full weights in internal SRAM. The next loader/layout experiment should compare decoding directly into final packed layout, safe in-place permutation, and staging cold data in SDRAM before final placement.
+
 ## Processing block size
 
-The current SPORT/DMA path uses 32 frames. Keep it for the first A2-Full baseline. At 48,828.125 Hz, 32 frames are about 0.655 ms and 64 frames about 1.311 ms. A 64-frame block may reduce per-call overhead and improve block-vectorized scheduling, but does not reduce MAC work per sample. It doubles buffering and time before a completed block is delivered. Test 64 only after stable 32-frame inference. If 1 ms is a strict maximum, 64 frames exceed it; 48 frames are about 0.983 ms, subject to DMA/SPORT support.
+The current SPORT/DMA path uses 32 frames. Keep it for the first A2-Full baseline. At 48,828.125 Hz, 32 frames are about 0.655 ms, 48 frames about 0.983 ms and 64 frames about 1.311 ms. After stable 32-frame inference, compare 48 as the primary larger-block candidate: it remains just under 1 ms and may amortize per-call overhead. Confirm SPORT/DMA descriptor and buffer support before changing the audio path. 64 frames remain an optional latency/performance experiment and exceed 1 ms. Larger blocks do not reduce MAC work per sample; they increase buffering and time before a completed block is delivered.
 
 ## References
 

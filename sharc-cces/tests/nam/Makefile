@@ -18,6 +18,7 @@ NAM_INCLUDE = ../../source/nam
 TEST_REF = test_a2_ref$(EXEEXT)
 TEST_BLOB = test_a2_blob$(EXEEXT)
 TEST_SCALAR = test_a2_scalar$(EXEEXT)
+TEST_SIMD = test_a2_simd$(EXEEXT)
 
 .PHONY: all test test-c test-python sanitize sanitize-ubsan sanitize-address clean
 
@@ -25,10 +26,11 @@ all: test
 
 test: test-c test-python
 
-test-c: $(TEST_REF) $(TEST_BLOB) $(TEST_SCALAR)
+test-c: $(TEST_REF) $(TEST_BLOB) $(TEST_SCALAR) $(TEST_SIMD)
 	./$(TEST_REF)
 	./$(TEST_BLOB)
 	./$(TEST_SCALAR)
+	./$(TEST_SIMD)
 
 test-python:
 	$(PYTHON) -m unittest -v test_nam_a2_convert.py
@@ -42,6 +44,9 @@ $(TEST_BLOB): $(BLOB_SRC) $(NAM_INCLUDE)/nam_a2_blob.h test_a2_blob.c
 $(TEST_SCALAR): $(REF_SRC) ../../source/nam/nam_a2_scalar.c $(NAM_INCLUDE)/nam_a2_ref.h $(NAM_INCLUDE)/nam_a2_scalar.h test_a2_scalar.c
 	$(CC) $(CFLAGS) $(REF_SRC) ../../source/nam/nam_a2_scalar.c test_a2_scalar.c -lm -o $@
 
+$(TEST_SIMD): ../../source/nam/nam_a2_simd.c $(NAM_INCLUDE)/nam_a2_simd.h test_a2_simd.c
+	$(CC) $(CFLAGS) -DNAM_A2_SIMD_HOST_TEST ../../source/nam/nam_a2_simd.c test_a2_simd.c -lm -o $@
+
 sanitize:
 	$(MAKE) clean
 	$(MAKE) test CFLAGS="-std=c99 -O1 -g -Wall -Wextra -Werror -pedantic $(UBSAN_FLAGS)"
@@ -53,4 +58,4 @@ sanitize-address:
 	$(MAKE) test CFLAGS="-std=c99 -O1 -g -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined"
 
 clean:
-	$(PYTHON) -c "from pathlib import Path; import shutil; [p.unlink() for p in (Path('test_a2_ref'), Path('test_a2_ref.exe'), Path('test_a2_blob'), Path('test_a2_blob.exe'), Path('test_a2_scalar'), Path('test_a2_scalar.exe')) if p.exists()]; [shutil.rmtree(p) for p in (Path('__pycache__'), Path('../../source/nam/tools/__pycache__')) if p.exists()]"
+	$(PYTHON) -c "from pathlib import Path; import shutil; [p.unlink() for p in (Path('test_a2_ref'), Path('test_a2_ref.exe'), Path('test_a2_blob'), Path('test_a2_blob.exe'), Path('test_a2_scalar'), Path('test_a2_scalar.exe'), Path('test_a2_simd'), Path('test_a2_simd.exe')) if p.exists()]; [shutil.rmtree(p) for p in (Path('__pycache__'), Path('../../source/nam/tools/__pycache__')) if p.exists()]"

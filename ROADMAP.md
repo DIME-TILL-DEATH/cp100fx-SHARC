@@ -9,10 +9,11 @@
 - STM32F405: device control, UI, peripherals, model transfer.
 - ADSP-21489: realtime audio DSP, SPORT3 RX/DMA → processing → SPORT0 TX/DMA.
 - AK4621: stereo ADC/DAC.
-- External SDRAM MT48LC16M16 is present but explicitly out of scope for the first NAM implementation; the active model and working set must fit in internal SHARC memory.
-- Internal ADSP SRAM: 5 Mbit (~640 KiB), reserved for realtime code, DMA, hot states and frequently accessed working buffers.
+- Internal ADSP SRAM: 5 Mbit (~640 KiB). Keep latency-critical code/data here: active inference weights, layer histories, hot scratch, audio DMA buffers and frequently accessed state.
+- External SDRAM MT48LC16M16 is available on the board and is part of the memory budget, not categorically out of scope. Use it selectively for cold/low-frequency data (for example model-transfer/staging copies, metadata, diagnostics, parameter snapshots or tables read once per block). Do not put per-sample weights, recurrent histories or other hot-path operands there unless measurements prove the access pattern meets the deadline with margin.
+- External-memory use depends on confirming SDRAM controller initialization, linker placement, access latency/contention and DMA visibility. Treat it as a measured resource, not SRAM-equivalent capacity.
 - All SHARC NAM source code lives in `sharc-cces/source/nam/`; host tests live in `sharc-cces/tests/nam/`; documentation lives in `docs/nam/`. The PC converter emits a validated N2 v1 binary profile; SHARC does not parse JSON. Kernel-specific prepacking is deferred until the optimized A2-Full layout is measured.
-- One active model is loaded directly into internal SHARC memory. No SDRAM, preset library or runtime weight repacking in this phase.
+- One active model is executed from internal SHARC memory where practical; cold model data and transfer staging may use external SDRAM after its access path is verified. No preset library or runtime weight repacking in the audio callback.
 - Main priority: optimize inference and measure worst-case cycles/sample on ADSP-21489.
 - NAM implementation order: shared A2 reference → A2-Full optimized kernel → A2-Lite → A1 → other architectures.
 - Eigen usage is replaced by a project-owned math abstraction before SHARC-specific optimization.
@@ -31,15 +32,17 @@
    - Support SlimmableContainer extraction with explicit --variant lite|full; validate the selected nested model's topology and weights.
    - Keep kernel-specific SIMD packing for N2 v2 until the A2-Full execution layout is measured and fixed.
 
-3. **A2-Full SHARC (первый оптимизированный kernel)**
-   - Scalar baseline on `feature/nam-a2-scalar` is verified on host and in the simulator.
-   - Next: SIMD experiments.
-   - Explicitly compare 3-channel pair-plus-tail packing, alternative channel schedules and vectorization across frames.
-   - Measure real cycles/sample and worst-case 32-frame block time on ADSP-21489.
+3. **A2-Full SHARC — SIMD/two-PE optimization**
+   - Scalar baseline on `feature/nam-a2-scalar` is verified on host and in the simulator; retain it and the reference as correctness oracles.
+   - Build isolated 8-channel convolution microkernels first (common 6-tap layers and 15-tap middle layers). Compare output-channel-pair SIMD, pair-major/tap-major layouts and vectorization across frames; verify generated assembly and actual use of both processing elements.
+   - Validate independent channel-pair scheduling across both PEs, coefficient/history bank placement and dual-data-access behavior against the linker map. No assumptions about bank placement from source-level declarations alone.
+   - Extend the measured kernel to residual transform, input mixin, activation, head and ring-history update; compare numerical error and full-model output with the scalar/reference implementations.
+   - Benchmark cycles/sample and min/mean/max/worst-case cycles/block, code/data footprint and deadline headroom on ADSP-21489. First preserve the current 32-frame audio path; then compare 48-frame blocks as a separate supported configuration. Do not treat larger blocks as a reduction in MAC work/sample.
+   - Resolve packed-weight storage without assuming a third full copy: evaluate decode-directly-to-kernel-layout or safe in-place transformation. Keep hot packed weights/history internal; move only cold/block-rate data to SDRAM when measured access is safe.
 
 4. **A2-Lite SHARC**
-   - Implement own two-PE kernels, paired weight placement and memory scheduling inspired by published hx-stomp-nam results.
-   - Optimize for actual internal memory-bank constraints and measured cycle counts.
+   - Reuse the validated SIMD/two-PE primitives where the 3-channel pair-plus-tail layout benefits; retain a separate Lite schedule where it does not.
+   - Optimize for actual memory-bank constraints and measured cycle counts.
 
 5. **A1**
    - Implement required A1 configurations after A2 performance baseline.
@@ -48,7 +51,7 @@
    - Call inference from the existing audio block callback; preserve SPORT/DMA/SRU and current audio block architecture.
 
 7. **Later / deferred**
-   - SDRAM enablement, multi-preset management and cross-repository model streaming only when explicitly prioritized.
+   - Multi-preset management and cross-repository model streaming remain deferred until the single-model audio path is stable. Selective SDRAM placement for cold data is allowed earlier, but only after controller, linker, DMA and timing validation.
 
 ## Current implementation status
 
@@ -60,14 +63,15 @@
 - A2-Full reference layout fits in internal memory together with the current application (rings split over several translation units).
 - Unoptimised reference cost in the simulator is far above the 9,216 cycles/sample budget (A2-Full ≈ 60,000; A2-Lite ≈ 20,700).
 - Scalar backend (traversal-order weight packing, conditional-wrap rings, 32-frame streaming API): host tests for Lite/Full pass, CCES Debug/Release build, A2-Full output in the simulator is bit-exact with the reference. Release cost is 52,933 cycles/sample (reference 60,156), 5.7 times the budget. With three weight copies the internal-memory link depends on object order; see [a2-full-sharc-plan.md](docs/nam/a2-full-sharc-plan.md#scalar-backend-on-adsp-21489).
-- Pending: optimized SHARC A2-Full SIMD/two-PE kernel, SPI model transfer, audio integration and hardware measurements.
+- Initial A2-Full convolution microkernel nam_a2_simd_conv8() is added for 8 outputs and 6/15 taps, with an explicit CCES SIMD_for request and a host scalar arithmetic regression. This is not yet verified for target SIMD code generation or timing; local CCES assembly inspection and simulator measurements are the next gate.
+- Pending: verify PEY/paired accesses in generated assembly; measure 6/15-tap microkernels and bank placement; expand to full layers/model; 32/48-frame timing comparison; selective external-SDRAM validation; SPI model transfer, audio integration and hardware measurements.
 
 ## Acceptance criteria
 
 - Host golden tests against the pinned upstream Core revision.
 - Successful target CCES build.
 - Worst-case cycles/sample, cycles/block and audio deadline headroom measured on ADSP-21489.
-- Full active model and working state fit in internal SHARC memory.
+- All per-sample hot-path data (or any explicitly justified exceptions) have measured, deterministic placement; cold/block-rate data may use external SDRAM only after timing and DMA visibility are verified.
 - No runtime weight repacking, dynamic allocation or blocking operations in audio processing.
 - Stable audio without DMA underrun/overrun while NAM runs in the existing block callback.
 
