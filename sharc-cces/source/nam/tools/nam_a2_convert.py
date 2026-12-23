@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert a supported NeuralAmpModelerCore A2 .nam file to CP100FX N2."""
+"""Convert a supported NAM A2 WaveNet or SlimmableContainer submodel to CP100FX N2."""
 
 from __future__ import annotations
 
@@ -143,9 +143,72 @@ def detect_a2_channels(config: object) -> int:
     if layer.get("groups_input", 1) != 1 or layer.get("groups_input_mixin", 1) != 1:
         raise ModelError("grouped input convolutions are unsupported")
     if layer.get("slimmable") is not None:
-        raise ModelError("slimmable models are unsupported")
+        raise ModelError("nested slimmable models are unsupported")
 
     return int(channels)
+
+
+def _unwrap_slimmable(model: object, variant: str | None) -> tuple[dict, str]:
+    if not isinstance(model, dict):
+        raise ModelError("NAM document root must be an object")
+
+    architecture = model.get("architecture")
+    if architecture == "WaveNet":
+        channels = detect_a2_channels(model.get("config"))
+        selected = "lite" if channels == 3 else "full"
+        if variant is not None and variant != selected:
+            raise ModelError(f"requested variant {variant} does not match model shape {selected}")
+        return model, selected
+
+    if architecture != "SlimmableContainer":
+        raise ModelError("only architecture='WaveNet' or 'SlimmableContainer' is supported")
+    if variant not in ("lite", "full"):
+        raise ModelError("SlimmableContainer requires explicit --variant lite|full")
+
+    config = model.get("config")
+    submodels = config.get("submodels") if isinstance(config, dict) else None
+    if not isinstance(submodels, list) or not submodels:
+        raise ModelError("SlimmableContainer config.submodels must be a non-empty array")
+
+    previous = -1.0
+    candidates = []
+    for index, entry in enumerate(submodels):
+        if not isinstance(entry, dict):
+            raise ModelError(f"submodels[{index}] must be an object")
+        maximum = entry.get("max_value")
+        if not _number(maximum):
+            raise ModelError(f"submodels[{index}].max_value must be numeric")
+        try:
+            maximum = float(maximum)
+        except OverflowError as exc:
+            raise ModelError(f"submodels[{index}].max_value is out of range") from exc
+        if not math.isfinite(maximum) or maximum <= previous:
+            raise ModelError("SlimmableContainer max_value values must be finite and strictly ascending")
+        previous = maximum
+
+        child = entry.get("model")
+        if not isinstance(child, dict):
+            raise ModelError(f"submodels[{index}].model must be a complete NAM object")
+        if child.get("architecture") != "WaveNet":
+            continue
+        try:
+            channels = detect_a2_channels(child.get("config"))
+        except ModelError:
+            continue
+        child_rate = child.get("sample_rate")
+        if not _number(child_rate) or float(child_rate) != SAMPLE_RATE:
+            continue
+        if channels == (3 if variant == "lite" else 8):
+            candidates.append((index, child))
+
+    if previous < 1.0:
+        raise ModelError("SlimmableContainer final max_value must cover 1.0")
+    if len(candidates) != 1:
+        raise ModelError(
+            f"SlimmableContainer must contain exactly one supported A2-{variant.title()} submodel; "
+            f"found {len(candidates)}"
+        )
+    return candidates[0][1], variant
 
 
 def _float32_payload(weights: object, channels: int) -> bytes:
@@ -156,26 +219,29 @@ def _float32_payload(weights: object, channels: int) -> bytes:
 
     payload = bytearray()
     for index, value in enumerate(weights):
-        if not _number(value) or not math.isfinite(float(value)):
+        if not _number(value):
             raise ModelError(f"weight {index} is not a finite number")
         try:
-            payload.extend(struct.pack("<f", float(value)))
+            numeric = float(value)
+        except (OverflowError, ValueError) as exc:
+            raise ModelError(f"weight {index} cannot be represented as float32") from exc
+        if not math.isfinite(numeric):
+            raise ModelError(f"weight {index} is not a finite number")
+        try:
+            payload.extend(struct.pack("<f", numeric))
         except (OverflowError, struct.error) as exc:
             raise ModelError(f"weight {index} cannot be represented as float32") from exc
     return bytes(payload)
 
 
-def convert_model(model: object) -> tuple[bytes, dict]:
-    if not isinstance(model, dict):
-        raise ModelError("NAM document root must be an object")
-    if model.get("architecture") != "WaveNet":
-        raise ModelError("only architecture='WaveNet' is supported")
-    sample_rate = model.get("sample_rate")
+def convert_model(model: object, variant: str | None = None) -> tuple[bytes, dict]:
+    selected_model, selected_variant = _unwrap_slimmable(model, variant)
+    sample_rate = selected_model.get("sample_rate")
     if not _number(sample_rate) or float(sample_rate) != SAMPLE_RATE:
         raise ModelError("A2 models must use sample_rate=48000")
 
-    channels = detect_a2_channels(model.get("config"))
-    payload = _float32_payload(model.get("weights"), channels)
+    channels = detect_a2_channels(selected_model.get("config"))
+    payload = _float32_payload(selected_model.get("weights"), channels)
     checksum = zlib.crc32(payload) & 0xFFFFFFFF
     header = HEADER.pack(
         MAGIC, FORMAT_VERSION, HEADER_SIZE, ARCH_A2_WAVENET, channels,
@@ -187,6 +253,7 @@ def convert_model(model: object) -> tuple[bytes, dict]:
         "format_version": FORMAT_VERSION,
         "architecture": "A2-WaveNet",
         "variant": "A2-Lite" if channels == 3 else "A2-Full",
+        "selected_variant": selected_variant,
         "channels": channels,
         "sample_rate": SAMPLE_RATE,
         "weight_count": EXPECTED_WEIGHTS[channels],
@@ -196,12 +263,13 @@ def convert_model(model: object) -> tuple[bytes, dict]:
     }
 
 
-def convert_file(input_path: pathlib.Path, output_path: pathlib.Path) -> dict:
+def convert_file(input_path: pathlib.Path, output_path: pathlib.Path,
+                 variant: str | None = None) -> dict:
     try:
         model = json.loads(input_path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise ModelError(f"cannot read NAM JSON: {exc}") from exc
-    blob, summary = convert_model(model)
+    blob, summary = convert_model(model, variant)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_bytes(blob)
     return summary
@@ -211,9 +279,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=pathlib.Path, help="input .nam JSON file")
     parser.add_argument("output", type=pathlib.Path, help="output CP100FX .n2 binary")
+    parser.add_argument("--variant", choices=("lite", "full"),
+                        help="required for SlimmableContainer; selects 3- or 8-channel A2")
     args = parser.parse_args(argv)
     try:
-        summary = convert_file(args.input, args.output)
+        summary = convert_file(args.input, args.output, args.variant)
     except (ModelError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
