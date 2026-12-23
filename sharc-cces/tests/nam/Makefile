@@ -14,7 +14,7 @@ NAM_INCLUDE = ../../source/nam
 TEST_REF = test_a2_ref$(EXEEXT)
 TEST_BLOB = test_a2_blob$(EXEEXT)
 
-.PHONY: all test test-c test-python sanitize sanitize-ubsan clean
+.PHONY: all test test-c test-python sanitize sanitize-ubsan sanitize-address clean
 
 all: test
 
@@ -35,11 +35,13 @@ $(TEST_BLOB): $(BLOB_SRC) $(NAM_INCLUDE)/nam_a2_blob.h test_a2_blob.c
 
 sanitize:
 	$(MAKE) clean
-	$(MAKE) test CFLAGS="-std=c99 -O1 -g -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined"
-
-sanitize-ubsan:
-	$(MAKE) clean
 	$(MAKE) test CFLAGS="-std=c99 -O1 -g -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all"
+
+sanitize-ubsan: sanitize
+
+sanitize-address:
+	$(MAKE) clean
+	$(MAKE) test CFLAGS="-std=c99 -O1 -g -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined"
 
 clean:
 	$(PYTHON) -c "from pathlib import Path; import shutil; [p.unlink() for p in (Path('test_a2_ref'), Path('test_a2_ref.exe'), Path('test_a2_blob'), Path('test_a2_blob.exe')) if p.exists()]; [shutil.rmtree(p) for p in (Path('__pycache__'), Path('../../source/nam/tools/__pycache__')) if p.exists()]"
