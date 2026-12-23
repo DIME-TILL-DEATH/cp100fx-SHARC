@@ -2,29 +2,54 @@
 #define CP100FX_CONFIG_H
 
 /*
- * Board and bring-up parameters for CP100FX Rev. 3A (ADSP-21489 + AK4621).
+ * Board and bring-up parameters for ADSP-21489 + AK4621 project variants.
  *
  * Every value below is a *bring-up assumption*. Items marked VERIFY have not
  * been checked on hardware. Override any of them with -D in the project
  * settings instead of editing the platform sources.
  */
 
-/* 24.576 MHz crystal on the Rev. 3A sheet. The audio clocks are derived from it. */
-#define CP100FX_CLKIN_HZ 24576000u
-
 /*
- * SYSTEM REQUIREMENT (project owner): audio sample rate 48 kHz, 24-bit.
- * With a 24.576 MHz MCLK that is MCLK = 512 fs (AK4621 normal speed,
- * DFS = 0). NOTE: STM32 CODEC_Start() writes reg 02h = 0x65 (DFS = double
- * speed, 256 fs), which would give 96 kHz with this MCLK and conflicts with
- * the 48 kHz requirement. The STM32 codec setup must be reconciled
- * (see Handoff.md). VERIFY with a scope on DAI_P09 (LRCK).
+ * Hardware/project variant selection.
+ * Define exactly one of MONO_MODEL, STEREO_MODEL or DEV_BOARD in the
+ * compiler preprocessor settings. If none is supplied, DEV_BOARD is used
+ * for the current standalone hardware bring-up.
+ *
+ * DEV_BOARD has a schematic-derived pin/clock map in this configuration.
+ * MONO_MODEL and STEREO_MODEL retain the existing production-board map;
+ * verify those maps against their schematics before changing them.
  */
+#if !defined(MONO_MODEL) && !defined(STEREO_MODEL) && !defined(DEV_BOARD)
+#define DEV_BOARD 1
+#endif
+
+#if (defined(MONO_MODEL) + defined(STEREO_MODEL) + defined(DEV_BOARD)) != 1
+#error "Define exactly one project type: MONO_MODEL, STEREO_MODEL or DEV_BOARD"
+#endif
+
 #ifndef CP100FX_AUDIO_SAMPLE_RATE_HZ
+#if defined(DEV_BOARD)
+#define CP100FX_AUDIO_SAMPLE_RATE_HZ 48828u /* rounded; exact fs = 25 MHz / 512 */
+#else
 #define CP100FX_AUDIO_SAMPLE_RATE_HZ 48000u
 #endif
-#define CP100FX_AUDIO_MCLK_RATIO 512u /* MCLK / fs, must match AK4621 CKS/DFS */
-#define CP100FX_AUDIO_BICK_RATIO 64u  /* BICK / fs: two 32-bit I2S slots */
+#endif
+
+#if defined(DEV_BOARD)
+/* PN_EB_V1A uses a 25 MHz ADSP-21489 crystal. */
+#define CP100FX_CLKIN_HZ 25000000u
+#else
+/* Existing production MONO/STEREO clock plan. */
+#define CP100FX_CLKIN_HZ 24576000u
+#endif
+
+/*
+ * Both board types use 512 MCLK cycles and 64 BICK cycles per audio frame.
+ * DEV_BOARD's exact sample rate is 25 MHz / 512 = 48,828.125 Hz.
+ * Production MONO/STEREO use 24.576 MHz / 512 = 48 kHz.
+ */
+#define CP100FX_AUDIO_MCLK_RATIO 512u
+#define CP100FX_AUDIO_BICK_RATIO 64u
 
 /*
  * Which pins the SHARC drives. The AK4621 takes MCLK and BICK as inputs and,
@@ -37,7 +62,11 @@
 #define CP100FX_DRIVE_MCLK 1 /* DAI_P08 -> AK4621 MCLKI */
 #endif
 #ifndef CP100FX_DRIVE_BICK
-#define CP100FX_DRIVE_BICK 1 /* DAI_P05 -> AK4621 BICK  */
+#if defined(DEV_BOARD)
+#define CP100FX_DRIVE_BICK 1 /* DAI_P06 -> AK4621 BICK */
+#else
+#define CP100FX_DRIVE_BICK 1 /* DAI_P05 -> AK4621 BICK */
+#endif
 #endif
 #ifndef CP100FX_DRIVE_LRCK
 #define CP100FX_DRIVE_LRCK 1 /* DAI_P09 <-> AK4621 LRCK */
@@ -45,9 +74,14 @@
 
 /*
  * PCG divisors are counted in PCG input-clock (CLKIN) cycles.
- * MCLK divisor 1 relies on the PCG passing CLKIN straight through. VERIFY
- * that 24.576 MHz appears on DAI_P08.
+ * DEV_BOARD: 25 MHz / {1, 8, 512} gives MCLK=25 MHz, BICK=3.125 MHz,
+ * LRCK=48.828125 kHz. Production MONO/STEREO retain 24.576 MHz / {1,8,512}.
  */
+#if defined(DEV_BOARD)
+#define CP100FX_PCG_MCLK_DIV 1u
+#define CP100FX_PCG_BICK_DIV 8u
+#define CP100FX_PCG_LRCK_DIV 512u
+#else
 #define CP100FX_PCG_MCLK_DIV \
 	(CP100FX_CLKIN_HZ / (CP100FX_AUDIO_SAMPLE_RATE_HZ * CP100FX_AUDIO_MCLK_RATIO))
 #define CP100FX_PCG_BICK_DIV \
@@ -63,6 +97,14 @@
 		CP100FX_AUDIO_BICK_RATIO) != CP100FX_CLKIN_HZ
 #error "CLKIN is not an integer multiple of the requested BICK"
 #endif
+#endif
+
+#if (CP100FX_PCG_MCLK_DIV * CP100FX_AUDIO_MCLK_RATIO) != CP100FX_PCG_LRCK_DIV
+#error "MCLK and LRCK divisors do not produce the configured 512-fs clock ratio"
+#endif
+#if (CP100FX_PCG_BICK_DIV * CP100FX_AUDIO_BICK_RATIO) != CP100FX_PCG_LRCK_DIV
+#error "BICK and LRCK divisors do not produce the configured 64-fs clock ratio"
+#endif
 
 /*
  * LRCK phase relative to BICK, in CLKIN cycles. Half a BICK period makes LRCK
@@ -73,7 +115,7 @@
 #define CP100FX_PCG_LRCK_PHASE (CP100FX_PCG_BICK_DIV / 2u)
 #endif
 
-/* Frames (L+R pairs) per DMA half-buffer. 32 frames = 667 us at 48 kHz. */
+/* Stereo frames (L+R pairs) per DMA half-buffer. */
 #ifndef CP100FX_AUDIO_BLOCK_FRAMES
 #define CP100FX_AUDIO_BLOCK_FRAMES 32u
 #endif
@@ -92,9 +134,8 @@
 #endif
 
 /*
- * Width of the active-low ready pulse on DAI_P07 (STM32 PB9, falling edge),
- * as a busy-loop count (a few core cycles per iteration). VERIFY the pulse on
- * a logic analyser; make it longer if the STM32 misses it.
+ * Width of the active-low ready pulse on DAI_P07 (STM32 PC15 on DEV_BOARD,
+ * PB9 on production MONO/STEREO; falling edge). Verify on a logic analyser.
  */
 #ifndef CP100FX_READY_PULSE_LOOPS
 #define CP100FX_READY_PULSE_LOOPS 100u

@@ -1,70 +1,71 @@
 # Инструкции AI-агенту: CP100FX SHARC
 
-## Начало каждой задачи
+## Начало работы
 
-1. Прочитать этот файл и `Handoff.md` в корне.
-2. Для текущего этапа открыть [bring-up: проходной звук](bring-up-pass-through.md) и [чек-лист железа](../Hardware_test_checklist.md).
-3. Читать остальные документы и исходники только по области задачи. Не загружать весь проект в контекст без необходимости.
+1. Прочитать этот файл и [../Handoff.md](../Handoff.md).
+2. Использовать [README.md](README.md) как индекс постоянной технической документации.
+3. Перед изменением поведения изучить соответствующие исходники и связанные реализации STM32.
 
-## Проект и границы текущего этапа
+## Архитектура
 
-CP100FX Rev. 3A: STM32F405 управляет устройством, ADSP-21489 SHARC обрабатывает аудио, AK4621 — stereo ADC/DAC. Сейчас приоритет — первичная проверка физического аудиотракта ADC → SHARC → DAC в режиме pass-through. Не начинать реализацию DSP-эффектов, SDRAM или SPI boot, пока владелец не подтвердит прохождение текущего этапа.
+CP100FX состоит из STM32F405 (управление устройством и периферией), ADSP-21489 SHARC (цифровая обработка аудио) и AK4621 (стерео ADC/DAC).
 
-Текущая SHARC-сборка по умолчанию использует `CP100FX_STANDALONE_BRINGUP=1`: старт без startup-потока STM32, аудиотакты и SPORT/DMA запускаются автономно. Это **не** означает, что STM32 firmware переведена в standalone-режим: текущий код Pangaea всё ещё пытается загрузить DSP и передать preset-ы. См. раздел «STM32: важное поведение» ниже.
+Базовый физический аудиотракт DEV_BOARD PN_EB_V1A подтверждён владельцем на реальном устройстве: после запуска SHARC из CCES в standalone-режиме и прошивки соответствующей STM32 firmware звук слышен на выходе наушников.
 
-Текущая обработка — stereo 24-bit sample path с программным master/expression gain, не bit-exact bypass. При значении master volume 32/127 сигнал масштабируется. Не называйте это unity/transparent bypass.
+SHARC использует SPORT3 RX/DMA для приёма ADC-потока и SPORT0 TX/DMA для передачи в DAC. SRU маршрутизирует данные и тактовые сигналы между SPORT/PCG и DAI pins. DMA переносит данные между SPORT и памятью. Текущий базовый sample path применяет master/expression gain и не является bit-exact bypass.
 
-## Карта документов
+## Аппаратные варианты
 
-- [bring-up-pass-through.md](bring-up-pass-through.md) — актуальная цель, сигнальный путь, режим сборки, ограничения и план первичной проверки.
-- [sharc-electrical-and-firmware-guide.md](sharc-electrical-and-firmware-guide.md) — подробная схема Rev. 3A, распиновка, питание, AK4621, тактирование и аппаратные допущения. Использовать для решений по плате.
-- [sharc-dsp.md](sharc-dsp.md) — фактический STM32→SHARC протокол, отправители, размеры пакетов и runtime управление.
-- [PN_FXS_V3A-circuit.PDF](PN_FXS_V3A-circuit.PDF) — первичная схема; при споре о сети/выводе проверять PDF, а не полагаться только на текст.
-- [../Hardware_test_checklist.md](../Hardware_test_checklist.md) — журнал аппаратных проверок. Не менять отметки без результата от владельца/стенда.
-- [../Handoff.md](../Handoff.md) — короткое состояние на текущую сессию.
+В `sharc-cces/source/cp100fx_config.h` выбирается ровно один вариант: `MONO_MODEL`, `STEREO_MODEL` или `DEV_BOARD`. Если явно не задан другой вариант, bring-up configuration использует DEV_BOARD. Одновременный выбор нескольких вариантов должен приводить к compile-time error.
 
-## Карта исходников SHARC
+DEV_BOARD соответствует схеме Pangea PN-2 Evaluation Board PN_EB_V1A:
+- CLKIN 25 MHz;
+- MCLK DAI_P08, BICK DAI_P06, LRCK DAI_P09;
+- ADC SDTO DAI_P10 → SPORT3 RX;
+- SPORT0 TX → DAI_P20 → DAC SDTI;
+- MCLKI AK4621 связан с DAI_P08 перемычкой XP2 pin 30 ↔ pin 43;
+- BICK/LRCK идут через RN11, serial data — через RN12.
 
-- `sharc-cces/source/cp100fx_config.h` — параметры платы, частоты и compile-time режимы.
-- `cp100fx_app.c` — выбор standalone или SPI startup/runtime flow.
-- `cp100fx_platform.c` — инициализация платформы, ready/SPI receive, запуск аудио DMA.
-- `cp100fx_sru_data_routes.c` — codec data pins, PCG clock routes, ready pin.
+Полная таблица: [board-pinout.md](board-pinout.md).
+
+MONO/STEREO сохраняют legacy firmware mapping. Схемы этих серийных вариантов должны быть источником проверки физических назначений; не считать legacy mapping подтверждённой схемой.
+
+## Карта исходников
+
+- `cp100fx_config.h` — board selector, clocks, frame/slot settings.
+- `cp100fx_app.c` — выбор standalone или штатного SPI startup/runtime flow.
+- `cp100fx_platform.c` — platform init, ready/SPI and audio startup.
+- `cp100fx_sru_data_routes.c` — codec data pins и PCG clock routes.
 - `cp100fx_sru_spi_routes.c`, `cp100fx_spi_slave.c` — runtime SPIA slave.
-- `cp100fx_audio_hw.c` — SPORT3 RX / SPORT0 TX, ping-pong DMA, ISR и упаковка 24-bit samples.
-- `cp100fx_audio.c` — текущая обработка sample и gain.
-- `cp100fx_protocol.c` — startup/runtime parser; в standalone-пути сейчас не используется.
-- `sharc-cces/tests/` — host unit tests; они не доказывают работу периферии на плате.
+- `cp100fx_audio_hw.c` — SPORT3 RX / SPORT0 TX, DMA, ISR, sample packing.
+- `cp100fx_audio.c` — sample processing.
+- `cp100fx_protocol.c` — startup/runtime parser.
+- `sharc-cces/tests/` — host unit tests; не подтверждают периферию или работу на плате.
 
-## STM32: источник истины для управления
+## Связь с STM32
 
-Репозиторий: [DIME-TILL-DEATH/pangaea_cp100fx](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx), ветка `dev`. Считать его read-only reference, если задача явно не включает изменения STM32.
+STM32 firmware находится в [pangaea_cp100fx](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx).
 
-Начинать с:
-- [main.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/main.cc) — порядок startup.
-- [sharc.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/sharc.cc) — SPI2, reset, загрузчик, ready pacing, preset/IR и параметры.
-- [gpio.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/gpio.cc) — PA0 reset, PA1 CS, PB9 feedback, SPI pins и EXTI.
-- [codec.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/codec.cc) — AK4621 register writes.
-- [sharc_task.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/tasks/sharc_task.cc) — сериализация runtime-команд.
-- [module_parameter.h](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/module_parameter.h) — module addresses.
-- [preset.h](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/preset.h) — preset data layout.
-- [options.mk](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/options.mk) — текущая compile-time конфигурация MONO/STEREO.
+Для DEV_BOARD:
+- SHARC запускается через CCES;
+- STM32 инициализирует доступную периферию и AK4621;
+- STM32 не сбрасывает/загружает SHARC, не ожидает READY и не передаёт runtime SPI-команды DSP;
+- STM32 I2S3 работает slave, тактовый master — SHARC PCG.
 
-Не выводить поведение STM32 из документации SHARC, если можно проверить исходник. Протокол и фактические размеры пакетов должны сверяться с `sharc.cc`.
+Для MONO/STEREO сохраняется штатный STM32-controlled SHARC boot и SPI protocol. Изменения общего протокола должны быть согласованы в обоих репозиториях.
 
-## Правила разработки и доказательности
+## Правила разработки
 
-- Разделять: **подтверждено исходником**, **задано владельцем**, **расчётное ожидание**, **измерено на плате**. Не повышать статус предположения без осциллограммы/логического анализатора/отчёта владельца.
-- Текущий приоритет — стабильный аудиопроход. Не расширять scope на эффекты, boot или SDRAM без явного запроса.
-- Не менять схему/пины/clock ownership по догадке. Сверять PDF, ADSP-214xx HRM, AK4621 datasheet и установленную версию CCES/BSP.
-- Не считать host tests или успешную CCES-сборку доказательством работы DMA, SPORT, PCG, SPI или аналогового тракта.
-- После изменения поведения обновлять только затронутые документы и `Handoff.md`; не дублировать весь справочник в handoff.
-- Сохранять локальный стиль и минимальный объём изменений. Не делать отдельные коммиты на каждый шаг; группировать связанные изменения.
-- Не создавать коммиты без явного запроса владельца. Не заявлять, что тест/измерение выполнено, если оно не выполнялось.
+- Не переносить pin map между платами без схемы.
+- Различать факты исходника, расчёты и результаты, сообщённые владельцем.
+- Не утверждать, что build/test/flash выполнены, если они не выполнялись.
+- Не менять shared protocol или clock ownership только на одной стороне.
+- Обновлять постоянную документацию вместе с изменениями поведения.
+- Объединять связанные изменения в содержательные коммиты; не создавать коммит на каждый малый шаг.
 
-## Интернет-источники
+## Авторитетные источники
 
 - [ADSP-214xx Hardware Reference Manual](https://www.analog.com/media/en/dsp-documentation/processor-manuals/adsp-214xx_hwr_rev1.1.pdf?isDownload=true)
-- [ADSP-21489 product page](https://www.analog.com/en/products/adsp-21489.html)
 - [AK4621EF datasheet](https://www.akm.com/content/dam/documents/products/audio/audio-codec/ak4621ef/ak4621ef-en-datasheet.pdf)
 - [ADI EE-243: Expert DAI](https://www.analog.com/media/en/technical-documentation/application-notes/EE243_rev7.pdf?isDownload=true)
-- CCES-installed Example Browser/BSP and headers for the exact CCES version are authoritative for register/API details. Online snippets are supporting references, not a substitute.
+- CCES-installed Example Browser/BSP and headers for the exact CCES version.

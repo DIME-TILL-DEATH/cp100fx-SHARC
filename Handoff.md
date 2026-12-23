@@ -1,64 +1,59 @@
 # HANDOFF — CP100FX SHARC
 
-Короткое состояние между сессиями. В начале работы прочитать вместе с [docs/AGENTS.md](docs/AGENTS.md). Подробности и схема — в [docs/](docs/README.md).
+Краткий постоянный контекст проекта. Правила разработки и навигация: [docs/AGENTS.md](docs/AGENTS.md). Архитектура и аппаратная база: [docs/](docs/README.md).
 
-**Дата состояния:** 2026-12-22  
-**Репозиторий/ветка:** `DIME-TILL-DEATH/cp100fx-SHARC` / `dev`  
-**Этап:** первичное тестирование проходного аудиотракта на CP100FX Rev. 3A. DSP-эффекты пока вне scope.
+**Репозиторий:** [cp100fx-SHARC](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC)  
+**Связанный репозиторий:** [pangaea_cp100fx](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx)  
+**Основная интеграционная ветка:** `dev`
 
-## Цель текущего этапа
+## Назначение и архитектура
 
-Подтвердить физический тракт AK4621 ADC → ADSP-21489 SPORT/DMA → AK4621 DAC на стерео 24-bit audio. Сначала такты и корректный формат данных, затем стабильное прохождение звука. Не начинать DSP-эффекты, SDRAM или SPI boot до подтверждения этого этапа.
+- STM32F405 управляет устройством, UI, настройками и периферией.
+- ADSP-21489 выполняет цифровую обработку аудио.
+- AK4621 — стерео ADC/DAC.
+- SHARC получает ADC stream через SPORT3 RX/DMA, обрабатывает блоки в памяти и передаёт их через SPORT0 TX/DMA в DAC.
+- SRU связывает SPORT/PCG и физические DAI pins; DMA переносит слова между SPORT и памятью.
+- DSP-эффекты и интеграция штатного runtime-протокола развиваются поверх работающего базового аудиотракта.
 
-## Текущее состояние кода
+## Подтверждённое состояние
 
-- В `sharc-cces/source/cp100fx_config.h`: `CP100FX_STANDALONE_BRINGUP=1`, `CP100FX_BRINGUP_MASTER_VOLUME=32`, целевые параметры 48 kHz / 24 bit.
-- В standalone-ветке `cp100fx_app.c` не ждёт startup presets и не обслуживает runtime SPI. `cp100fx_platform_init_safe()` всё ещё настраивает runtime SPI pins/peripheral, но основной цикл не опрашивает SPI.
-- Запускаются PCG clocks и SPORT3 RX / SPORT0 TX ping-pong DMA. Callback вызывает `cp100fx_process_block()`.
-- Это volume-scaled stereo pass-through, не bit-exact bypass: master=32/127, expression=127/127. Для unity gain нужно отдельное осознанное изменение/настройка.
-- Runtime SPI/protocol код сохранён в не-standalone ветке и сейчас не является критерием pass-through этапа.
-- SDRAM не инициализируется; все buffers должны оставаться во внутренней памяти.
-- В коде есть сборка Debug/Release; прежние записи указывают 0 warnings, но перед новой правкой/передачей проверить фактическую сборку локально.
+На DEV_BOARD PN_EB_V1A владелец подтвердил слышимый аудиосигнал на выходе наушников после прошивки STM32 и запуска SHARC из CCES в standalone-режиме. Это подтверждает работоспособность базового физического тракта AK4621 ADC → SHARC → AK4621 DAC на стенде.
 
-## Важное взаимодействие с текущим STM32 firmware
+Текущая standalone-обработка использует master/expression gain; это gain-scaled pass-through, а не bit-exact bypass. При изменении gain учитывать фактический коэффициент масштабирования.
 
-Reference: [pangaea_cp100fx, dev](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/tree/dev).
+## Постоянная аппаратная база DEV_BOARD PN_EB_V1A
 
-Текущий проверенный `main.cc` STM32 по-прежнему выполняет `SHARC_StartupLoad()`, затем `CODEC_Start()`, затем `SHARC_LoadAllData()`. `SHARC_LoadAllData()` ждёт falling-edge ready на PB9. В standalone SHARC ready остаётся idle-high и не генерируется, поэтому STM32 после инициализации кодека, вероятно, зависнет на ожидании первого ready. Это не мешает автономному DSP-коду продолжать DMA, но это **не** означает, что STM32 работает только как инициализатор кодека. Если на стенде используется изменённая локальная STM32-прошивка, сверить её с текущей веткой и зафиксировать отдельно.
+- SHARC: ADSP-21489, CLKIN 25 MHz.
+- Codec: AK4621, serial control mode.
+- SHARC clocks: MCLK DAI_P08, BICK DAI_P06, LRCK DAI_P09.
+- Audio data: ADC SDTO → DAI_P10 → SPORT3 RX; SPORT0 TX → DAI_P20 → DAC SDTI.
+- Для MCLK требуется перемычка XP2 pin 43 (DAI_P08) ↔ XP2 pin 30 (MCLKI).
+- BICK/LRCK проходят через RN11; SDTO/SDTI — через RN12.
+- DEV_BOARD pin map и отличия от legacy MONO/STEREO firmware mapping: [docs/board-pinout.md](docs/board-pinout.md).
+- Подробная электрическая информация: [docs/sharc-electrical-and-firmware-guide.md](docs/sharc-electrical-and-firmware-guide.md).
 
-STM32 источники:
-- [main.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/main.cc)
-- [sharc.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/sharc.cc)
-- [codec.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/codec.cc)
-- [gpio.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/gpio.cc)
+## Связь STM32 ↔ SHARC
 
-## Аппаратная проверка
+DEV_BOARD работает в режиме, где SHARC загружается/запускается из CCES, а STM32 инициализирует доступную периферию и AK4621. STM32 не должен сбрасывать или загружать SHARC, ждать его READY handshake либо отправлять runtime SPI-команды в этом режиме.
 
-- В `Hardware_test_checklist.md` отмечены `+` для базовых проверок отладчика 1.1–1.3. Остальные результаты оставлять как есть; аудиопроход и измерения тактов пока не считать подтверждёнными.
-- Ожидаемые настройки SHARC: MCLK 24.576 MHz (DAI_P08), BICK 3.072 MHz (DAI_P05), LRCK 48 kHz (DAI_P09), 2×32-bit slots, 24-bit data. Это расчётные значения из конфигурации, не измеренный факт.
-- Открытый вопрос: STM32 `CODEC_Start()` пишет AK4621 `0xA265`. Интерпретацию DFS/CKS и фактическую частоту нужно подтвердить по AK4621 datasheet и измерением LRCK. Не менять clock plan на основании одного комментария.
-- Также подтвердить I2S edge/phase, channel order, sign extension/slot alignment, RX/TX DMA half-buffer ownership, отсутствие underrun/overrun и аналоговый уровень.
-- SPI runtime, SPI Master Boot и SDRAM отложены.
+Для MONO/STEREO сохраняется штатный STM32-controlled boot и SPI protocol. Эти варианты имеют legacy firmware pin mapping; до сверки с актуальными схемами не считать его подтверждённой физической распиновкой.
 
-## Быстрые точки входа
+Протокол и его структуры описаны в [docs/sharc-dsp.md](docs/sharc-dsp.md).
 
-- [Текущий bring-up](docs/bring-up-pass-through.md)
-- [Схема и electrical guide](docs/sharc-electrical-and-firmware-guide.md)
-- [Протокол STM32 ↔ SHARC](docs/sharc-dsp.md)
-- [Чек-лист железа](Hardware_test_checklist.md)
-- [CCES build/source map](sharc-cces/README.md)
+## Конфигурация и исходники
 
-## Сборка и тесты
+- `sharc-cces/source/cp100fx_config.h` — board selector, clocks, sample/slot parameters, standalone option.
+- `cp100fx_app.c` / `cp100fx_platform.c` — startup и платформенная инициализация.
+- `cp100fx_sru_data_routes.c` — SRU data/clock routing.
+- `cp100fx_audio_hw.c` — SPORT, DMA, ISR, sample packing.
+- `cp100fx_audio.c` — обработка samples.
+- `cp100fx_protocol.c`, `cp100fx_spi_slave.c` — штатный SPI protocol path.
+- `sharc-cces/README.md` — CCES project/build configuration.
 
-CCES 2.12.1, проект `sharc-cces/`, Debug/Release. Для target build использовать установленный CCES/cc21k и проверить map/linker output. Host tests:
-```sh
-cc -std=c99 -Wall -Wextra -Werror -pedantic sharc-cces/source/cp100fx_audio.c sharc-cces/tests/test_cp100fx_audio.c -o /tmp/cp100fx-audio-test
-/tmp/cp100fx-audio-test
-cc -std=c99 -Wall -Wextra -Werror -pedantic sharc-cces/source/cp100fx_audio.c sharc-cces/source/cp100fx_protocol.c sharc-cces/tests/test_cp100fx_protocol.c -o /tmp/cp100fx-protocol-test
-/tmp/cp100fx-protocol-test
-```
-Host tests do not validate SPORT/PCG/DMA or real audio.
+## Правила
 
-## Правила handoff
-
-В конце многошаговой работы обновить только фактический статус, измерения, воспроизводимые шаги и следующий конкретный тест. Не копировать сюда подробную схему/протокол. Не делать коммит без запроса владельца.
+- Сверять физические назначения с документацией конкретной платы; не переносить DEV_BOARD pin map на MONO/STEREO.
+- Разделять подтверждённые исходником факты, расчётные значения и аппаратные результаты владельца.
+- Не заявлять сборку/тест/измерение без фактического выполнения.
+- При изменениях синхронизировать документацию обоих репозиториев и сохранять совместимость общего STM32↔SHARC контракта.
+- Группировать связанные изменения в осмысленные коммиты.
