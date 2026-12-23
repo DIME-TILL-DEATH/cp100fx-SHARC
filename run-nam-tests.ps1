@@ -30,10 +30,10 @@ $SharcDir = Join-Path $RepoRoot "sharc-cces"
 $requiredPaths = @(
   ".project",
   ".cproject",
-  "tests\\nam\\Makefile",
-  "tests\\nam\\target\\nam_a2_simd_pair_asm_bench.c",
-  "source\\nam\\nam_a2_simd.c",
-  "source\\nam\\nam_a2_simd.h"
+  "tests\nam\Makefile",
+  "tests\nam\target\nam_a2_simd_pair_asm_bench.c",
+  "source\nam\nam_a2_simd.c",
+  "source\nam\nam_a2_simd.h"
 )
 $missingPaths = @($requiredPaths | Where-Object {
   -not (Test-Path -LiteralPath (Join-Path $SharcDir $_) -PathType Leaf)
