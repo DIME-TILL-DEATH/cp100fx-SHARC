@@ -61,7 +61,10 @@ function Resolve-CommandPath {
   if ([string]::IsNullOrWhiteSpace($Name)) { return $null }
   if (Test-Path -LiteralPath $Name -PathType Leaf) { return (Resolve-Path -LiteralPath $Name).Path }
   $cmd = Get-Command $Name -ErrorAction SilentlyContinue | Select-Object -First 1
-  if ($cmd) { return $cmd.Source }
+  if ($cmd) {
+    if ($cmd.Path) { return $cmd.Path }
+    if ($cmd.Source) { return $cmd.Source }
+  }
   return $null
 }
 
@@ -129,6 +132,8 @@ function Find-CcesExecutable {
 
 function Invoke-CcesConfiguration {
   param([string]$CcesPath, [string]$ProjectDir, [string]$WorkspaceDir, [string]$Configuration, [bool]$ImportProject, [string]$LogPath, [string]$ArtifactLabel)
+  $configurationDir = Join-Path $ProjectDir $Configuration
+  if (Test-Path -LiteralPath $configurationDir) { Remove-Item -LiteralPath $configurationDir -Recurse -Force }
   $ccArgs = @("-nosplash", "-data", $WorkspaceDir, "-application", "org.eclipse.cdt.managedbuilder.core.headlessbuild")
   if ($ImportProject) { $ccArgs += @("-import", $ProjectDir) }
   $ccArgs += @("-cleanBuild", "cp100fx_sharc/$Configuration")
