@@ -5,7 +5,8 @@
 **Репозиторий:** [cp100fx-SHARC](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC)  
 **Связанный репозиторий:** [pangaea_cp100fx](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx)  
 **Основная интеграционная ветка:** `dev`  
-**Рабочая ветка NAM:** `feature/nam-a2`
+**База NAM:** `feature/nam-a2`  
+**Рабочая ветка scalar kernel:** `feature/nam-a2-scalar`
 
 ## Назначение и архитектура
 
@@ -35,6 +36,7 @@
 - Одна активная модель и весь рабочий набор размещаются во внутренней памяти ADSP-21489. SDRAM и multi-preset management отложены.
 - Приоритет — максимально быстрая inference реализация: общий A2 reference → converter → A2-Full two-PE/SIMD → A2-Lite → A1.
 - Независимый A2 reference поддерживает 3- и 8-канальные конфигурации; первым оптимизируется A2-Full (8 каналов). Код hx-stomp-nam не копируется.
+- В `feature/nam-a2-scalar` добавлен scalar backend: prepacked traversal-order weights, segmented rings, block API до 32 frames. Host regression для Lite/Full и 2,500 frames добавлен, но ещё не запускался; CCES build, linker-map fit с дополнительным packed buffer и simulator cycles ожидают локальной проверки.
 - Собственные SHARC kernels используют идеи SIMD, pairwise weight layout и memory scheduling из [nocaseguy/hx-stomp-nam](https://github.com/nocaseguy/hx-stomp-nam); автор и проект указываются в NAM documentation.
 - NAM вызывается из существующего audio block callback; SPORT/DMA/SRU architecture не меняется.
 - Подробности и критерии: [docs/nam-sharc-porting.md](docs/nam-sharc-porting.md).
@@ -55,7 +57,7 @@ CCES Cycle Accurate Simulator используется для ранней оц�
 
 ## Текущая задача
 
-Работа над NAM inference kernels и их производительностью в `feature/nam-a2`. Следующий этап — scalar SHARC A2-Full kernel с измерением в simulator против reference. Аппаратный bring-up завершён для базового проходного тракта; не возвращаться к тестированию железа без конкретной причины.
+Работа над scalar SHARC A2 kernel в `feature/nam-a2-scalar`: сначала host regression против reference, затем CCES Debug/Release, linker-map placement и simulator comparison/cycle measurement. SIMD/two-PE — после scalar baseline. Аппаратный bring-up завершён для базового проходного тракта; не возвращаться к тестированию железа без конкретной причины.
 
 ## Репозитории
 
