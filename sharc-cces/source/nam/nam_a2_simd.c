@@ -140,9 +140,9 @@ int nam_a2_simd_pair_asm_conv2(const float NAM_A2_DM *history,
             "DM(I0,M4) = F8;\\n"
             "MODE1 = R2;\\n"
             "NOP;\\n"
+            :
             : "#i1"(history), "#i13"(pair_weights),
               "#i4"(bias), "#i0"(output), "#r1"(count)
-            :
             : "r2", "f0", "f1", "f8", "f12",
               "s0", "s1", "s8", "s12",
               "m1", "m4", "m14", "lcntr", "astat", "memory"
