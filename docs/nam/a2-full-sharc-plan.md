@@ -18,6 +18,8 @@ The converter rejects models outside this exact supported signature. Detection c
 
 The independent portable reference in `sharc-cces/source/nam/nam_a2_ref.c` supports both 3 and 8 channels. The 8-channel path is a correctness baseline, not the optimized kernel.
 
+A first scalar streaming backend is implemented in `nam_a2_scalar.c/.h`. It packs Core-order weights once into `[tap][input][output]` convolution, `[input][output]` residual and `[tap][channel]` head layouts. Its block API accepts up to 32 frames and keeps per-layer ring state across calls. The tap cursor advances by dilation with one conditional wrap (no modulo in the MAC loop). A host regression compares both Lite and Full against the reference over 2,500 frames, including multiple block calls and ring wrap. This test has been added but still needs to be run on the Windows host. The extra packed A2-Full weights consume 12,146 words; repeat the full linker-map placement check with source weights, packed weights, histories, N2 buffer, state, stack and heap together before target integration.
+
 | Property | A2-Lite | A2-Full |
 |---|---:|---:|
 | Channels | 3 | 8 |
