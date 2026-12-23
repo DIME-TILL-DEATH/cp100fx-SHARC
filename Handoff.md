@@ -5,7 +5,8 @@
 **Репозиторий:** [cp100fx-SHARC](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC)  
 **Связанный репозиторий:** [pangaea_cp100fx](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx)  
 **Основная интеграционная ветка:** `dev`  
-**Текущая рабочая ветка NAM:** `feature/nam-a2`
+**База NAM:** `feature/nam-a2`  
+**Текущая рабочая ветка исправлений:** `fix/nam-a2-sharc-abi`
 
 ## Назначение и архитектура
 
