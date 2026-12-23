@@ -32,7 +32,8 @@
    - Keep kernel-specific SIMD packing for N2 v2 until the A2-Full execution layout is measured and fixed.
 
 3. **A2-Full SHARC (первый оптимизированный kernel)**
-   - Implement scalar baseline, then SIMD experiments.
+   - Scalar baseline implementation is in progress on `feature/nam-a2-scalar`; host regression and target build/measurement remain to be run.
+   - Then perform SIMD experiments.
    - Explicitly compare 3-channel pair-plus-tail packing, alternative channel schedules and vectorization across frames.
    - Measure real cycles/sample and worst-case 32-frame block time on ADSP-21489.
 
@@ -58,6 +59,7 @@
 - Host C/Python tests and the CCES 2.12.1 Debug/Release builds pass. Lite and Full run through the word loader and reference in the ADSP-21489 simulator with output identical to the host.
 - A2-Full reference layout fits in internal memory together with the current application (rings split over several translation units).
 - Unoptimised reference cost in the simulator is far above the 9,216 cycles/sample budget (A2-Full ≈ 60,000; A2-Lite ≈ 20,700).
+- A first scalar backend is now present on `feature/nam-a2-scalar`: one-time traversal-order weight packing, conditional-wrap ring traversal and a 32-frame streaming API. Host regression coverage has been added for Lite/Full and 2,500 samples; execution, CCES integration, memory placement and cycle measurements are still pending.
 - Pending: optimized SHARC A2-Full SIMD/two-PE kernel, SPI model transfer, audio integration and hardware measurements.
 
 ## Acceptance criteria
