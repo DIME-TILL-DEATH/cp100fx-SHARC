@@ -1,11 +1,15 @@
 CC = gcc
-PYTHON = python3
 CFLAGS ?= -std=c99 -O2 -Wall -Wextra -Werror -pedantic
 
 ifeq ($(OS),Windows_NT)
 EXEEXT = .exe
+PYTHON = python
+# MinGW ships no libubsan; trap on undefined behaviour instead of linking the runtime.
+UBSAN_FLAGS = -fsanitize=undefined -fsanitize-undefined-trap-on-error
 else
 EXEEXT =
+PYTHON = python3
+UBSAN_FLAGS = -fsanitize=undefined -fno-sanitize-recover=all
 endif
 
 REF_SRC = ../../source/nam/nam_a2_ref.c
@@ -35,7 +39,7 @@ $(TEST_BLOB): $(BLOB_SRC) $(NAM_INCLUDE)/nam_a2_blob.h test_a2_blob.c
 
 sanitize:
 	$(MAKE) clean
-	$(MAKE) test CFLAGS="-std=c99 -O1 -g -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all"
+	$(MAKE) test CFLAGS="-std=c99 -O1 -g -Wall -Wextra -Werror -pedantic $(UBSAN_FLAGS)"
 
 sanitize-ubsan: sanitize
 

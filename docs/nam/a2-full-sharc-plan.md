@@ -62,7 +62,26 @@ For 8 channels, the layer-ring segment sizes are counts of 32-bit SHARC words (o
 | Head | 16 | 128 |
 | **Total** | **6,370** | **50,960** |
 
-No individual segment exceeds 9,568 words. The new segmented initializer validates every pointer and exact segment length and resets each ring independently. The linker must place these segments into suitable internal DM blocks/sections. This API removes the single-object placement constraint, but **does not yet prove that the complete A2-Full model, histories, DMA buffers, code, stack and heap fit together**. Verify actual placement with the project's LDF and map file before declaring Full memory-ready.
+No individual segment exceeds 9,568 words. The new segmented initializer validates every pointer and exact segment length and resets each ring independently. The linker must place these segments into suitable internal DM blocks/sections.
+
+### Verified placement (CCES 2.12.1, cc21k 8.16.1.0, project `app.ldf`)
+
+Separate arrays alone are not sufficient: with the N2 buffer, weights and all rings defined in one translation unit, the link fails with li1040 (76,486 words not mapped). Splitting the rings into four translation units links:
+
+| Bank | Layers | Words | Block in the test link |
+|---|---|---:|---|
+| A | 0–6 | 16,416 | block 1 |
+| B | 7–13 | 16,416 | block 3 |
+| C | 16–22 | 16,416 | block 2 |
+| D | 14, 15, head | 1,712 | block 1 |
+
+This layout was linked together with the current application objects (Debug and Release), a 12,156-word N2 receive buffer, 12,146 weights and the 240-word state. About 30,000 words remain across blocks 1–3 beyond the 2,048-word minimum stack and heap reservations. The linker chose the blocks; nothing pins them. Bank C lands in block 2 (the PM block), which matters for later dual-access scheduling.
+
+A separate test program with the same banks and project LDF ran in the ADSP-21489 cycle-accurate simulator: `nam_a2_blob_load_words` plus segmented history matched the host reference exactly (256 samples of one real model, whole block and 32-sample blocks). 256 samples do not wrap the longest rings on target; wraparound is covered on the host.
+
+Not covered: buffers or code added by the optimized kernel (mirrored rings, packed weights, scratch), hardware execution, and the SPI transfer.
+
+The unoptimised portable reference took about 60,000 simulated cycles/sample for A2-Full (`-O`) and 20,700 for A2-Lite, against a raw budget of 9,216. These figures only show that an optimized kernel is mandatory; they are not a NAM performance result.
 
 ## Kernel strategy
 

@@ -90,7 +90,7 @@ N2 v1 implementation:
 - target-side word parser/CRC/decoder: `nam_a2_blob.c/.h`;
 - host tests: `sharc-cces/tests/nam/`.
 
-A2-Full reference использует `nam_a2_ref_init_segments()`: 23 независимых layer-history segments и отдельный 16-tap head ring. Это позволяет распределять историю по нескольким внутренним memory sections; фактическое размещение всех сегментов вместе с weights, DMA, stack и heap ещё требует linker-map проверки.
+A2-Full reference использует `nam_a2_ref_init_segments()`: 23 независимых layer-history segments и отдельный 16-tap head ring. Это позволяет распределять историю по нескольким внутренним memory sections; для reference-ядра размещение вместе с текущим приложением проверено линковкой и в simulator (кольца должны быть разнесены по нескольким translation units, см. [a2-full-sharc-plan.md](nam/a2-full-sharc-plan.md)). Для оптимизированного ядра linker-map проверку нужно повторить.
 
 Передача по SPI остаётся отдельной интеграционной задачей: текущий этап не меняет общий STM32↔SHARC протокол. Сначала нужно проверить SHARC word ABI и физический порядок передачи, затем согласовать blob transfer в обоих репозиториях.
 

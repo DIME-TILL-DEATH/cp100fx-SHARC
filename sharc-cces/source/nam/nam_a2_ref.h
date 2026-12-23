@@ -67,6 +67,11 @@ int nam_a2_ref_init(nam_a2_state *state,
  * in a different caller-owned memory section/bank. Every segment is validated
  * independently; no allocation or copying is performed.
  *
+ * On ADSP-21489, separate A2-Full arrays are not enough: data defined in one
+ * translation unit failed to link as one oversized block (li1040). Spread the
+ * rings over several translation units (or input sections) so the linker can
+ * place them in different internal blocks.
+ *
  * layer_history[i] must contain exactly
  * nam_a2_ref_layer_history_floats(channels, i) floats.
  * head_history must contain exactly 16 * channels floats.

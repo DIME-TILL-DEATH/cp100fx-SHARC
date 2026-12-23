@@ -16,7 +16,7 @@ DEV_BOARD PN_EB_V1A: CLKIN 25 MHz; MCLK DAI_P08, BICK DAI_P06, LRCK DAI_P09; ADC
 
 - Host converter принимает standalone A2 WaveNet и SlimmableContainer (явный `--variant lite|full`) и формирует N2 v1.
 - N2 host file — little-endian octet stream; SHARC-side loader принимает `uint32_t` word buffer/count, поскольку ADSP-21489 использует 32-bit addressable words. SPI receiver must normalize octet groups into numeric words; shared transport is not yet implemented.
-- A2-Full reference uses 23 independently bound layer-history rings plus a separate head ring so state can be placed across internal DM sections; final linker-map fit is pending.
+- A2-Full reference uses 23 independently bound layer-history rings plus a separate head ring so state can be placed across internal DM blocks. The reference layout fits alongside the current application (linker map and simulator; the rings must come from several translation units), see [a2-full-sharc-plan.md](../docs/nam/a2-full-sharc-plan.md).
 - SDRAM MT48LC16M16 пока не используется: одна активная модель и её рабочее состояние размещаются во внутренней SRAM (~640 KiB).
 - Очерёдность: общий reference → A2-Full SIMD/two-PE → A2-Lite → A1 → другие.
 

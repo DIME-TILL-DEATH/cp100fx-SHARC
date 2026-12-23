@@ -68,7 +68,8 @@ static int compare_segmented_full(void)
     const unsigned int weight_count = nam_a2_ref_weight_count(channels);
     const unsigned int history_count = nam_a2_ref_history_floats(channels);
     const unsigned int head_count = nam_a2_ref_head_history_floats(channels);
-    const unsigned int frames = 113u;
+    /* Longer than the largest ring (1196 columns), so every segment wraps. */
+    const unsigned int frames = 2500u;
     float *weights = (float *)calloc(weight_count, sizeof(float));
     float *contiguous = (float *)calloc(history_count, sizeof(float));
     float *head = (float *)calloc(head_count, sizeof(float));

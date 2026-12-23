@@ -51,12 +51,14 @@
 
 ## Current implementation status
 
-- Portable A2 reference supports Lite/Full and has been numerically cross-checked against pinned Core 0.7.0 generic WaveNet on synthetic and extracted real submodels; see owner-provided local verification report.
+- Portable A2 reference supports Lite/Full and has been numerically cross-checked against pinned Core 0.7.0 generic WaveNet on synthetic and real submodels (local verification report).
 - N2 v1 host converter now supports standalone WaveNet and SlimmableContainer with explicit variant selection. Converter validates the selected submodel by channel shape.
 - N2 target loader has been rewritten around uint32_t words and 32-bit addressable-word counts for ADSP-21489; the previous uint8_t implementation did not compile on target.
 - A2 reference now supports independent per-layer history segments plus a separate head ring. The contiguous initializer remains for host and Lite; Full's 23 rings can be mapped to separate linker sections.
-- Expanded tests cover nontrivial reset behavior, segmented-vs-contiguous output equivalence, both blob variants and negative header cases. These new tests and CCES builds have not yet been run after the fixes.
-- Full aggregate memory placement, optimized SHARC A2-Full SIMD/two-PE kernel, SPI model transfer and audio integration remain pending.
+- Host C/Python tests and the CCES 2.12.1 Debug/Release builds pass. Lite and Full run through the word loader and reference in the ADSP-21489 simulator with output identical to the host.
+- A2-Full reference layout fits in internal memory together with the current application (rings split over several translation units).
+- Unoptimised reference cost in the simulator is far above the 9,216 cycles/sample budget (A2-Full ≈ 60,000; A2-Lite ≈ 20,700).
+- Pending: optimized SHARC A2-Full SIMD/two-PE kernel, SPI model transfer, audio integration and hardware measurements.
 
 ## Acceptance criteria
 

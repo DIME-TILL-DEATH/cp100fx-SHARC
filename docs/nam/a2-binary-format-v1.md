@@ -96,4 +96,4 @@ Each segment is caller-owned and validated against its exact expected word/float
 
 Host tests cover both model variants, N2 word decoding, CRC, invalid header fields, payload corruption, exact word count, insufficient capacity, segmented history and reset semantics. The local report has also confirmed numerical equivalence of the reference against the pinned generic Core implementation; rerun the documented host suite after code changes.
 
-The target loader still requires CCES 2.12.1 compilation and simulator verification. No SPI transfer or audio callback integration is included in N2 v1.
+The word loader compiles with CCES 2.12.1 (Debug and Release) and decodes A2-Lite and A2-Full blobs in the ADSP-21489 simulator. It has not run on hardware, and the word assembly on the SPI receive path is unverified. No SPI transfer or audio callback integration is included in N2 v1.

@@ -8,11 +8,13 @@ All target/reference NAM source files for the SHARC project live here. CCES incl
 
 Host tests live in sharc-cces/tests/nam/ and can be run on Windows with:
 ~~~powershell
-mingw32-make -C sharc-cces/tests/nam clean test CC=gcc PYTHON=python
-mingw32-make -C sharc-cces/tests/nam sanitize-ubsan CC=gcc PYTHON=python
+mingw32-make -C sharc-cces/tests/nam clean test
+mingw32-make -C sharc-cces/tests/nam sanitize-ubsan
 ~~~
 
-The portable reference has been compared with the pinned NeuralAmpModelerCore generic WaveNet implementation by the owner-provided local harness. The new word-oriented loader and segmented-history changes still require a fresh host test run and CCES 2.12.1 build. The reference is not an optimized target kernel. A2-Full linker placement across internal memory sections remains to be verified.
+The recipes need `sh` on PATH (for example from Git for Windows). On Windows the UBSan target traps on undefined behaviour because MinGW ships no sanitizer runtime.
+
+The reference and word loader pass the host tests, match the pinned NeuralAmpModelerCore generic WaveNet (local harness), build with CCES 2.12.1 and match the host output in the ADSP-21489 simulator. The reference is not an optimized target kernel and has not run on hardware. For A2-Full placement rules see [a2-full-sharc-plan.md](../../../docs/nam/a2-full-sharc-plan.md).
 
 N2 v1 keeps the Core float32 weight order; final A2-Full SIMD-specific packing is deferred until the kernel layout and PE/memory-bank schedule are measured.
 
