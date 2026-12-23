@@ -3,6 +3,7 @@
 All target/reference NAM source files for the SHARC project live here. CCES includes this directory through the existing source source root.
 
 - nam_a2_ref.c/.h — independent portable A2 reference for 3-channel A2-Lite and 8-channel A2-Full. Includes both contiguous and segmented history initialization.
+- nam_a2_scalar.c/.h — scalar streaming backend with one-time Core-order to traversal-order weight packing, segmented history and a maximum 32-frame block API. Its host regression compares Lite/Full against the reference over 2,500 samples; run the suite before treating the backend as validated.
 - nam_a2_blob.c/.h — allocation-free N2 v1 validation/decoder using uint32_t word pointers and word counts. This matches the ADSP-21489 32-bit addressable-word model; do not reintroduce uint8_t or byte-pointer parsing.
 - tools/nam_a2_convert.py — host-only converter for standalone A2 WaveNet and SlimmableContainer; the latter requires --variant lite|full.
 
@@ -16,6 +17,6 @@ The recipes need `sh` on PATH (for example from Git for Windows). On Windows the
 
 The reference and word loader pass the host tests, match the pinned NeuralAmpModelerCore generic WaveNet (local harness), build with CCES 2.12.1 and match the host output in the ADSP-21489 simulator. The reference is not an optimized target kernel and has not run on hardware. For A2-Full placement rules see [a2-full-sharc-plan.md](../../../docs/nam/a2-full-sharc-plan.md).
 
-N2 v1 keeps the Core float32 weight order; final A2-Full SIMD-specific packing is deferred until the kernel layout and PE/memory-bank schedule are measured.
+N2 v1 keeps the Core float32 weight order. The scalar backend uses a separate packed buffer (same float count, plus the source weights while packing); this extra 12,146-word A2-Full buffer must be included in the target linker-map check. SIMD-specific packing remains deferred until the scalar baseline is measured.
 
 References: [NeuralAmpModelerCore](https://github.com/sdatkinson/NeuralAmpModelerCore), [nocaseguy/hx-stomp-nam](https://github.com/nocaseguy/hx-stomp-nam). We use published algorithmic ideas and performance measurements only; no C or assembler source is copied.
