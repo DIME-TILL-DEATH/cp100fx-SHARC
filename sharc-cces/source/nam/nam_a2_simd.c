@@ -93,3 +93,61 @@ int nam_a2_simd_pair_conv8(const float NAM_A2_DM * restrict history,
     }
     return 0;
 }
+
+/* Iteration 4: hand-scheduled SIMD MAC for one adjacent output pair. */
+int nam_a2_simd_pair_asm_conv2(const float NAM_A2_DM *history,
+                              const float NAM_A2_PM *pair_weights,
+                              const float NAM_A2_DM *bias,
+                              float NAM_A2_DM *output,
+                              unsigned int taps)
+{
+    if (history == 0 || pair_weights == 0 || bias == 0 || output == 0 ||
+        (taps != 6u && taps != 15u)) return -1;
+#if defined(NAM_A2_SIMD_HOST_TEST)
+    {
+        unsigned int n;
+        float even = bias[0], odd = bias[1];
+        for (n = 0u; n < taps * 8u; ++n) {
+            const float h = history[n];
+            even += h * pair_weights[n * 2u];
+            odd += h * pair_weights[n * 2u + 1u];
+        }
+        output[0] = even;
+        output[1] = odd;
+    }
+#else
+    {
+        unsigned int count = taps * 8u;
+        /*
+         * I1 + BDCST1 broadcasts each history word to both PEs.
+         * I13 loads adjacent PEx/PEy coefficients from PM.
+         * I4 loads the two DM biases; I0 stores the two DM outputs.
+         * The final MAC is outside the pipelined loop to avoid over-read.
+         */
+        asm volatile (
+            "R2 = MODE1;\n"
+            "M1 = 1; M4 = 1; M14 = 1;\n"
+            "BIT SET MODE1 PEYEN | BDCST1;\n"
+            "NOP;\n"
+            "F8 = DM(I4,M4);\n"
+            "R1 = LSHIFT R1 BY 3;\n"
+            "R1 = R1 - 1;\n"
+            "F0 = DM(I1,M1), F1 = PM(I13,M14);\n"
+            "LCNTR = R1, DO .Lnam_pair_asm_mac UNTIL LCE;\n"
+            ".Lnam_pair_asm_mac: F12 = F0 * F1, F8 = F8 + F12, "
+                "F0 = DM(I1,M1), F1 = PM(I13,M14);\n"
+            "F12 = F0 * F1, F8 = F8 + F12;\n"
+            "DM(I0,M4) = F8;\n"
+            "MODE1 = R2;\n"
+            "NOP;\n"
+            : "#i1"(history), "#i13"(pair_weights),
+              "#i4"(bias), "#i0"(output), "#r1"(count)
+            :
+            : "r2", "f0", "f1", "f8", "f12",
+              "s0", "s1", "s8", "s12",
+              "m1", "m4", "m14", "lcntr", "astat", "memory"
+        );
+    }
+#endif
+    return 0;
+}

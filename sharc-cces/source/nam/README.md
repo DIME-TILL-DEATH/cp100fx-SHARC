@@ -20,3 +20,5 @@ The reference and word loader pass the host tests, match the pinned NeuralAmpMod
 N2 v1 keeps the Core float32 weight order. The scalar backend uses a separate packed buffer (same float count, plus the source weights while packing); see the [linker-map results](../../../docs/nam/a2-full-sharc-plan.md#memory-with-packed-weights) for this extra 12,146-word A2-Full buffer. SIMD-specific packing is the next step.
 
 References: [NeuralAmpModelerCore](https://github.com/sdatkinson/NeuralAmpModelerCore), [nocaseguy/hx-stomp-nam](https://github.com/nocaseguy/hx-stomp-nam). We use published algorithmic ideas and performance measurements only; no C or assembler source is copied.
+
+- `nam_a2_simd.c/.h` — isolated scalar/SIMD layout experiments. The explicit one-pair assembly candidate `nam_a2_simd_pair_asm_conv2()` is not yet validated on CCES/ADSP-21489; use `sharc-cces/tests/nam/target/nam_a2_simd_pair_asm_bench.c` as its standalone simulator harness.

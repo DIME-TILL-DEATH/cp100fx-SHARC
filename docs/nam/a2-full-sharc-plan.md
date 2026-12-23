@@ -221,3 +221,13 @@ per-sample timing; measure it separately. The target harness is
 settings for all three variants, verify PM/DM placement and numerical error,
 and report kernel cycles separately from packing cost. No reference source was
 copied.
+
+## Fourth SIMD microkernel iteration: explicit paired-MAC candidate
+
+`nam_a2_simd_pair_asm_conv2()` is an isolated target candidate for one adjacent output-channel pair. It consumes history in DM `[tap][input]`, pair-packed coefficients in PM `[tap][input][lane]`, two adjacent DM bias words and two adjacent DM output words. The host regression invokes it for all four pairs; the standalone target harness measures one pair at a time.
+
+The inline assembly fixes the addressing roles: I1 plus BDCST1 broadcasts one history value to PEx and PEy; I13 reads adjacent coefficient lanes from PM; I4 loads the bias pair; I0 stores the output pair. Its MAC instruction is written as a single multifunction operation (`F12 = F0 * F1, F8 = F8 + F12`) whose implicit shadow-register operation is expected to execute on PEy. The pipelined loop has a separate final MAC to avoid reading past the arrays. MODE1 is saved/restored around the SIMD section with transition NOPs.
+
+**This is an unverified target candidate.** The host path is only a scalar semantic fallback. Local CCES 2.12.1 validation must prove: Debug/Release assembly acceptance; the actual MAC instruction runs with PEYEN and BDCST1 active; PEy uses the shadow operands and adjacent PM coefficient; fixed-register inline-assembly constraints and ABI register preservation are correct; MODE1 is restored from both initially-SISD and initially-SIMD states; 6/15-tap numerical parity; and cycle counts versus the C pair-major implementation in the same harness. Do not extend to full layers or audio integration until these gates pass.
+
+No HX source is copied. This candidate implements the public SHARC SIMD/broadcast programming model independently.

@@ -58,7 +58,7 @@ CCES Cycle Accurate Simulator используется для ранней оц�
 
 ## Текущая задача
 
-Scalar baseline проверен. Активная работа — вторая итерация изолированного A2-Full SIMD microkernel на `feature/nam-a2-simd`. Сначала подтвердить в CCES listing, что вычислительный MAC loop действительно использует PEYEN и PEx/PEy; до этого не расширять kernel на полные слои и не интегрировать в audio callback. SPORT/DMA, audio callback и размер блока не менять. Аппаратный bring-up завершён для базового проходного тракта; не возвращаться к тестированию железа без конкретной причины.
+Scalar baseline и три C microkernel варианта сохранены как контрольные реализации. На `feature/nam-a2-simd` добавлен четвёртый кандидат `nam_a2_simd_pair_asm_conv2()` — одно output-pair ASM SIMD ядро с broadcast history и парными коэффициентами. Код пока не подтверждён CCES. Следующий шаг — локальная проверка CCES Debug/Release, листинга MAC-loop, ABI/register preservation, MODE1 restore, simulator parity и cycles. Не расширять на полные слои и не интегрировать в audio callback до прохождения gate. SPORT/DMA, audio callback и block size не менять. Аппаратный bring-up завершён для базового проходного тракта.
 
 ## Репозитории
 
@@ -67,4 +67,4 @@ Scalar baseline проверен. Активная работа — вторая
 - NAM Core: https://github.com/sdatkinson/NeuralAmpModelerCore
 - SHARC NAM reference: https://github.com/nocaseguy/hx-stomp-nam
 
-- Текущий эксперимент расширен до трёх вариантов: scalar control, iteration 2 (SIMD_for по выходным каналам) и iteration 3 (HX-style pair-major весов и два аккумулятора на соседнюю пару выходных каналов). В референсе PEx считает канал 2p, PEy — 2p+1 одного отсчёта; это не пара временных отсчётов. Код и target harness добавлены, но CCES/Simulator ещё не запускались.
+- Текущий эксперимент расширен до четырёх вариантов: scalar control, iteration 2 (SIMD_for по выходным каналам), iteration 3 (C pair-major) и iteration 4 (ручной inline-ASM SIMD для одной пары выходных каналов). В референсе PEx считает канал 2p, PEy — 2p+1 одного отсчёта; это не пара временных отсчётов. Код и target harness добавлены, но CCES/Simulator ещё не запускались.
