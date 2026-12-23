@@ -88,7 +88,9 @@ The exact minimum ring storage (no power-of-two expansion or mirrored tail) is:
 
 This is only the mathematical minimum for per-sample ring histories. Block-oriented mirrored rings, scratch buffers, alignment, DMA buffers, code placement and memory-bank constraints add overhead. Core's default fast path uses power-of-two rings with a mirrored tail for block processing; that is an optimization candidate, not an automatic choice for our SHARC layout.
 
-The 5 Mbit internal memory is nominally 640 KiB, so model weights plus minimum state are plausible for both A2 sizes. Actual fit must be checked against the ADSP-21489 linker map and memory-bank/PM-DM constraints. Do not infer fit from aggregate byte count alone.
+The local ADSP-21489 project-LDF link test showed that the A2-Full 50,960-word history cannot be placed as one object: the largest internal block is 49,152 words. A2-Full therefore uses a segmented API: 23 independent layer rings plus a separate 128-word head ring. The largest individual layer ring is 9,568 words. This removes the single-object constraint but does not yet prove total fit: all segments, weights, DMA buffers, runtime state, stack, heap and kernel code must be placed together and checked in the actual linker map.
+
+A2-Full weights are 12,146 words and fit as a standalone object in the project LDF. A2-Full history totals 50,960 words. Do not infer that weights + history fit simply because their aggregate is below nominal 5 Mbit SRAM; the physical memory is divided into blocks with different PM/DM capabilities and reserved runtime regions.
 
 ## SHARC optimization questions to measure
 
