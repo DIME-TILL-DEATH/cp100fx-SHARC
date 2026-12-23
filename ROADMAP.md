@@ -26,9 +26,9 @@
    - Pin Core 0.7.0 / commit `98e6836298529c130241c3a54fc990a2c841f3ec`; add host golden tests.
 
 2. **Binary converter**
-   - Build a host converter inspired by the workflow (not copied code) of `nam2c.py` and `nam_pack.py`.
-   - Emit a fixed-width 32-bit container with float32 weights already packed in kernel execution order.
-   - Validate shape, offsets, bounds and CRC before target initialization.
+   - Implement host converter and N2 v1 container (40-byte header, 32-bit fields, CRC32, float32 Core-order payload).
+   - Implement target-side allocation-free header/CRC validation and float32 decode.
+   - Keep kernel-specific SIMD packing for N2 v2 until the A2-Full execution layout is measured and fixed.
 
 3. **A2-Full SHARC (первый оптимизированный kernel)**
    - Implement scalar baseline, then SIMD experiments.
@@ -52,7 +52,9 @@
 
 - Independent portable A2 reference source and a basic synthetic identity-path smoke test have been added under `sharc-cces/source/nam/`.
 - A2-Lite and A2-Full synthetic identity-path smoke tests are present; host compilation/test execution and numerical comparison against Core 0.7.0 are pending. Do not treat the reference as validated yet.
-- Binary converter, optimized SHARC A2-Full SIMD/two-PE kernel and audio integration have not started.
+- N2 v1 host converter, binary specification, target-side validator/decoder and host tests are now implemented in source; execution has not yet been verified locally.
+- Host smoke tests still need to run, and the C reference still needs golden-vector comparison against pinned Core 0.7.0.
+- CCES build, internal-memory/linker validation, optimized SHARC A2-Full SIMD/two-PE kernel, SPI model transfer and audio integration remain pending.
 
 ## Acceptance criteria
 
