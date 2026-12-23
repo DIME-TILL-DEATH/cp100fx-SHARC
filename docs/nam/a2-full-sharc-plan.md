@@ -111,20 +111,36 @@ Link test with the application objects, NAM code, 23 rings in four translation u
 
 Three copies therefore depend on link order; do not rely on it without explicit LDF placement. Packing into the receive buffer after decoding is a proposal: only its memory footprint was link-tested, not the code. All rings in one translation unit still fail with li1040. The project sources define no NAM ring arrays yet, so the split must be kept when they are added.
 
-## First SIMD convolution microkernel (initial implementation)
+## First SIMD convolution microkernel: iteration 1 result
 
-The new nam_a2_simd_conv8() function is the first isolated A2-Full SIMD experiment. It computes one 8-output convolution position for either 6 or 15 taps; it does not yet update rings or run a complete layer/model.
+The initial `nam_a2_simd_conv8()` implementation used an outer loop over output channels, with nested tap/input loops. It was numerically correct, and its PM weights / DM history placement was verified, but CCES 2.12.1 did **not** vectorize the computational loop.
 
-- Input history layout: [tap][input channel], 8 contiguous values per tap, oldest tap first, placed in DM.
-- Weight layout: [tap][input channel][output channel], with output channel contiguous, placed in PM. Bias is also in PM; output is in DM. The explicit pointer-space qualifiers let CCES use PM and DM buses concurrently rather than treating both read streams as default DM data.
-- Adjacent loop iterations access adjacent coefficients and outputs, allowing CCES SIMD_for to map adjacent outputs to PEx/PEy. Keep PM weights/bias and DM history/output 64-bit aligned and confirm their actual internal blocks in the map.
-- Accumulation order remains tap-major then input-channel-major for each output, matching the scalar oracle.
-- The target source enables SIMD_for; the host regression defines NAM_A2_SIMD_HOST_TEST and runs the same arithmetic as a scalar oracle. Host tests establish indexing and arithmetic only; they do not prove SIMD code generation. CCES SIMD_for is a programmer assertion: all accesses must be suitably aligned, independent across loop iterations and non-aliasing. Keep arrays at least 64-bit aligned and verify actual addresses in the map.
-- The local CCES check must inspect generated assembly/listing and confirm PEYEN plus paired data transfers/register use. If the pragma is rejected or the compiler does not vectorize the loop, stop and fix that before extending the kernel.
-- This first microkernel is intended for internal SRAM, with the read-only coefficient stream in PM and history/output in DM. Do not put its SIMD operands in external SDRAM. SDRAM experiments concern cold/block-rate data only.
-- It is a correctness/measurement probe, not a performance claim. Measure 6-tap and 15-tap cases independently, with arrays in intended memory banks and a scalar reference call for comparison.
+The local verification report (ADSP-21489 Cycle Accurate Simulator, CCES 2.12.1 / cc21k 8.16.1.0) established:
 
-The microkernel is deliberately not wired into the scalar streaming backend yet. Integration waits for CCES assembly inspection, cycle measurements and bank-placement validation.
+- Host `make test` and `sanitize-ubsan`: PASS with GCC 8.1 and 15.1.
+- CCES Debug and Release builds: PASS, 0 errors and 0 warnings.
+- Simulator comparison against an independent scalar reference: 0 mismatches for 6- and 15-tap cases in both Debug and Release.
+- PM/DM placement and 64-bit alignment: PASS. History/output were in DM; weights/bias were in PM.
+- SIMD code generation: FAIL. Release's computational MAC loop used only PEx, with one MAC per instruction and eight outputs calculated sequentially. The only `PEYEN` section was a compiler-generated bias-copy path for `taps == 0`, unreachable because the function accepts only 6 or 15 taps. Debug was also scalar.
+- The Release scalar kernel measured 597 cycles (6 taps) and 1,182 cycles (15 taps); the scalar reference measured 582 and 1,158 cycles respectively. These are one convolution position, not a full layer/model, and do not establish real-time performance.
+
+The first iteration is therefore a **scalar correctness/measurement probe**, not a SIMD kernel. Do not infer vectorization from the presence of `PEYEN` somewhere in a listing; the actual MAC sequence must be inside the enabled SIMD region and use both PEx and PEy.
+
+## Second SIMD convolution microkernel iteration
+
+The second iteration changes loop order while preserving each output's accumulation order:
+
+- Initialize `output[0..7]` from `bias[0..7]`.
+- Iterate `tap -> input_channel -> output_channel`.
+- Load one `history[tap][input]` value before the output loop.
+- Put `SIMD_for` directly on the innermost eight-output loop.
+- Update `output[out] += history_value * weights[(tap * 8 + input) * 8 + out]`.
+
+This makes the eight adjacent output-channel iterations independent and gives each iteration contiguous PM coefficient access, while the shared history scalar is reused across the output loop. The per-output summation order remains tap-major then input-channel-major, matching the scalar oracle.
+
+This source transformation is a hypothesis, not proof of SIMD. The acceptance gate remains inspection of generated Release and Debug assembly: the computational MAC loop itself must be inside `PEYEN`, and the listing must demonstrate paired PEx/PEy computation for adjacent output channels. If CCES still emits scalar code, stop and inspect compiler constraints / consider a different explicit SIMD formulation; do not extend to full layers or integrate into audio.
+
+The second iteration retains the original API, PM/DM split, 64-bit alignment requirements, non-overlap contract and internal-SRAM-only placement. Re-run host tests, UBSan, CCES builds, simulator numerical checks and the same cycle measurements for 6 and 15 taps. Compare cycles with iteration 1, but do not claim real-time suitability from this isolated microkernel.
 
 ## Kernel strategy
 

@@ -23,11 +23,13 @@ extern "C" {
  * weights: [tap][input_channel][output_channel], output channel contiguous.
  * bias/output: [output_channel].
  *
- * The target implementation asks CCES to vectorize independent output
- * iterations in SIMD mode (PEX/PEY compute adjacent output channels). Arrays
- * history/output must be 64-bit aligned DM arrays; weights/bias must be 64-bit aligned PM arrays;
- * pointers must not overlap. This first kernel is for internal SRAM only.
- * Supports the A2-Full tap counts 6 and 15. Returns 0 on success.
+ * The target implementation orders MAC loops as tap -> input -> output, with
+ * SIMD_for on the innermost eight-output loop. Each iteration updates one
+ * independent output accumulator; history_value is loaded once before the
+ * output loop. Arrays history/output must be 64-bit aligned DM arrays;
+ * weights/bias must be 64-bit aligned PM arrays; pointers must not overlap.
+ * This kernel is for internal SRAM only. Supports A2-Full tap counts 6 and 15.
+ * SIMD generation is not guaranteed by the pragma; confirm it in CCES assembly.
  */
 #ifdef __cplusplus
 #define NAM_A2_RESTRICT __restrict

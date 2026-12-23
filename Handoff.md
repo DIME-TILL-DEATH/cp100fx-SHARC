@@ -37,7 +37,7 @@
 - Приоритет — максимально быстрая inference реализация: общий A2 reference → converter → A2-Full two-PE/SIMD → A2-Lite → A1.
 - Независимый A2 reference поддерживает 3- и 8-канальные конфигурации; первым оптимизируется A2-Full (8 каналов). Код hx-stomp-nam не копируется.
 - В `feature/nam-a2-scalar` есть scalar backend (prepacked traversal-order weights, segmented rings, block API до 32 frames). Host tests Lite/Full и CCES Debug/Release проходят; в simulator A2-Full совпадает с reference бит в бит. Release: 52,933 cycles/sample (1,693,883 на блок) при бюджете 9,216 — в 5.7 раза больше. С тремя копиями весов (receive + source + packed) линковка зависит от порядка объектов; подробности в [docs/nam/a2-full-sharc-plan.md](docs/nam/a2-full-sharc-plan.md). На плате не запускался.
-- Собственные SHARC kernels используют идеи SIMD, pairwise weight layout и memory scheduling из [nocaseguy/hx-stomp-nam](https://github.com/nocaseguy/hx-stomp-nam); автор и проект указываются в NAM documentation.
+- Собственные SHARC kernels используют идеи SIMD, pairwise weight layout и memory scheduling из [nocaseguy/hx-stomp-nam](https://github.com/nocaseguy/hx-stomp-nam); автор и проект указываются в NAM documentation. Ветка `feature/nam-a2-simd` содержит изолированные эксперименты, не интегрированные в streaming/audio path.
 - NAM вызывается из существующего audio block callback; SPORT/DMA/SRU architecture не меняется.
 - Подробности и критерии: [docs/nam-sharc-porting.md](docs/nam-sharc-porting.md).
 
@@ -47,7 +47,8 @@
 - Host C/Python tests, converter и word loader проверены на Windows (GCC 8.1/15.1); CCES 2.12.1 Debug/Release собирается.
 - В ADSP-21489 simulator word loader + reference для Lite и Full дают вывод, идентичный host; раскладка A2-Full помещается во внутреннюю память вместе с текущим приложением.
 - Неоптимизированный reference в simulator не укладывается в бюджет 9,216 cycles/sample (Full ≈ 60,000, Lite ≈ 20,700) — это не оценка будущего kernel.
-- Не реализованы: optimized A2-Full SIMD/two-PE kernel, SPI model transfer, audio callback integration. Lane/word order на реальном SPI и работа на плате не проверены.
+- Первый `nam_a2_simd_conv8()` прошёл host/UBSan, CCES Debug/Release и Simulator numerical checks, но CCES 2.12.1 сгенерировал скалярный MAC path (только PEx); PEYEN присутствовал лишь в недостижимой ветке taps=0. PM/DM placement и 64-bit alignment подтверждены. Release: 597/1,182 cycles для 6/15 taps против scalar reference 582/1,158. Это одна convolution position, не полная модель.
+- Вторая итерация микрокернела меняет порядок циклов на tap → input → output, загружает history scalar до внутреннего output loop и ставит SIMD_for на этот loop. Это экспериментальная попытка получить независимые соседние MAC по выходным каналам; SIMD codegen ещё не проверен. Следующая проверка — ассемблер CCES и PEYEN именно вокруг вычислительного MAC loop, затем повтор Simulator сравнения/замеров.
 
 ## Производительность
 
@@ -57,7 +58,7 @@ CCES Cycle Accurate Simulator используется для ранней оц�
 
 ## Текущая задача
 
-Scalar baseline проверен. Следующий этап — SIMD/two-PE kernel A2-Full; до него решить размещение буферов весов (явное размещение в LDF или повторное использование receive buffer под packed weights). Аппаратный bring-up завершён для базового проходного тракта; не возвращаться к тестированию железа без конкретной причины.
+Scalar baseline проверен. Активная работа — вторая итерация изолированного A2-Full SIMD microkernel на `feature/nam-a2-simd`. Сначала подтвердить в CCES listing, что вычислительный MAC loop действительно использует PEYEN и PEx/PEy; до этого не расширять kernel на полные слои и не интегрировать в audio callback. SPORT/DMA, audio callback и размер блока не менять. Аппаратный bring-up завершён для базового проходного тракта; не возвращаться к тестированию железа без конкретной причины.
 
 ## Репозитории
 
