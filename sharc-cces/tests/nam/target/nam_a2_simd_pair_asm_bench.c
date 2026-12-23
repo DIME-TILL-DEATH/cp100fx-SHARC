@@ -138,7 +138,7 @@ static void report(const char *name, unsigned int taps,
         if (v > max) max = v;
         sum += v;
     }
-    printf("taps=%u %-12s min=%lu avg=%lu max=%lu cycles/call\\n",
+    printf("taps=%u %-12s min=%lu avg=%lu max=%lu cycles/call\n",
            taps, name, min / 4096ul, sum / (9ul * 4096ul), max / 4096ul);
 }
 
@@ -164,6 +164,6 @@ int main(void)
         report("scalar_conv8", taps, measure_scalar8, overhead);
         report("asm_conv8", taps, measure_asm8, overhead);
     }
-    printf("checksum=%g\\n", output8[0] + output8[7]);
+    printf("checksum=%g\n", output8[0] + output8[7]);
     return 0;
 }
