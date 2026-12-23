@@ -196,3 +196,28 @@ The current SPORT/DMA path uses 32 frames. Keep it for the first A2-Full baselin
 
 - [NeuralAmpModelerCore](https://github.com/sdatkinson/NeuralAmpModelerCore) — model schema and numerical reference.
 - [nocaseguy/hx-stomp-nam](https://github.com/nocaseguy/hx-stomp-nam) — published 8-channel SHARC optimization approach and measurements. Reference ideas only; no source copied.
+
+## Third SIMD microkernel iteration: HX-style output-channel pairs
+
+The pinned HX reference `nocaseguy/hx-stomp-nam` commit
+`5b4388bebaa836b6b0b78805409818898ede46cd`, file
+`src/sharc/nam_a2_simd.asm`, explicitly assigns output channel `2p` to PEx
+and `2p+1` to PEy for the same time sample. It broadcasts the history value
+to both elements and stores coefficients in an interleaved pair-major stream.
+It does **not** process two adjacent time samples simultaneously.
+
+Three isolated microkernels are now available:
+- scalar control: `nam_a2_scalar_conv8_control()`;
+- iteration 2: `nam_a2_simd_conv8()`, conventional `[tap][input][output]`
+  weights and SIMD_for over the output loop;
+- iteration 3: `nam_a2_simd_pair_conv8()`, pair-major
+  `[pair][tap][input][lane]` weights, with explicit even/odd accumulators.
+  `nam_a2_simd_pair_pack_weights()` performs the one-time conversion.
+
+Iteration 3 is a C experiment only. Whether CCES maps the two accumulators to
+PEx/PEy must be proven in the actual MAC-loop assembly. Packing is not part of
+per-sample timing; measure it separately. The target harness is
+`sharc-cces/tests/nam/target/nam_a2_simd_bench.c`. Run identical Release
+settings for all three variants, verify PM/DM placement and numerical error,
+and report kernel cycles separately from packing cost. No reference source was
+copied.

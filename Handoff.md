@@ -66,3 +66,5 @@ Scalar baseline проверен. Активная работа — вторая
 - STM32: https://github.com/DIME-TILL-DEATH/pangaea_cp100fx
 - NAM Core: https://github.com/sdatkinson/NeuralAmpModelerCore
 - SHARC NAM reference: https://github.com/nocaseguy/hx-stomp-nam
+
+- Текущий эксперимент расширен до трёх вариантов: scalar control, iteration 2 (SIMD_for по выходным каналам) и iteration 3 (HX-style pair-major весов и два аккумулятора на соседнюю пару выходных каналов). В референсе PEx считает канал 2p, PEy — 2p+1 одного отсчёта; это не пара временных отсчётов. Код и target harness добавлены, но CCES/Simulator ещё не запускались.

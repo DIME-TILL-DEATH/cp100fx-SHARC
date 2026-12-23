@@ -77,3 +77,5 @@
 - Stable audio without DMA underrun/overrun while NAM runs in the existing block callback.
 
 Detailed design: [docs/nam-sharc-porting.md](docs/nam-sharc-porting.md).
+
+- Third SIMD microkernel iteration added: scalar control, iteration-2 output-loop candidate, and HX-style pair-major output-channel candidate. The HX reference pairs channels 2p/2p+1 across PEx/PEy for one sample; it does not process two time samples. Target code generation and performance remain unverified. Run the common host tests and standalone CCES Simulator harness, inspect the actual MAC loop, and compare all three Release builds before further integration.
