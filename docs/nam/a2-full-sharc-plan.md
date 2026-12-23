@@ -231,3 +231,50 @@ The inline assembly fixes the addressing roles: I1 plus BDCST1 broadcasts one hi
 **This is an unverified target candidate.** The host path is only a scalar semantic fallback. Local CCES 2.12.1 validation must prove: Debug/Release assembly acceptance; the actual MAC instruction runs with PEYEN and BDCST1 active; PEy uses the shadow operands and adjacent PM coefficient; fixed-register inline-assembly constraints and ABI register preservation are correct; MODE1 is restored from both initially-SISD and initially-SIMD states; 6/15-tap numerical parity; and cycle counts versus the C pair-major implementation in the same harness. Do not extend to full layers or audio integration until these gates pass.
 
 No HX source is copied. This candidate implements the public SHARC SIMD/broadcast programming model independently.
+
+
+## Fifth iteration: four-pair convolution using explicit PEx/PEy MAC
+
+The explicit pair kernel has been corrected to follow the CCES inline-assembly
+operand contract: clobbered fixed registers are supplied as input operands
+(using the `#` constraint), not as output operands. The kernel uses one
+broadcast DM history stream, interleaved PM coefficient pairs, a paired DM
+bias load/store, and restores MODE1 after the SIMD section. The pipelined
+loop processes the requested `taps * 8` products without shifting the count
+or reading a speculative extra pair.
+
+`nam_a2_simd_pair_asm_conv8()` now schedules all four adjacent output pairs
+(0/1, 2/3, 4/5, 6/7) for one 8-channel convolution position. Each pair is
+computed with PEx and PEy active; the four pairs are sequential. The
+pair-major coefficient layout remains
+`[pair][tap][input][lane]`. This is a complete eight-output convolution
+position, but **not** a complete A2 layer or A2-Full model.
+
+The host regression covers the 8-channel wrapper as well as the individual
+pair function for 6- and 15-tap cases. The CCES harness reports scalar versus
+assembly timings for both a single pair and the four-pair 8-output operation.
+The test runner builds the application and isolated harness in Debug and
+Release, collects DXE/map/assembly artifacts, and writes all output beneath
+`../SHARC-NAM-tests/<run-id>/`. The Cycle Accurate Simulator is still a
+manual step; a successful build must not be reported as a simulator pass.
+
+### Required local gate
+
+1. Build both configurations with the checked-in runner.
+2. Inspect the generated assembly: confirm the actual MAC instruction is
+   within the PEYEN + BDCST1 region, the PEy shadow accumulator is updated,
+   coefficient and bias pair addressing is correct, and MODE1 is restored.
+3. Run the isolated DXE in the ADSP-21489 Cycle Accurate Simulator. Require
+   all 6-/15-tap checks to pass and compare scalar/pair/conv8 cycles.
+4. Save the Debug/Release listings, map files, simulator console output and
+   runner summary in the run folder.
+
+This iteration deliberately does not claim real-time suitability. The next
+implementation stage is a full 23-layer streaming backend using the HX
+architecture as a design reference: dilation-aware circular ring placement
+so taps are read directly rather than gathered, bank-separated PM weights and
+DM histories/scratch, fused residual output plus next-layer ring write, and a
+head path that consumes accumulated activations without a separate copy pass.
+The scalar backend and independent reference remain correctness oracles.
+Do not connect this kernel to the audio callback until the complete model
+passes numerical, memory-map and worst-case cycle gates.
