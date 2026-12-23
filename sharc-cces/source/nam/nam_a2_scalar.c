@@ -21,11 +21,6 @@ static unsigned int ring_length(unsigned int kernel, unsigned int dilation)
     return (kernel - 1u) * dilation + 1u;
 }
 
-unsigned int nam_a2_scalar_weight_count(unsigned int channels)
-{
-    return nam_a2_ref_weight_count(channels);
-}
-
 int nam_a2_scalar_pack_weights(unsigned int channels,
                                const float *source,
                                unsigned int source_count,
@@ -214,6 +209,7 @@ int nam_a2_scalar_process_block(nam_a2_scalar_state *state,
     unsigned int i;
     unsigned int j;
     unsigned int k;
+    unsigned int head_column;
     const unsigned int channels = state != 0 ? state->channels : 0u;
     const float *weights;
 
@@ -313,23 +309,23 @@ int nam_a2_scalar_process_block(nam_a2_scalar_state *state,
 
         {
             float result = weights[state->head_bias];
-            column = state->head_position + 1u;
-            if (column == NAM_A2_HEAD_TAPS)
-                column = 0u;
+            head_column = state->head_position + 1u;
+            if (head_column == NAM_A2_HEAD_TAPS)
+                head_column = 0u;
 
             for (k = 0u; k < NAM_A2_HEAD_TAPS; ++k)
             {
                 const float *history_column =
-                    state->head_history + column * channels;
+                    state->head_history + head_column * channels;
                 const unsigned int tap_base =
                     state->head_weights + k * channels;
 
                 for (j = 0u; j < channels; ++j)
                     result += weights[tap_base + j] * history_column[j];
 
-                ++column;
-                if (column == NAM_A2_HEAD_TAPS)
-                    column = 0u;
+                ++head_column;
+                if (head_column == NAM_A2_HEAD_TAPS)
+                    head_column = 0u;
             }
             output[frame] = result * weights[state->head_scale];
         }
