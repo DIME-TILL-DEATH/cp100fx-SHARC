@@ -13,7 +13,7 @@ import zlib
 
 MAGIC = b"CPN2"
 FORMAT_VERSION = 1
-HEADER_SIZE = 32
+HEADER_SIZE = 40
 ARCH_A2_WAVENET = 1
 SAMPLE_RATE = 48000
 LAYER_COUNT = 23
@@ -22,7 +22,7 @@ KERNEL_SIZES = [6] * 14 + [15, 15] + [6] * 7
 DILATIONS = [1, 3, 7, 17, 41, 101, 239] * 2 + [1, 13] + [1, 3, 7, 17, 41, 101, 239]
 LEAKY_SLOPE = 0.01
 EXPECTED_WEIGHTS = {3: 1871, 8: 12146}
-HEADER = struct.Struct("<4sHHHHIIIII")
+HEADER = struct.Struct("<4s9I")
 
 
 class ModelError(ValueError):
