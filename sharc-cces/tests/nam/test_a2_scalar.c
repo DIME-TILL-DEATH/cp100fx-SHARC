@@ -41,7 +41,6 @@ static int compare_variant(unsigned int channels)
     nam_a2_state reference;
     nam_a2_scalar_state scalar;
     unsigned int layer;
-    unsigned int offset;
     unsigned int i;
 
     CHECK(source && packed && reference_history && scalar_head && input &&
@@ -51,14 +50,12 @@ static int compare_variant(unsigned int channels)
     CHECK(nam_a2_scalar_pack_weights(channels, source, weight_count,
                                      packed, weight_count) == 0);
 
-    offset = 0u;
     for (layer = 0u; layer < NAM_A2_LAYER_COUNT; ++layer)
     {
         segment_counts[layer] =
             nam_a2_ref_layer_history_floats(channels, layer);
         segments[layer] = (float *)calloc(segment_counts[layer], sizeof(float));
         CHECK(segments[layer] != 0);
-        offset += segment_counts[layer];
     }
 
     CHECK(nam_a2_ref_init(&reference, channels, source, weight_count,
