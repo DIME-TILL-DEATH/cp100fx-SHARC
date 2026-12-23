@@ -53,14 +53,14 @@ class ConverterTests(unittest.TestCase):
                 fields = converter.HEADER.unpack_from(blob)
                 self.assertEqual(fields[0], b"CPN2")
                 self.assertEqual(fields[1], 1)
-                self.assertEqual(fields[2], 32)
+                self.assertEqual(fields[2], 40)
                 self.assertEqual(fields[3], 1)
                 self.assertEqual(fields[4], channels)
                 self.assertEqual(fields[5], 48000)
                 self.assertEqual(fields[6], converter.EXPECTED_WEIGHTS[channels])
                 self.assertEqual(fields[7], fields[6] * 4)
-                self.assertEqual(fields[8], zlib.crc32(blob[32:]) & 0xFFFFFFFF)
-                self.assertEqual(len(blob), 32 + fields[7])
+                self.assertEqual(fields[8], zlib.crc32(blob[40:]) & 0xFFFFFFFF)
+                self.assertEqual(len(blob), 40 + fields[7])
                 self.assertEqual(summary["channels"], channels)
 
     def test_rejects_non_wavenet(self):
@@ -109,7 +109,7 @@ class ConverterTests(unittest.TestCase):
         model = make_model(3)
         model["weights"][0] = 1.25
         blob, _ = converter.convert_model(model)
-        self.assertEqual(struct.unpack_from("<f", blob, 32)[0], 1.25)
+        self.assertEqual(struct.unpack_from("<f", blob, 40)[0], 1.25)
 
 
 if __name__ == "__main__":
