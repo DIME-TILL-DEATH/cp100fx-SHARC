@@ -1,9 +1,138 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+
 #include "../../source/nam/nam_a2_ref.h"
-#define CHECK(e) do { if (!(e)) { fprintf(stderr,"FAIL %s:%d: %s\n",__FILE__,__LINE__,#e); return 1; } } while (0)
-static unsigned int kernel(unsigned int l){return(l==14u||l==15u)?15u:6u;}
-static void identity_residuals(float*w,unsigned int c){unsigned int o=c,l,i,j;for(l=0;l<23u;++l){unsigned int r=o+c*c*kernel(l)+2u*c;if(l!=22u)for(i=0;i<c;++i)for(j=0;j<c;++j)w[r+i*c+j]=(i==j)?1.0f:0.0f;o=r+c*c+c;}}
-static int test_channels(unsigned int c){const unsigned int wc=nam_a2_ref_weight_count(c),hc=nam_a2_ref_history_floats(c);const float in[8]={.1f,.2f,-.5f,.75f,0.f,.33f,-.1f,.9f};float out[8],*w=(float*)calloc(wc,sizeof(float)),*h=(float*)calloc(hc,sizeof(float));nam_a2_state s;unsigned int o=c,l,i;CHECK(w&&h);CHECK((c==3u&&wc==1871u&&hc==19110u)||(c==8u&&wc==12146u&&hc==50960u));w[0]=1.f;identity_residuals(w,c);for(l=0;l<23u;++l){unsigned int m=o+c*c*kernel(l)+c;if(l==22u)w[m]=1.f;o=m+c+c*c+c;}w[o+15u]=1.f;w[o+c*16u]=0.f;w[o+c*16u+1u]=1.f;CHECK(nam_a2_ref_init(&s,c,w,wc,h,hc)==0);nam_a2_ref_process(&s,in,out,8u);for(i=0;i<8u;++i){float e=in[i]>=0.f?in[i]:in[i]*.01f;CHECK(fabsf(out[i]-e)<1.e-6f);}nam_a2_ref_reset(&s);nam_a2_ref_process(&s,in,out,8u);for(i=0;i<8u;++i){float e=in[i]>=0.f?in[i]:in[i]*.01f;CHECK(fabsf(out[i]-e)<1.e-6f);}free(h);free(w);return 0;}
-int main(void){CHECK(nam_a2_ref_weight_count(4u)==0u);CHECK(nam_a2_ref_history_floats(4u)==0u);CHECK(test_channels(3u)==0);CHECK(test_channels(8u)==0);puts("A2-Lite/A2-Full reference smoke tests passed");return 0;}
+
+#define CHECK(expr) do { if (!(expr)) { \
+    fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #expr); return 1; \
+} } while (0)
+
+static void fill_weights(float *weights, unsigned int count)
+{
+    unsigned int i;
+    for (i = 0u; i < count; ++i)
+        weights[i] = (float)((int)(i % 19u) - 9) * 0.0002f;
+}
+
+static void fill_input(float *input, unsigned int count, unsigned int seed)
+{
+    unsigned int i;
+    for (i = 0u; i < count; ++i)
+        input[i] = (float)((int)((i * 13u + seed) % 31u) - 15) * 0.03125f;
+}
+
+static int compare_reset(unsigned int channels)
+{
+    const unsigned int weight_count = nam_a2_ref_weight_count(channels);
+    const unsigned int history_count = nam_a2_ref_history_floats(channels);
+    const unsigned int frames = 97u;
+    float *weights = (float *)calloc(weight_count, sizeof(float));
+    float *history_a = (float *)calloc(history_count, sizeof(float));
+    float *history_b = (float *)calloc(history_count, sizeof(float));
+    float warmup[41];
+    float probe[frames];
+    float out_a[frames];
+    float out_b[frames];
+    nam_a2_state a;
+    nam_a2_state b;
+    unsigned int i;
+
+    CHECK(weights != 0 && history_a != 0 && history_b != 0);
+    fill_weights(weights, weight_count);
+    fill_input(warmup, 41u, 3u);
+    fill_input(probe, frames, 11u);
+
+    CHECK(nam_a2_ref_init(&a, channels, weights, weight_count,
+                          history_a, history_count) == 0);
+    CHECK(nam_a2_ref_init(&b, channels, weights, weight_count,
+                          history_b, history_count) == 0);
+
+    nam_a2_ref_process(&a, warmup, out_a, 41u);
+    nam_a2_ref_reset(&a);
+    nam_a2_ref_process(&a, probe, out_a, frames);
+    nam_a2_ref_process(&b, probe, out_b, frames);
+
+    for (i = 0u; i < frames; ++i)
+        CHECK(out_a[i] == out_b[i]);
+
+    free(history_b);
+    free(history_a);
+    free(weights);
+    return 0;
+}
+
+static int compare_segmented_full(void)
+{
+    const unsigned int channels = 8u;
+    const unsigned int weight_count = nam_a2_ref_weight_count(channels);
+    const unsigned int history_count = nam_a2_ref_history_floats(channels);
+    const unsigned int head_count = nam_a2_ref_head_history_floats(channels);
+    const unsigned int frames = 113u;
+    float *weights = (float *)calloc(weight_count, sizeof(float));
+    float *contiguous = (float *)calloc(history_count, sizeof(float));
+    float *head = (float *)calloc(head_count, sizeof(float));
+    float *segments[NAM_A2_LAYER_COUNT];
+    unsigned int segment_counts[NAM_A2_LAYER_COUNT];
+    float input[frames];
+    float output_contiguous[frames];
+    float output_segmented[frames];
+    nam_a2_state state_contiguous;
+    nam_a2_state state_segmented;
+    unsigned int layer;
+    unsigned int i;
+
+    CHECK(weights != 0 && contiguous != 0 && head != 0);
+    fill_weights(weights, weight_count);
+    fill_input(input, frames, 29u);
+
+    for (layer = 0u; layer < NAM_A2_LAYER_COUNT; ++layer)
+    {
+        segment_counts[layer] =
+            nam_a2_ref_layer_history_floats(channels, layer);
+        segments[layer] = (float *)calloc(segment_counts[layer], sizeof(float));
+        CHECK(segments[layer] != 0);
+    }
+
+    CHECK(nam_a2_ref_init(&state_contiguous, channels, weights, weight_count,
+                          contiguous, history_count) == 0);
+    CHECK(nam_a2_ref_init_segments(
+              &state_segmented, channels, weights, weight_count,
+              segments, segment_counts, head, head_count) == 0);
+
+    nam_a2_ref_process(&state_contiguous, input, output_contiguous, frames);
+    nam_a2_ref_process(&state_segmented, input, output_segmented, frames);
+    for (i = 0u; i < frames; ++i)
+        CHECK(output_contiguous[i] == output_segmented[i]);
+
+    nam_a2_ref_reset(&state_contiguous);
+    nam_a2_ref_reset(&state_segmented);
+    nam_a2_ref_process(&state_contiguous, input, output_contiguous, frames);
+    nam_a2_ref_process(&state_segmented, input, output_segmented, frames);
+    for (i = 0u; i < frames; ++i)
+        CHECK(output_contiguous[i] == output_segmented[i]);
+
+    for (layer = 0u; layer < NAM_A2_LAYER_COUNT; ++layer)
+        free(segments[layer]);
+    free(head);
+    free(contiguous);
+    free(weights);
+    return 0;
+}
+
+int main(void)
+{
+    CHECK(nam_a2_ref_weight_count(4u) == 0u);
+    CHECK(nam_a2_ref_history_floats(4u) == 0u);
+    CHECK(nam_a2_ref_layer_history_floats(8u, NAM_A2_LAYER_COUNT) == 0u);
+    CHECK(nam_a2_ref_head_history_floats(8u) == 128u);
+    CHECK(nam_a2_ref_weight_count(3u) == 1871u);
+    CHECK(nam_a2_ref_history_floats(3u) == 19110u);
+    CHECK(nam_a2_ref_weight_count(8u) == 12146u);
+    CHECK(nam_a2_ref_history_floats(8u) == 50960u);
+    CHECK(compare_reset(3u) == 0);
+    CHECK(compare_reset(8u) == 0);
+    CHECK(compare_segmented_full() == 0);
+    puts("A2 reference contiguous/segmented history and reset tests passed");
+    return 0;
+}

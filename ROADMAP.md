@@ -27,7 +27,8 @@
 
 2. **Binary converter**
    - Implement host converter and N2 v1 container (40-byte header, 32-bit fields, CRC32, float32 Core-order payload).
-   - Implement target-side allocation-free header/CRC validation and float32 decode.
+   - Implement target-side allocation-free header/CRC validation and float32 decode using uint32_t word API (ADSP-21489 has 32-bit addressable words; no uint8_t byte API).
+   - Support SlimmableContainer extraction with explicit --variant lite|full; validate the selected nested model's topology and weights.
    - Keep kernel-specific SIMD packing for N2 v2 until the A2-Full execution layout is measured and fixed.
 
 3. **A2-Full SHARC (первый оптимизированный kernel)**
@@ -50,11 +51,12 @@
 
 ## Current implementation status
 
-- Independent portable A2 reference source and a basic synthetic identity-path smoke test have been added under `sharc-cces/source/nam/`.
-- A2-Lite and A2-Full synthetic identity-path smoke tests are present; host compilation/test execution and numerical comparison against Core 0.7.0 are pending. Do not treat the reference as validated yet.
-- N2 v1 host converter, binary specification, target-side validator/decoder and host tests are now implemented in source; execution has not yet been verified locally.
-- Host smoke tests still need to run, and the C reference still needs golden-vector comparison against pinned Core 0.7.0.
-- CCES build, internal-memory/linker validation, optimized SHARC A2-Full SIMD/two-PE kernel, SPI model transfer and audio integration remain pending.
+- Portable A2 reference supports Lite/Full and has been numerically cross-checked against pinned Core 0.7.0 generic WaveNet on synthetic and extracted real submodels; see owner-provided local verification report.
+- N2 v1 host converter now supports standalone WaveNet and SlimmableContainer with explicit variant selection. Converter validates the selected submodel by channel shape.
+- N2 target loader has been rewritten around uint32_t words and 32-bit addressable-word counts for ADSP-21489; the previous uint8_t implementation did not compile on target.
+- A2 reference now supports independent per-layer history segments plus a separate head ring. The contiguous initializer remains for host and Lite; Full's 23 rings can be mapped to separate linker sections.
+- Expanded tests cover nontrivial reset behavior, segmented-vs-contiguous output equivalence, both blob variants and negative header cases. These new tests and CCES builds have not yet been run after the fixes.
+- Full aggregate memory placement, optimized SHARC A2-Full SIMD/two-PE kernel, SPI model transfer and audio integration remain pending.
 
 ## Acceptance criteria
 

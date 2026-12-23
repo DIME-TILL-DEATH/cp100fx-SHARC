@@ -5,7 +5,8 @@
 **Репозиторий:** [cp100fx-SHARC](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC)  
 **Связанный репозиторий:** [pangaea_cp100fx](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx)  
 **Основная интеграционная ветка:** `dev`  
-**Текущая рабочая ветка NAM:** `feature/nam-a2`
+**База NAM:** `feature/nam-a2`  
+**Текущая рабочая ветка исправлений:** `fix/nam-a2-sharc-abi`
 
 ## Назначение и архитектура
 
@@ -29,7 +30,9 @@
 
 - Все NAM исходники для SHARC находятся в `sharc-cces/source/nam/`; тесты — в `sharc-cces/tests/nam/`, постоянная документация — в `docs/nam/`.
 - Host converter разбирает NAM JSON и создаёт N2 v1 binary; SHARC JSON не разбирает. Формат: 40-byte header (10 × 32-bit words), CRC32, float32 payload в Core weight order; спецификация — [docs/nam/a2-binary-format-v1.md](docs/nam/a2-binary-format-v1.md).
-- Реализованы host converter и allocation-free SHARC-side blob validator/decoder. Это загрузочная основа, не финальный SIMD-packed layout и не подтверждённый CCES build.
+- Host converter поддерживает standalone WaveNet и SlimmableContainer с обязательным `--variant lite|full`; target N2 loader использует uint32_t word API, совместимый с 32-bit addressable SHARC words. CCES build после этого изменения ещё не проверен.
+- A2 reference прошёл локальное numerical comparison с generic NeuralAmpModelerCore 0.7.0 для Lite/Full и реальных извлечённых submodels; подробности в локальном отчёте владельца.
+- A2-Full reference получил segmented-history API: 23 layer rings + отдельный head ring. Это снимает требование к одному 50,960-word объекту, но итоговое размещение всего состояния в LDF ещё не проверено.
 - Одна активная модель и весь рабочий набор размещаются во внутренней памяти ADSP-21489. SDRAM и multi-preset management отложены.
 - Приоритет — максимально быстрая inference реализация: общий A2 reference → converter → A2-Full two-PE/SIMD → A2-Lite → A1.
 - Независимый A2 reference поддерживает 3- и 8-канальные конфигурации; первым оптимизируется A2-Full (8 каналов). Код hx-stomp-nam не копируется.
@@ -39,9 +42,10 @@
 
 ## Текущая NAM готовность
 
-- Есть portable A2 reference для 3/8 каналов, N2 v1 converter/loader и host tests.
-- Numerical equivalence с Core golden vectors, локальные host tests, CCES build, target memory map и hardware cycle benchmarks ещё не подтверждены.
-- SIMD/two-PE kernel, SPI model transfer и audio callback integration не реализованы.
+- Portable A2 reference (3/8 channels) numerically cross-checked against pinned Core generic WaveNet; local report: zero harness failures, block-size invariance and reset parity.
+- Host converter/loader baseline tests passed on Windows before current fixes. Current word-oriented loader, segmented-history API, SlimmableContainer CLI support and expanded tests require rerun.
+- Current target ABI fixes and complete Debug/Release CCES build are pending local verification. Full state placement across internal memory sections is not yet proven.
+- Optimized A2-Full SIMD/two-PE kernel, shared SPI model transfer and audio callback integration are not implemented.
 
 ## Производительность
 
@@ -51,7 +55,7 @@ CCES Cycle Accurate Simulator используется для ранней оц�
 
 ## Текущая задача
 
-Работа над NAM inference kernels и их производительностью. Аппаратный bring-up завершён для базового проходного тракта; не возвращаться к тестированию железа без конкретной причины. Ветка создана от `dev`: `feature/nam-a2`.
+Работа над NAM inference kernels и их производительностью. Текущий fix branch: `fix/nam-a2-sharc-abi` (от `feature/nam-a2`). Аппаратный bring-up завершён для базового проходного тракта; не возвращаться к тестированию железа без конкретной причины.
 
 ## Репозитории
 

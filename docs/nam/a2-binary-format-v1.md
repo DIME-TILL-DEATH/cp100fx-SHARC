@@ -2,72 +2,98 @@
 
 ## Scope
 
-N2 v1 is a transport/storage container for the A2 WaveNet weight stream understood by the independent CP100FX A2 reference. The converter runs on a host PC and parses the NAM JSON. The SHARC receives a fixed-size header and float32 payload; it does not parse JSON.
+N2 v1 is a host-file and transport container for the A2 WaveNet weight stream understood by the independent CP100FX A2 reference. The host converter parses NAM JSON; SHARC does not parse JSON.
 
-This is an initial compatibility format, not a finalized STM32↔SHARC transport protocol. Do not change the existing SPI protocol or enable model streaming until both repositories are updated together.
+The .n2 file is an octet stream with little-endian fields and IEEE-754 binary32 payload. ADSP-21489 is configured with 32-bit addressable words (CHAR_BIT == 32), so the SHARC loader API intentionally consumes uint32_t words, not uint8_t/byte pointers. The SPI receiver must normalize the received transfer into the same 32-bit word values before calling the loader. This document does not define or change the shared STM32↔SHARC SPI command protocol.
 
 ## Supported model signature
 
-The converter mirrors the strict detector in NeuralAmpModelerCore 0.7.0, pinned at commit 98e6836298529c130241c3a54fc990a2c841f3ec:
+The converter supports either a standalone WaveNet A2 model or an explicit A2 submodel selected from a SlimmableContainer.
 
-- root architecture WaveNet, sample rate 48 kHz;
+Pinned model contract: NeuralAmpModelerCore 0.7.0, commit 98e6836298529c130241c3a54fc990a2c841f3ec.
+
+- root/selected architecture WaveNet, sample rate 48 kHz;
 - one layer array; mono input and condition;
 - channels = bottleneck = 3 (A2-Lite) or 8 (A2-Full);
 - exact 23-layer kernel and dilation arrays;
 - LeakyReLU(0.01) on every layer;
 - active ungrouped layer1x1, biased 16-tap layer-array head;
-- no gating, secondary activation, FiLM, grouped convolution, condition DSP, post-stack head or slimmable configuration.
+- no gating, secondary activation, FiLM, grouped convolution, condition DSP, post-stack head or nested slimmable configuration.
 
-Weights remain in the exact NAM Core stream order. The current portable reference binds offsets into this stream; no target-side repacking is required. The converter rejects unsupported configurations rather than guessing from model name or filename.
+For a SlimmableContainer, --variant lite|full is mandatory. The converter validates strictly ascending finite max_value boundaries and requires the last boundary to cover 1.0. It examines the complete nested model documents and selects exactly one A2 submodel by its validated channel shape (3 or 8), not by its array position, filename, label or threshold alone. The selected nested model's own architecture, config, weights and sample_rate are used.
 
-Expected stream sizes:
+## Expected sizes
 
-| Variant | Channels | Float32 weights | Payload bytes | Total N2 bytes |
+| Variant | Channels | Float32 weights | Payload octets | Total .n2 octets |
 |---|---:|---:|---:|---:|
 | A2-Lite | 3 | 1,871 | 7,484 | 7,524 |
 | A2-Full | 8 | 12,146 | 48,584 | 48,624 |
 
-## Header layout
+## Host-file header
 
-All header fields are 32-bit words, little-endian. The header is exactly 40 bytes (10 words). No padding or extension bytes are permitted in v1. The first four bytes are the ASCII magic; all remaining fields are unsigned 32-bit integers.
+The host .n2 file is little-endian. Header size is exactly 40 octets (ten 32-bit fields). No padding or extension fields are permitted in v1.
 
-| Word | Byte offset | Field | Value / meaning |
+| Word | File octet offset | Field | Value / meaning |
 |---:|---:|---|---|
-| 0 | 0 | magic | ASCII CPN2 |
+| 0 | 0 | magic | ASCII CPN2; numeric word 0x324E5043 |
 | 1 | 4 | version | 1 |
-| 2 | 8 | header_size | 40 bytes |
+| 2 | 8 | header_octets | 40 |
 | 3 | 12 | architecture | 1 = A2 WaveNet |
 | 4 | 16 | channels | 3 or 8 |
 | 5 | 20 | sample_rate | 48000 |
 | 6 | 24 | weight_count | 1871 or 12146 |
-| 7 | 28 | payload_bytes | weight_count × 4 |
-| 8 | 32 | payload_crc32 | CRC-32/ISO-HDLC of payload only |
+| 7 | 28 | payload_octets | weight_count × 4 |
+| 8 | 32 | payload_crc32 | CRC-32/ISO-HDLC of payload |
 | 9 | 36 | reserved | must be zero |
 
-The payload immediately follows the header and contains the NAM Core weight stream converted to IEEE-754 float32. The final stream element is the head scale, matching Core's weight loader. CRC parameters match Python zlib.crc32.
+The payload follows immediately and contains the NAM Core weight stream as little-endian IEEE-754 binary32 values. The final stream element is the head scale.
+
+CRC parameters match Python zlib.crc32: reflected polynomial 0xEDB88320, initial value 0xFFFFFFFF, final XOR 0xFFFFFFFF. CRC is calculated over the payload octets only, in file order.
+
+## SHARC word representation
+
+The target API is word-based:
+
+- nam_a2_blob_inspect_words(const uint32_t *blob_words, size_t word_count, ...);
+- nam_a2_blob_load_words(...);
+- nam_a2_blob_crc32_words(const uint32_t *words, size_t word_count).
+
+On ADSP-21489, word_count and capacities are counts of 32-bit addressable words. blob_words[0] must equal 0x324E5043; words 1–9 are the numeric header fields shown above. The payload begins at word index 10 and contains one 32-bit word per model weight. Header field payload_octets remains an octet count (weight_count * 4) for file-format compatibility.
+
+CRC is calculated by processing each payload word's least-significant octet first, then bits 8–15, 16–23 and 24–31. This exactly matches the little-endian host-file byte sequence when each file group of four octets is assembled into the corresponding numeric uint32_t word. The SPI layer must preserve this numeric interpretation; its byte/bit lane order must be verified before transport is enabled.
+
+The loader uses a 32-bit union to reinterpret each payload word as float. It checks sizeof(float) * CHAR_BIT == 32, which is correct both for ordinary 8-bit-byte hosts and for the SHARC's 32-bit addressable char model. It does not use uint8_t, byte pointer arithmetic or byte-counted memcpy.
 
 ## Host converter
 
-From sharc-cces/tests/nam/ or any working directory:
+Standalone WaveNet:
 
-~~~sh
-python3 sharc-cces/source/nam/tools/nam_a2_convert.py input.nam output.n2
+~~~powershell
+python sharc-cces/source/nam/tools/nam_a2_convert.py input.nam output.n2
 ~~~
 
-The converter uses only the Python standard library. It validates model topology, dimensions, sample rate, exact weight count, finite values and float32 representability before writing the output.
+Slimmable A2 container:
 
-## Target loader
+~~~powershell
+python sharc-cces/source/nam/tools/nam_a2_convert.py input.nam output-lite.n2 --variant lite
+python sharc-cces/source/nam/tools/nam_a2_convert.py input.nam output-full.n2 --variant full
+~~~
 
-nam_a2_blob.c/.h provides allocation-free validation and decode helpers:
+The converter uses only Python's standard library. It validates model topology, dimensions, sample rate, exact weight count, finite values and float32 representability before writing the output. A value too large to convert to Python float or binary32 produces a concise ModelError, not a traceback.
 
-1. nam_a2_blob_inspect() validates magic, version, header, architecture, channel count, sample rate, lengths, reserved field and CRC.
-2. nam_a2_blob_load() decodes little-endian float32 values into caller-owned aligned storage.
-3. The caller passes the decoded weights to nam_a2_ref_init() with the matching history storage.
+## Target loader and state binding
 
-The loader performs no file I/O, SPI access, allocation or inference. Call it only after the complete blob has arrived in memory and before audio processing starts. The actual SPI transport and STM32 handoff remain unimplemented.
+nam_a2_blob.c/.h performs allocation-free N2 validation and decode. It does not perform file I/O, SPI access, allocation or inference.
+
+The reference supports two history binding APIs:
+
+- nam_a2_ref_init() binds a single contiguous history block. Useful for host tests and A2-Lite.
+- nam_a2_ref_init_segments() binds each of the 23 layer rings and the 16-tap head ring independently. This is required for the A2-Full target layout until linker-map measurements prove another arrangement fits.
+
+Each segment is caller-owned and validated against its exact expected word/float count. No state copying or runtime allocation is performed. See a2-full-sharc-plan.md for segment sizes and memory-placement constraints.
 
 ## Tests and limitations
 
-Host tests cover Lite/Full format generation, header fields, CRC, invalid model shapes, payload bounds and float decoding. They do not prove numerical equivalence with NeuralAmpModelerCore. Core golden-vector comparison remains a required next validation gate before treating the C reference as numerically authoritative.
+Host tests cover both model variants, N2 word decoding, CRC, invalid header fields, payload corruption, exact word count, insufficient capacity, segmented history and reset semantics. The local report has also confirmed numerical equivalence of the reference against the pinned generic Core implementation; rerun the documented host suite after code changes.
 
-No claim is made that the portable C reference or N2 loader has been built with CCES or run on ADSP-21489 yet.
+The target loader still requires CCES 2.12.1 compilation and simulator verification. No SPI transfer or audio callback integration is included in N2 v1.

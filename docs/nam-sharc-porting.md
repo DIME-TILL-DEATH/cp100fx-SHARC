@@ -75,22 +75,24 @@ SHARC не должен иметь зависимости от JSON, filesystem,
 
 ### Бинарный профиль NAM: N2 v1
 
-Текущая спецификация зафиксирована в [a2-binary-format-v1.md](nam/a2-binary-format-v1.md). N2 v1 — минимальный совместимый контейнер для проверки host converter, передачи байтов и target-side validation:
+Текущая спецификация зафиксирована в [a2-binary-format-v1.md](nam/a2-binary-format-v1.md). N2 v1 — минимальный контейнер для host conversion и target validation:
 
-- 40-byte header, десять 32-bit words, все поля little-endian;
-- A2 WaveNet architecture ID, channels (3 или 8), sample rate, weight count, payload length, CRC32 и reserved word;
-- IEEE-754 float32 payload в точном stream order NeuralAmpModelerCore 0.7.0;
-- нет layer directory, указателей, native struct dumps или padding;
-- target loader проверяет размер, конфигурацию, CRC и декодирует веса в caller-owned aligned storage до запуска аудио.
+- host file: 40 octets, десять little-endian 32-bit fields, CRC32 и float32 payload в Core weight order;
+- converter принимает standalone WaveNet или SlimmableContainer; для контейнера требуется явный `--variant lite|full`, выбор выполняется по точной форме модели (3/8 channels);
+- ADSP-21489 использует 32-bit addressable words (`CHAR_BIT == 32`), поэтому target loader принимает `uint32_t *` и counts в 32-bit words; byte-pointer/`uint8_t` parsing не используется;
+- SPI receiver должен собирать каждый little-endian 4-octet payload group в соответствующее numeric uint32 word. Lane order на реальном SPI пока не подтверждён;
+- нет layer directory, native struct dumps или padding.
 
-N2 v1 **не является финальным SIMD execution layout**: веса пока не транспонируются/не парятся под конкретный PE schedule. После numerical validation reference и измерений A2-Full scalar/SIMD kernels будет спроектирован N2 v2 (или новый layout ID) с заранее упакованными весами. Не вводить speculative packing сейчас: сначала подтвердить реальный порядок чтения коэффициентов и memory-bank placement на ADSP-21489.
+N2 v1 **не является финальным SIMD execution layout**: веса пока не упаковываются под конкретный PE schedule. После измерений A2-Full scalar/SIMD kernels будет спроектирован N2 v2 (или новый layout ID) с заранее упакованными весами.
 
 N2 v1 implementation:
 - host converter: `sharc-cces/source/nam/tools/nam_a2_convert.py`;
-- target-side parser/CRC/decoder: `nam_a2_blob.c/.h`;
+- target-side word parser/CRC/decoder: `nam_a2_blob.c/.h`;
 - host tests: `sharc-cces/tests/nam/`.
 
-Передача по SPI остаётся отдельной интеграционной задачей: текущий этап не меняет общий STM32↔SHARC протокол. Сначала нужно проверить модель и loader локально, затем согласовать blob transfer в обоих репозиториях.
+A2-Full reference использует `nam_a2_ref_init_segments()`: 23 независимых layer-history segments и отдельный 16-tap head ring. Это позволяет распределять историю по нескольким внутренним memory sections; фактическое размещение всех сегментов вместе с weights, DMA, stack и heap ещё требует linker-map проверки.
+
+Передача по SPI остаётся отдельной интеграционной задачей: текущий этап не меняет общий STM32↔SHARC протокол. Сначала нужно проверить SHARC word ABI и физический порядок передачи, затем согласовать blob transfer в обоих репозиториях.
 
 Передача по SPI: повторно использовать существующую bulk/IR семантику, но модель должна иметь собственный тип объекта/команду и длину. Не предполагать, что модель помещается в текущий IR buffer или что текущий лимит пакета подходит; проверить протокол STM32 и SHARC совместно.
 

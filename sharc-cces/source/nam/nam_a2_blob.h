@@ -8,19 +8,25 @@
 extern "C" {
 #endif
 
-#define NAM_A2_BLOB_HEADER_SIZE 40u
+/*
+ * N2 v1 is a 40-octet host file header. On ADSP-21489 it is represented as
+ * ten 32-bit addressable words; every API count below is in 32-bit words.
+ */
+#define NAM_A2_BLOB_HEADER_WORDS 10u
+#define NAM_A2_BLOB_HEADER_OCTETS 40u
 #define NAM_A2_BLOB_VERSION 1u
 #define NAM_A2_BLOB_ARCH_A2_WAVENET 1u
 #define NAM_A2_BLOB_SAMPLE_RATE 48000u
+#define NAM_A2_BLOB_MAGIC_WORD 0x324E5043u /* octets "CPN2" in little-endian order */
 
 typedef struct
 {
     uint32_t channels;
     uint32_t sample_rate;
     uint32_t weight_count;
-    uint32_t payload_bytes;
+    uint32_t payload_octets;
     uint32_t payload_crc32;
-    const uint8_t *payload;
+    const uint32_t *payload_words;
 } nam_a2_blob_info;
 
 enum
@@ -34,23 +40,27 @@ enum
     NAM_A2_BLOB_E_CAPACITY = -6
 };
 
-/* CRC-32/ISO-HDLC, matching Python zlib.crc32(). */
-uint32_t nam_a2_blob_crc32(const uint8_t *data, size_t size);
-
-/* Validate header, exact size, architecture, dimensions and payload checksum. */
-int nam_a2_blob_inspect(const uint8_t *blob,
-                        size_t blob_size,
-                        nam_a2_blob_info *info);
+/*
+ * CRC-32/ISO-HDLC over each 32-bit word serialized low octet first.
+ * word_count is a count of 32-bit words, not C bytes.
+ */
+uint32_t nam_a2_blob_crc32_words(const uint32_t *words, size_t word_count);
 
 /*
- * Validate and decode the little-endian float32 payload into caller-owned
- * aligned storage. No allocation, I/O or dynamic memory is used.
+ * Inspect a complete N2 v1 object represented as 32-bit words:
+ * words[0] is the magic; words[1..9] are header fields; payload starts at 10.
+ * word_count is measured in 32-bit words.
  */
-int nam_a2_blob_load(const uint8_t *blob,
-                     size_t blob_size,
-                     float *weights,
-                     size_t weight_capacity,
-                     nam_a2_blob_info *info);
+int nam_a2_blob_inspect_words(const uint32_t *blob_words,
+                              size_t word_count,
+                              nam_a2_blob_info *info);
+
+/* Decode payload words as IEEE-754 binary32 into caller-owned float storage. */
+int nam_a2_blob_load_words(const uint32_t *blob_words,
+                           size_t word_count,
+                           float *weights,
+                           size_t weight_capacity,
+                           nam_a2_blob_info *info);
 
 #ifdef __cplusplus
 }

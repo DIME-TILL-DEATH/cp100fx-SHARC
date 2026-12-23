@@ -26,7 +26,43 @@ The independent portable reference in `sharc-cces/source/nam/nam_a2_ref.c` suppo
 | Minimum ring-state floats | 19,110 | 50,960 |
 | Minimum ring-state bytes | 76,440 | 203,840 |
 
-Synthetic identity-path smoke tests cover both channel counts. They do not replace Core golden-vector comparison.
+The local verification report confirms bit-exact output from the portable reference against the pinned generic Core implementation for 12 models (synthetic and extracted real Lite/Full submodels), seven signal classes and block sizes 1, 32, 64 and mixed. The reference output was invariant to block boundaries; reset matched a fresh instance. These results validate the current math reference, not an optimized SHARC kernel.
+
+The first local target link test found that a single 50,960-word A2-Full history object does not fit the largest internal block (49,152 words). The API now provides nam_a2_ref_init_segments(), which binds 23 independent layer rings and a separate head ring. The contiguous initializer remains for host tests and A2-Lite.
+
+## A2-Full segmented history
+
+For 8 channels, the layer-ring segment sizes are counts of 32-bit SHARC words (one float per word). The 16-tap head ring is a separate 128-word segment.
+
+| Layer | Ring columns | Segment words |
+|---:|---:|---:|
+| 0 | 6 | 48 |
+| 1 | 16 | 128 |
+| 2 | 36 | 288 |
+| 3 | 86 | 688 |
+| 4 | 206 | 1,648 |
+| 5 | 506 | 4,048 |
+| 6 | 1,196 | 9,568 |
+| 7 | 6 | 48 |
+| 8 | 16 | 128 |
+| 9 | 36 | 288 |
+| 10 | 86 | 688 |
+| 11 | 206 | 1,648 |
+| 12 | 506 | 4,048 |
+| 13 | 1,196 | 9,568 |
+| 14 | 15 | 120 |
+| 15 | 183 | 1,464 |
+| 16 | 6 | 48 |
+| 17 | 16 | 128 |
+| 18 | 36 | 288 |
+| 19 | 86 | 688 |
+| 20 | 206 | 1,648 |
+| 21 | 506 | 4,048 |
+| 22 | 1,196 | 9,568 |
+| Head | 16 | 128 |
+| **Total** | **6,370** | **50,960** |
+
+No individual segment exceeds 9,568 words. The new segmented initializer validates every pointer and exact segment length and resets each ring independently. The linker must place these segments into suitable internal DM blocks/sections. This API removes the single-object placement constraint, but **does not yet prove that the complete A2-Full model, histories, DMA buffers, code, stack and heap fit together**. Verify actual placement with the project's LDF and map file before declaring Full memory-ready.
 
 ## Kernel strategy
 
@@ -40,6 +76,10 @@ Use A2-Full as the first optimized SHARC target: eight channels naturally form f
 6. **History:** compare DAG circular addressing with power-of-two mirrored history. Measure on ADSP-21489.
 
 Four channel pairs (0/1, 2/3, 4/5, 6/7) are an initial scheduling hypothesis, not a fixed PE mapping.
+
+## N2 loader ABI note
+
+ADSP-21489 uses 32-bit addressable words in the current CCES target configuration (CHAR_BIT=32; sizeof(uint8_t) is unavailable). The N2 target loader therefore accepts uint32_t word arrays and word counts. The host .n2 file remains a little-endian octet stream. The SPI receiver must assemble each four-octet group into the same numeric 32-bit word before calling the loader. No STM32/SHARC SPI protocol change is included here.
 
 ## Benchmark protocol
 
