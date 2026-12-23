@@ -8,14 +8,14 @@
 extern "C" {
 #endif
 
-#define NAM_A2_BLOB_HEADER_SIZE 32u
+#define NAM_A2_BLOB_HEADER_SIZE 40u
 #define NAM_A2_BLOB_VERSION 1u
 #define NAM_A2_BLOB_ARCH_A2_WAVENET 1u
 #define NAM_A2_BLOB_SAMPLE_RATE 48000u
 
 typedef struct
 {
-    uint16_t channels;
+    uint32_t channels;
     uint32_t sample_rate;
     uint32_t weight_count;
     uint32_t payload_bytes;
