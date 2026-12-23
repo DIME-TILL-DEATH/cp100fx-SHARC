@@ -9,11 +9,46 @@
     fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #expr); return 1; \
 } } while (0)
 
+/*
+ * Non-periodic weights in [-0.25, 0.25]: the output stays well above the
+ * comparison tolerance, so transposed or skipped weights cannot go unnoticed.
+ */
 static void fill_weights(float *weights, unsigned int count)
 {
+    unsigned long seed = 12345ul;
     unsigned int i;
     for (i = 0u; i < count; ++i)
-        weights[i] = (float)((int)(i % 23u) - 11) * 0.00015f;
+    {
+        seed = (seed * 1103515245ul + 12345ul) & 0xfffffffful;
+        weights[i] = (float)((int)((seed >> 16) % 2001ul) - 1000) * 0.00025f;
+    }
+}
+
+static int compare_outputs(unsigned int channels,
+                           const float *reference_output,
+                           const float *scalar_output,
+                           unsigned int frames)
+{
+    float peak = 0.0f;
+    unsigned int i;
+
+    for (i = 0u; i < frames; ++i)
+        if (fabsf(reference_output[i]) > peak)
+            peak = fabsf(reference_output[i]);
+    CHECK(peak >= 0.05f);
+
+    for (i = 0u; i < frames; ++i)
+    {
+        const float error = fabsf(reference_output[i] - scalar_output[i]);
+        /* Negated so that a NaN output fails too. */
+        if (!(error <= 1.0e-5f * peak))
+        {
+            fprintf(stderr, "channels=%u sample=%u ref=%.9g scalar=%.9g err=%.9g\n",
+                    channels, i, reference_output[i], scalar_output[i], error);
+            return 1;
+        }
+    }
+    return 0;
 }
 
 static void fill_input(float *input, unsigned int count)
@@ -56,6 +91,7 @@ static int compare_variant(unsigned int channels)
             nam_a2_ref_layer_history_floats(channels, layer);
         segments[layer] = (float *)calloc(segment_counts[layer], sizeof(float));
         CHECK(segments[layer] != 0);
+        CHECK(segment_counts[layer] / channels < frames);
     }
 
     CHECK(nam_a2_ref_init(&reference, channels, source, weight_count,
@@ -75,16 +111,8 @@ static int compare_variant(unsigned int channels)
                   &scalar, input + i, scalar_output + i, block) == 0);
     }
 
-    for (i = 0u; i < frames; ++i)
-    {
-        const float error = fabsf(reference_output[i] - scalar_output[i]);
-        if (error > 1.0e-6f)
-        {
-            fprintf(stderr, "channels=%u sample=%u ref=%.9g scalar=%.9g err=%.9g\n",
-                    channels, i, reference_output[i], scalar_output[i], error);
-            CHECK(error <= 1.0e-6f);
-        }
-    }
+    CHECK(compare_outputs(channels, reference_output, scalar_output,
+                          frames) == 0);
 
     nam_a2_ref_reset(&reference);
     nam_a2_scalar_reset(&scalar);
@@ -97,8 +125,8 @@ static int compare_variant(unsigned int channels)
         CHECK(nam_a2_scalar_process_block(
                   &scalar, input + i, scalar_output + i, block) == 0);
     }
-    for (i = 0u; i < frames; ++i)
-        CHECK(fabsf(reference_output[i] - scalar_output[i]) <= 1.0e-6f);
+    CHECK(compare_outputs(channels, reference_output, scalar_output,
+                          frames) == 0);
 
     CHECK(nam_a2_scalar_process_block(&scalar, input, scalar_output,
                                       NAM_A2_SCALAR_BLOCK_FRAMES + 1u) == -1);

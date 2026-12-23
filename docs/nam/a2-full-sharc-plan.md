@@ -18,7 +18,7 @@ The converter rejects models outside this exact supported signature. Detection c
 
 The independent portable reference in `sharc-cces/source/nam/nam_a2_ref.c` supports both 3 and 8 channels. The 8-channel path is a correctness baseline, not the optimized kernel.
 
-A first scalar streaming backend is implemented in `nam_a2_scalar.c/.h`. It packs Core-order weights once into `[tap][input][output]` convolution, `[input][output]` residual and `[tap][channel]` head layouts. Its block API accepts up to 32 frames and keeps per-layer ring state across calls. The tap cursor advances by dilation with one conditional wrap (no modulo in the MAC loop). A host regression compares both Lite and Full against the reference over 2,500 frames, including multiple block calls and ring wrap. This test has been added but still needs to be run on the Windows host. The extra packed A2-Full weights consume 12,146 words; repeat the full linker-map placement check with source weights, packed weights, histories, N2 buffer, state, stack and heap together before target integration.
+A first scalar streaming backend is implemented in `nam_a2_scalar.c/.h`. It packs Core-order weights once into `[tap][input][output]` convolution, `[input][output]` residual and `[tap][channel]` head layouts. Its block API accepts up to 32 frames and keeps per-layer ring state across calls. The tap cursor advances by dilation with one conditional wrap (no modulo in the MAC loop). A host regression compares both Lite and Full against the reference over 2,500 frames in 32-frame calls, which wraps every ring; reset and rerun are covered. The test requires a non-trivial output level and a peak-relative tolerance: with a near-silent fixture an absolute tolerance lets broken kernels pass. Results on the target are in [Scalar backend on ADSP-21489](#scalar-backend-on-adsp-21489).
 
 | Property | A2-Lite | A2-Full |
 |---|---:|---:|
@@ -84,6 +84,32 @@ A separate test program with the same banks and project LDF ran in the ADSP-2148
 Not covered: buffers or code added by the optimized kernel (mirrored rings, packed weights, scratch), hardware execution, and the SPI transfer.
 
 The unoptimised portable reference took about 60,000 simulated cycles/sample for A2-Full (`-O`) and 20,700 for A2-Lite, against a raw budget of 9,216. These figures only show that an optimized kernel is mandatory; they are not a NAM performance result.
+
+## Scalar backend on ADSP-21489
+
+Verified with CCES 2.12.1 (cc21k 8.16.1.0). The project includes `nam_a2_scalar.c` through the `source` root; Debug and Release build with 0 errors and 0 warnings. The application does not call NAM, and Release link elimination drops the NAM code from the project DXE.
+
+Cycle-accurate simulator, one real A2-Full model, separate test program with the project LDF, 32-sample blocks, `__builtin_emuclk()` around each block call:
+
+| Build | Frames | Reference cycles/sample | Scalar cycles/sample | Scalar cycles/block | Difference from reference |
+|---|---:|---:|---:|---:|---|
+| Release (`-O -Ov100`) | 2,560 | 60,156 | 52,933 | 1,693,883 (max 1,693,898) | none (bit-exact) |
+| Debug (`-g`) | 128 | 470,144 | 401,052 | 12,833,668 (max 12,833,860) | none (bit-exact) |
+
+The budget at 450 MHz and 48,828 Hz is 9,216 cycles/sample (294,912 per block). The Release scalar kernel is 5.7 times over it, so it is a correctness baseline only. A2-Full has 12,146 weights, most of them one MAC per sample; even with both processing elements the arithmetic alone is likely to use about two thirds of the budget (estimate, not measured).
+
+Code size in Release (`seg_swco`): scalar 3,426 bytes, reference 3,428 bytes, loader 1,420 bytes; the scalar backend also uses reference size helpers. It has no static scratch: per-call scratch is small stack arrays.
+
+### Memory with packed weights
+
+Link test with the application objects, NAM code, 23 rings in four translation units, a 12,156-word N2 receive buffer, both state structs and:
+
+| Weight buffers | Application objects first | Ring banks first | Free after minimum stack/heap |
+|---|---|---|---:|
+| receive + source + packed (3 copies) | li1040, one 16,416-word bank does not fit | links | about 18,000 words |
+| receive + source, packed reusing the receive buffer | links | links | about 30,000 words |
+
+Three copies therefore depend on link order; do not rely on it without explicit LDF placement. Packing into the receive buffer after decoding is a proposal: only its memory footprint was link-tested, not the code. All rings in one translation unit still fail with li1040. The project sources define no NAM ring arrays yet, so the split must be kept when they are added.
 
 ## Kernel strategy
 

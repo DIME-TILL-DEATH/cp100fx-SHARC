@@ -36,7 +36,7 @@
 - Одна активная модель и весь рабочий набор размещаются во внутренней памяти ADSP-21489. SDRAM и multi-preset management отложены.
 - Приоритет — максимально быстрая inference реализация: общий A2 reference → converter → A2-Full two-PE/SIMD → A2-Lite → A1.
 - Независимый A2 reference поддерживает 3- и 8-канальные конфигурации; первым оптимизируется A2-Full (8 каналов). Код hx-stomp-nam не копируется.
-- В `feature/nam-a2-scalar` добавлен scalar backend: prepacked traversal-order weights, segmented rings, block API до 32 frames. Host regression для Lite/Full и 2,500 frames добавлен, но ещё не запускался; CCES build, linker-map fit с дополнительным packed buffer и simulator cycles ожидают локальной проверки.
+- В `feature/nam-a2-scalar` есть scalar backend (prepacked traversal-order weights, segmented rings, block API до 32 frames). Host tests Lite/Full и CCES Debug/Release проходят; в simulator A2-Full совпадает с reference бит в бит. Release: 52,933 cycles/sample (1,693,883 на блок) при бюджете 9,216 — в 5.7 раза больше. С тремя копиями весов (receive + source + packed) линковка зависит от порядка объектов; подробности в [docs/nam/a2-full-sharc-plan.md](docs/nam/a2-full-sharc-plan.md). На плате не запускался.
 - Собственные SHARC kernels используют идеи SIMD, pairwise weight layout и memory scheduling из [nocaseguy/hx-stomp-nam](https://github.com/nocaseguy/hx-stomp-nam); автор и проект указываются в NAM documentation.
 - NAM вызывается из существующего audio block callback; SPORT/DMA/SRU architecture не меняется.
 - Подробности и критерии: [docs/nam-sharc-porting.md](docs/nam-sharc-porting.md).
@@ -57,7 +57,7 @@ CCES Cycle Accurate Simulator используется для ранней оц�
 
 ## Текущая задача
 
-Работа над scalar SHARC A2 kernel в `feature/nam-a2-scalar`: сначала host regression против reference, затем CCES Debug/Release, linker-map placement и simulator comparison/cycle measurement. SIMD/two-PE — после scalar baseline. Аппаратный bring-up завершён для базового проходного тракта; не возвращаться к тестированию железа без конкретной причины.
+Scalar baseline проверен. Следующий этап — SIMD/two-PE kernel A2-Full; до него решить размещение буферов весов (явное размещение в LDF или повторное использование receive buffer под packed weights). Аппаратный bring-up завершён для базового проходного тракта; не возвращаться к тестированию железа без конкретной причины.
 
 ## Репозитории
 
