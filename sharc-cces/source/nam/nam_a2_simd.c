@@ -126,20 +126,20 @@ int nam_a2_simd_pair_asm_conv2(const float NAM_A2_DM *history,
          * and the final MAC consumes the last valid pair without over-read.
          */
         asm volatile (
-            "R2 = MODE1;\\n"
-            "M1 = 1; M4 = 2; M14 = 2;\\n"
-            "BIT SET MODE1 PEYEN | BDCST1;\\n"
-            "NOP;\\n"
-            "F8 = DM(I4,M4);\\n"
-            "R1 = R1 - 1;\\n"
-            "F0 = DM(I1,M1), F1 = PM(I13,M14);\\n"
-            "LCNTR = R1, DO .Lnam_pair_asm_mac UNTIL LCE;\\n"
+            "R2 = MODE1;\n"
+            "M1 = 1; M4 = 2; M14 = 2;\n"
+            "BIT SET MODE1 PEYEN | BDCST1;\n"
+            "NOP;\n"
+            "F8 = DM(I4,M4);\n"
+            "R1 = R1 - 1;\n"
+            "F0 = DM(I1,M1), F1 = PM(I13,M14);\n"
+            "LCNTR = R1, DO .Lnam_pair_asm_mac UNTIL LCE;\n"
             ".Lnam_pair_asm_mac: F12 = F0 * F1, F8 = F8 + F12, "
-                "F0 = DM(I1,M1), F1 = PM(I13,M14);\\n"
-            "F12 = F0 * F1, F8 = F8 + F12;\\n"
-            "DM(I0,M4) = F8;\\n"
-            "MODE1 = R2;\\n"
-            "NOP;\\n"
+                "F0 = DM(I1,M1), F1 = PM(I13,M14);\n"
+            "F12 = F0 * F1, F8 = F8 + F12;\n"
+            "DM(I0,M4) = F8;\n"
+            "MODE1 = R2;\n"
+            "NOP;\n"
             :
             : "#i1"(history), "#i13"(pair_weights),
               "#i4"(bias), "#i0"(output), "#r1"(count)
