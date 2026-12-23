@@ -1,7 +1,7 @@
 #include <math.h>
 #include <stdio.h>
 #include "../../source/nam/nam_a2_simd.h"
-#define CHECK(x) do { if (!(x)) { fprintf(stderr,"FAIL %s:%d: %s\\n",__FILE__,__LINE__,#x); return 1; } } while (0)
+#define CHECK(x) do { if (!(x)) { fprintf(stderr,"FAIL %s:%d: %s\n",__FILE__,__LINE__,#x); return 1; } } while (0)
 static unsigned long rng_next(unsigned long *s) { *s=(*s*1664525ul+1013904223ul)&0xfffffffful; return *s; }
 static float rnd(unsigned long *s) { return (float)((int)((rng_next(s)>>8)%2001ul)-1000)*0.0005f; }
 static int near(float a,float b) { return isfinite(a)&&isfinite(b)&&fabsf(a-b)<=1.0e-5f*(1.0f+fabsf(b)); }
