@@ -1,0 +1,314 @@
+<#
+.SYNOPSIS
+  Repeatable Windows NAM host tests and CCES builds for CP100FX SHARC.
+.DESCRIPTION
+  Run from the repository root. All temporary copies, build products, logs and
+  reports are written to ..\SHARC-NAM-tests\<timestamp>\. The checkout itself
+  is never used as a build directory and is not modified.
+  The script does not inspect Git state, flash hardware, or launch the CCES
+  simulator. It builds an isolated standalone simulator harness DXE; running
+  that DXE in the Cycle Accurate Simulator remains a manual step.
+.EXAMPLE
+  .\run-nam-tests.ps1
+.EXAMPLE
+  .\run-nam-tests.ps1 -CcesExe "C:\Analog Devices\CrossCore Embedded Studio 2.12.1\eclipse\eclipsec.exe"
+.EXAMPLE
+  .\run-nam-tests.ps1 -SkipCCES
+#>
+[CmdletBinding()]
+param(
+  [string]$CcesExe = "",
+  [string]$MakeExe = "",
+  [switch]$SkipHost,
+  [switch]$SkipCCES,
+  [switch]$NoZip
+)
+
+$ErrorActionPreference = "Stop"
+$RepoRoot = [System.IO.Path]::GetFullPath($PSScriptRoot)
+$SharcDir = Join-Path $RepoRoot "sharc-cces"
+if (-not (Test-Path (Join-Path $SharcDir ".project")) -or
+    -not (Test-Path (Join-Path $SharcDir ".cproject")) -or
+    -not (Test-Path (Join-Path $SharcDir "tests\nam\Makefile"))) {
+  throw "Run from the CP100FX SHARC repository root: sharc-cces project or NAM Makefile not found."
+}
+
+$OutputBase = Join-Path (Split-Path -Parent $RepoRoot) "SHARC-NAM-tests"
+$RunId = Get-Date -Format "yyyyMMdd_HHmmss"
+$RunRoot = Join-Path $OutputBase $RunId
+$LogsDir = Join-Path $RunRoot "logs"
+$ArtifactsDir = Join-Path $RunRoot "artifacts"
+$StagingDir = Join-Path $RunRoot "staging"
+New-Item -ItemType Directory -Force -Path $LogsDir, $ArtifactsDir, $StagingDir | Out-Null
+$script:Results = New-Object System.Collections.Generic.List[object]
+
+function Add-Result {
+  param([string]$Name, [string]$Status, [string]$Details)
+  $script:Results.Add([pscustomobject]@{ Name=$Name; Status=$Status; Details=$Details }) | Out-Null
+  Write-Host ("[{0}] {1} - {2}" -f $Status, $Name, $Details)
+}
+
+function Copy-DirectoryContents {
+  param([string]$Source, [string]$Destination)
+  New-Item -ItemType Directory -Force -Path $Destination | Out-Null
+  Get-ChildItem -LiteralPath $Source -Force | ForEach-Object {
+    Copy-Item -LiteralPath $_.FullName -Destination $Destination -Recurse -Force
+  }
+}
+
+function Resolve-CommandPath {
+  param([string]$Name)
+  if ([string]::IsNullOrWhiteSpace($Name)) { return $null }
+  if (Test-Path -LiteralPath $Name -PathType Leaf) { return (Resolve-Path -LiteralPath $Name).Path }
+  $cmd = Get-Command $Name -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($cmd) { return $cmd.Source }
+  return $null
+}
+
+function Quote-WindowsArgument {
+  param([string]$Value)
+  if ($null -eq $Value) { return '""' }
+  return '"' + $Value.Replace('"', '\"') + '"'
+}
+
+function Invoke-LoggedProcess {
+  param([string]$Name, [string]$Executable, [string[]]$Arguments, [string]$WorkingDirectory, [string]$LogPath)
+  $psi = New-Object System.Diagnostics.ProcessStartInfo
+  $psi.FileName = $Executable
+  $psi.Arguments = (($Arguments | ForEach-Object { Quote-WindowsArgument ([string]$_) }) -join " ")
+  $psi.WorkingDirectory = $WorkingDirectory
+  $psi.UseShellExecute = $false
+  $psi.CreateNoWindow = $true
+  $psi.RedirectStandardOutput = $true
+  $psi.RedirectStandardError = $true
+  $process = New-Object System.Diagnostics.Process
+  $process.StartInfo = $psi
+  if (-not $process.Start()) { throw "Could not start $Executable" }
+  $stdoutTask = $process.StandardOutput.ReadToEndAsync()
+  $stderrTask = $process.StandardError.ReadToEndAsync()
+  $process.WaitForExit()
+  $stdout = $stdoutTask.Result
+  $stderr = $stderrTask.Result
+  $log = @("STEP: $Name", "COMMAND: $Executable $($psi.Arguments)", "WORKDIR: $WorkingDirectory", "EXIT_CODE: $($process.ExitCode)", "", "===== STDOUT =====", $stdout, "", "===== STDERR =====", $stderr) -join [Environment]::NewLine
+  [System.IO.File]::WriteAllText($LogPath, $log, (New-Object System.Text.UTF8Encoding($false)))
+  return [int]$process.ExitCode
+}
+
+function Find-CcesExecutable {
+  param([string]$ExplicitPath)
+  if (-not [string]::IsNullOrWhiteSpace($ExplicitPath)) {
+    if (Test-Path -LiteralPath $ExplicitPath -PathType Leaf) { return (Resolve-Path $ExplicitPath).Path }
+    throw "CCES executable not found: $ExplicitPath"
+  }
+  foreach ($envName in @("CCES_ECLIPSEC", "CCES_HOME", "ADI_CCES_HOME")) {
+    $value = [Environment]::GetEnvironmentVariable($envName)
+    if ([string]::IsNullOrWhiteSpace($value)) { continue }
+    if (Test-Path -LiteralPath $value -PathType Leaf) {
+      if ((Split-Path -Leaf $value) -ieq "eclipsec.exe") { return (Resolve-Path $value).Path }
+    } elseif (Test-Path -LiteralPath $value -PathType Container) {
+      $found = Get-ChildItem -LiteralPath $value -Filter "eclipsec.exe" -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+      if ($found) { return $found.FullName }
+    }
+  }
+  $fromPath = Resolve-CommandPath "eclipsec.exe"
+  if ($fromPath) { return $fromPath }
+  $roots = @()
+  $pf = [Environment]::GetFolderPath("ProgramFiles")
+  $pf86 = [Environment]::GetEnvironmentVariable("ProgramFiles(x86)")
+  if ($pf) { $roots += (Join-Path $pf "Analog Devices") }
+  if ($pf86) { $roots += (Join-Path $pf86 "Analog Devices") }
+  $roots += "C:\Analog Devices"
+  foreach ($root in $roots) {
+    if (Test-Path -LiteralPath $root -PathType Container) {
+      $found = Get-ChildItem -LiteralPath $root -Filter "eclipsec.exe" -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+      if ($found) { return $found.FullName }
+    }
+  }
+  return $null
+}
+
+function Invoke-CcesConfiguration {
+  param([string]$CcesPath, [string]$ProjectDir, [string]$WorkspaceDir, [string]$Configuration, [bool]$ImportProject, [string]$LogPath, [string]$ArtifactLabel)
+  $ccArgs = @("-nosplash", "-data", $WorkspaceDir, "-application", "org.eclipse.cdt.managedbuilder.core.headlessbuild")
+  if ($ImportProject) { $ccArgs += @("-import", $ProjectDir) }
+  $ccArgs += @("-cleanBuild", "cp100fx_sharc/$Configuration")
+  $exitCode = Invoke-LoggedProcess -Name "$ArtifactLabel $Configuration" -Executable $CcesPath -Arguments $ccArgs -WorkingDirectory $ProjectDir -LogPath $LogPath
+  $dxe = Join-Path (Join-Path $ProjectDir $Configuration) "cp100fx_sharc.dxe"
+  if ($exitCode -ne 0) {
+    Add-Result "$ArtifactLabel $Configuration" "FAIL" "CCES exit code $exitCode; see $LogPath"
+    return $false
+  }
+  if (-not (Test-Path -LiteralPath $dxe -PathType Leaf)) {
+    Add-Result "$ArtifactLabel $Configuration" "FAIL" "CCES returned 0 but DXE not found: $dxe; see $LogPath"
+    return $false
+  }
+  Add-Result "$ArtifactLabel $Configuration" "PASS" "DXE created; see $LogPath"
+  return $true
+}
+
+function Collect-CcesArtifacts {
+  param([string]$ProjectDir, [string]$Destination)
+  New-Item -ItemType Directory -Force -Path $Destination | Out-Null
+  $extensions = @(".dxe", ".ldr", ".map", ".asm", ".s", ".lst", ".xml")
+  Get-ChildItem -LiteralPath $ProjectDir -Recurse -File -ErrorAction SilentlyContinue |
+    Where-Object { $extensions -contains $_.Extension.ToLowerInvariant() } |
+    ForEach-Object {
+      $relative = $_.FullName.Substring($ProjectDir.Length).TrimStart('\', '/')
+      $target = Join-Path $Destination $relative
+      New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
+      Copy-Item -LiteralPath $_.FullName -Destination $target -Force
+    }
+}
+
+Write-Host ""
+Write-Host "CP100FX SHARC NAM test run"
+Write-Host "Repository: $RepoRoot"
+Write-Host "Output:     $RunRoot"
+Write-Host "Checkout is not used as a build directory."
+Write-Host ""
+
+# Host tests run from a disposable copy. make clean cannot touch the checkout.
+if ($SkipHost) {
+  Add-Result "Host tests" "SKIPPED" "Disabled by -SkipHost"
+} else {
+  $makePath = if ($MakeExe) { Resolve-CommandPath $MakeExe } else {
+    $candidate = Resolve-CommandPath "mingw32-make.exe"
+    if (-not $candidate) { $candidate = Resolve-CommandPath "make.exe" }
+    if (-not $candidate) { $candidate = Resolve-CommandPath "make" }
+    $candidate
+  }
+  $pythonPath = Resolve-CommandPath "python.exe"
+  if (-not $pythonPath) { $pythonPath = Resolve-CommandPath "python" }
+
+  if (-not $makePath) {
+    Add-Result "Host tests" "FAIL" "GNU Make not found. Add mingw32-make.exe to PATH or pass -MakeExe."
+  } elseif (-not $pythonPath) {
+    Add-Result "Host tests" "FAIL" "python.exe not found in PATH; converter unit tests require Python."
+  } else {
+    $hostTree = Join-Path $StagingDir "host"
+    Copy-DirectoryContents -Source $SharcDir -Destination $hostTree
+    $testDir = Join-Path $hostTree "tests\nam"
+    $oldPath = $env:PATH
+    $env:PATH = (Split-Path -Parent $pythonPath) + ";" + $env:PATH
+    try {
+      $hostLog = Join-Path $LogsDir "host-clean-test.log"
+      $hostExit = Invoke-LoggedProcess -Name "Host clean test" -Executable $makePath -Arguments @("-C", $testDir, "clean", "test") -WorkingDirectory $RepoRoot -LogPath $hostLog
+      if ($hostExit -eq 0) { Add-Result "Host clean test" "PASS" "C and Python NAM tests passed; see $hostLog" }
+      else { Add-Result "Host clean test" "FAIL" "Exit code $hostExit; see $hostLog" }
+
+      $ubsanLog = Join-Path $LogsDir "host-sanitize-ubsan.log"
+      $ubsanExit = Invoke-LoggedProcess -Name "Host UBSan" -Executable $makePath -Arguments @("-C", $testDir, "sanitize-ubsan") -WorkingDirectory $RepoRoot -LogPath $ubsanLog
+      if ($ubsanExit -eq 0) { Add-Result "Host UBSan" "PASS" "UBSan target passed; see $ubsanLog" }
+      else { Add-Result "Host UBSan" "FAIL" "Exit code $ubsanExit; see $ubsanLog" }
+    } catch {
+      Add-Result "Host tests" "FAIL" $_.Exception.Message
+    } finally {
+      $env:PATH = $oldPath
+    }
+  }
+}
+
+if ($SkipCCES) {
+  Add-Result "CCES builds" "SKIPPED" "Disabled by -SkipCCES"
+  Add-Result "Target harness simulator run" "SKIPPED" "CCES was skipped"
+} else {
+  try {
+    $ccesPath = Find-CcesExecutable -ExplicitPath $CcesExe
+    if (-not $ccesPath) {
+      Add-Result "CCES builds" "FAIL" "eclipsec.exe not found. Pass -CcesExe or set CCES_HOME / CCES_ECLIPSEC."
+      Add-Result "Target harness simulator run" "SKIPPED" "No CCES executable"
+    } else {
+      Add-Result "CCES executable" "INFO" $ccesPath
+
+      # Full application project, copied so Debug/Release outputs stay under the report folder.
+      $appProject = Join-Path $StagingDir "cces-app"
+      Copy-DirectoryContents -Source $SharcDir -Destination $appProject
+      $appWorkspace = Join-Path $StagingDir "workspace-app"
+      $null = Invoke-CcesConfiguration -CcesPath $ccesPath -ProjectDir $appProject -WorkspaceDir $appWorkspace -Configuration "Debug" -ImportProject $true -LogPath (Join-Path $LogsDir "cces-app-debug.log") -ArtifactLabel "CCES application"
+      $null = Invoke-CcesConfiguration -CcesPath $ccesPath -ProjectDir $appProject -WorkspaceDir $appWorkspace -Configuration "Release" -ImportProject $false -LogPath (Join-Path $LogsDir "cces-app-release.log") -ArtifactLabel "CCES application"
+      Collect-CcesArtifacts -ProjectDir $appProject -Destination (Join-Path $ArtifactsDir "cces-app")
+
+      # Standalone kernel harness. Keep generated system/LDF; remove application sources.
+      $benchProject = Join-Path $StagingDir "cces-simd-bench"
+      Copy-DirectoryContents -Source $SharcDir -Destination $benchProject
+      $sourceDir = Join-Path $benchProject "source"
+      if (Test-Path -LiteralPath $sourceDir) { Remove-Item -LiteralPath $sourceDir -Recurse -Force }
+      $namDir = Join-Path $sourceDir "nam"
+      New-Item -ItemType Directory -Force -Path $namDir | Out-Null
+      Copy-Item (Join-Path $SharcDir "source\nam\nam_a2_simd.c") $namDir
+      Copy-Item (Join-Path $SharcDir "source\nam\nam_a2_simd.h") $namDir
+      $benchSource = Get-Content -LiteralPath (Join-Path $SharcDir "tests\nam\target\nam_a2_simd_pair_asm_bench.c") -Raw
+      $benchSource = $benchSource.Replace('"../../../source/nam/nam_a2_simd.h"', '"nam_a2_simd.h"')
+      $benchFile = Join-Path $namDir "nam_a2_simd_pair_asm_bench.c"
+      [System.IO.File]::WriteAllText($benchFile, $benchSource, (New-Object System.Text.UTF8Encoding($false)))
+
+      $benchWorkspace = Join-Path $StagingDir "workspace-simd-bench"
+      $benchDebug = Invoke-CcesConfiguration -CcesPath $ccesPath -ProjectDir $benchProject -WorkspaceDir $benchWorkspace -Configuration "Debug" -ImportProject $true -LogPath (Join-Path $LogsDir "cces-simd-bench-debug.log") -ArtifactLabel "CCES SIMD harness"
+      $benchRelease = Invoke-CcesConfiguration -CcesPath $ccesPath -ProjectDir $benchProject -WorkspaceDir $benchWorkspace -Configuration "Release" -ImportProject $false -LogPath (Join-Path $LogsDir "cces-simd-bench-release.log") -ArtifactLabel "CCES SIMD harness"
+      Collect-CcesArtifacts -ProjectDir $benchProject -Destination (Join-Path $ArtifactsDir "cces-simd-bench")
+
+      $simInfo = @"
+The standalone ADSP-21489 benchmark harness was built, but this script does not launch CCES Cycle Accurate Simulator.
+No simulator CLI invocation is assumed because it is not configured in this repository.
+
+Load this DXE in CCES:
+  artifacts\cces-simd-bench\Release\cp100fx_sharc.dxe
+
+Select ADSP-21489 Cycle Accurate Simulator and run to completion. Save the console output.
+Expected output includes:
+  taps=6 scalar_pair ...
+  taps=6 asm_pair ...
+  taps=15 scalar_pair ...
+  taps=15 asm_pair ...
+  checksum=...
+
+A successful build is NOT a successful simulator test. Inspect the generated listing and confirm that the actual MAC instruction executes with PEYEN and BDCST1 active before accepting dual-PE operation.
+"@
+      [System.IO.File]::WriteAllText((Join-Path $ArtifactsDir "SIMULATOR_REQUIRED.txt"), $simInfo, (New-Object System.Text.UTF8Encoding($false)))
+      if ($benchDebug -and $benchRelease) {
+        Add-Result "Target harness simulator run" "BUILT_NOT_RUN" "Standalone Debug/Release DXE built. Run manually in CCES Simulator; see artifacts\SIMULATOR_REQUIRED.txt."
+      } else {
+        Add-Result "Target harness simulator run" "BLOCKED" "Standalone harness did not build; see CCES SIMD harness logs."
+      }
+    }
+  } catch {
+    Add-Result "CCES builds" "FAIL" $_.Exception.Message
+  }
+}
+
+$summaryLines = New-Object System.Collections.Generic.List[string]
+$summaryLines.Add("CP100FX SHARC NAM test report")
+$summaryLines.Add("Run: $RunId")
+$summaryLines.Add("Repository path: $RepoRoot")
+$summaryLines.Add("Generated: $((Get-Date).ToString('yyyy-MM-dd HH:mm:ss zzz'))")
+$summaryLines.Add("")
+foreach ($result in $script:Results) {
+  $summaryLines.Add(("[{0}] {1}: {2}" -f $result.Status, $result.Name, $result.Details))
+}
+$summaryLines.Add("")
+$summaryLines.Add("Logs: logs\")
+$summaryLines.Add("Artifacts: artifacts\")
+$summaryLines.Add("Staging copies: staging\")
+$summaryLines.Add("The repository checkout was not used as a build directory.")
+$summaryPath = Join-Path $RunRoot "summary.txt"
+[System.IO.File]::WriteAllLines($summaryPath, $summaryLines.ToArray(), (New-Object System.Text.UTF8Encoding($false)))
+
+if (-not $NoZip) {
+  $zipPath = Join-Path $OutputBase ($RunId + ".zip")
+  if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
+  Compress-Archive -Path (Join-Path $RunRoot "*") -DestinationPath $zipPath -CompressionLevel Optimal
+  Write-Host ""
+  Write-Host "ZIP report: $zipPath"
+}
+
+$failed = @($script:Results | Where-Object { $_.Status -eq "FAIL" -or $_.Status -eq "BLOCKED" }).Count -gt 0
+$builtNotRun = @($script:Results | Where-Object { $_.Status -eq "BUILT_NOT_RUN" }).Count -gt 0
+Write-Host ""
+Write-Host "Summary: $summaryPath"
+if ($builtNotRun) { Write-Host "NOTE: Target simulator harness is built but requires a manual CCES Cycle Accurate Simulator run." }
+if ($failed) {
+  Write-Host "One or more checks failed. Review summary.txt and logs."
+  exit 1
+}
+Write-Host "Automated checks completed. Review the simulator step before accepting the SIMD candidate."
+exit 0
