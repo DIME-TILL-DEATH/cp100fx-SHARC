@@ -8,12 +8,6 @@
     fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #expr); return 1; \
 } } while (0)
 
-static void write_u16_le(uint8_t *p, uint16_t value)
-{
-    p[0] = (uint8_t)value;
-    p[1] = (uint8_t)(value >> 8);
-}
-
 static void write_u32_le(uint8_t *p, uint32_t value)
 {
     p[0] = (uint8_t)value;
@@ -41,16 +35,16 @@ static int test_valid_lite_blob(void)
 
     CHECK(blob != 0 && weights != 0);
     blob[0] = 'C'; blob[1] = 'P'; blob[2] = 'N'; blob[3] = '2';
-    write_u16_le(blob + 4u, NAM_A2_BLOB_VERSION);
-    write_u16_le(blob + 6u, NAM_A2_BLOB_HEADER_SIZE);
-    write_u16_le(blob + 8u, NAM_A2_BLOB_ARCH_A2_WAVENET);
-    write_u16_le(blob + 10u, 3u);
-    write_u32_le(blob + 12u, NAM_A2_BLOB_SAMPLE_RATE);
-    write_u32_le(blob + 16u, count);
-    write_u32_le(blob + 20u, (uint32_t)payload_size);
+    write_u32_le(blob + 4u, NAM_A2_BLOB_VERSION);
+    write_u32_le(blob + 8u, NAM_A2_BLOB_HEADER_SIZE);
+    write_u32_le(blob + 12u, NAM_A2_BLOB_ARCH_A2_WAVENET);
+    write_u32_le(blob + 16u, 3u);
+    write_u32_le(blob + 20u, NAM_A2_BLOB_SAMPLE_RATE);
+    write_u32_le(blob + 24u, count);
+    write_u32_le(blob + 28u, (uint32_t)payload_size);
     write_float_le(blob + NAM_A2_BLOB_HEADER_SIZE, 1.25f);
     write_float_le(blob + NAM_A2_BLOB_HEADER_SIZE + (size_t)(count - 1u) * 4u, -0.5f);
-    write_u32_le(blob + 24u,
+    write_u32_le(blob + 32u,
                  nam_a2_blob_crc32(blob + NAM_A2_BLOB_HEADER_SIZE, payload_size));
 
     status = nam_a2_blob_load(blob, blob_size, weights, count, &info);
