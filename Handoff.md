@@ -28,13 +28,20 @@
 ## NAM implementation direction
 
 - Все NAM исходники для SHARC находятся в `sharc-cces/source/nam/`; тесты — в `sharc-cces/tests/nam/`, постоянная документация — в `docs/nam/`.
-- Host converter разбирает NAM JSON и создаёт compact kernel-ready binary; SHARC JSON не разбирает.
+- Host converter разбирает NAM JSON и создаёт N2 v1 binary; SHARC JSON не разбирает. Формат: 40-byte header (10 × 32-bit words), CRC32, float32 payload в Core weight order; спецификация — [docs/nam/a2-binary-format-v1.md](docs/nam/a2-binary-format-v1.md).
+- Реализованы host converter и allocation-free SHARC-side blob validator/decoder. Это загрузочная основа, не финальный SIMD-packed layout и не подтверждённый CCES build.
 - Одна активная модель и весь рабочий набор размещаются во внутренней памяти ADSP-21489. SDRAM и multi-preset management отложены.
 - Приоритет — максимально быстрая inference реализация: общий A2 reference → converter → A2-Full two-PE/SIMD → A2-Lite → A1.
 - Независимый A2 reference поддерживает 3- и 8-канальные конфигурации; первым оптимизируется A2-Full (8 каналов). Код hx-stomp-nam не копируется.
 - Собственные SHARC kernels используют идеи SIMD, pairwise weight layout и memory scheduling из [nocaseguy/hx-stomp-nam](https://github.com/nocaseguy/hx-stomp-nam); автор и проект указываются в NAM documentation.
 - NAM вызывается из существующего audio block callback; SPORT/DMA/SRU architecture не меняется.
 - Подробности и критерии: [docs/nam-sharc-porting.md](docs/nam-sharc-porting.md).
+
+## Текущая NAM готовность
+
+- Есть portable A2 reference для 3/8 каналов, N2 v1 converter/loader и host tests.
+- Numerical equivalence с Core golden vectors, локальные host tests, CCES build, target memory map и hardware cycle benchmarks ещё не подтверждены.
+- SIMD/two-PE kernel, SPI model transfer и audio callback integration не реализованы.
 
 ## Производительность
 

@@ -11,7 +11,7 @@
 1. Все исходники NAM для SHARC находятся в **`sharc-cces/source/nam/`**. Host/reference код, конвертер и SHARC kernels группируются внутри; тесты — в `sharc-cces/tests/nam/`, постоянная документация — в `docs/nam/`.
 2. SHARC получает компактный бинарный профиль. JSON разбирается только на ПК; SHARC не зависит от JSON, файловой системы или heap-heavy object graph.
 3. Для первого этапа одна активная модель загружается непосредственно во внутреннюю память ADSP-21489. SDRAM, библиотека профилей, hot-swapping и универсальный менеджер моделей сейчас вне scope.
-4. Цель формата — не универсальная сериализация тензоров, а **готовый к исполнению layout**: веса заранее упакованы конвертером в порядок чтения конкретным kernel. В runtime нет транспонирования, переупаковки или декодирования весов.
+4. N2 v1 — переходный flat container: фиксированный 32-bit header, CRC и float32 payload в исходном порядке NAM Core. Он позволяет проверить загрузку и независимый reference. Kernel-specific SIMD packing будет добавлен отдельной версией формата после того, как layout A2-Full будет подтверждён измерениями; runtime audio path не будет переупаковывать веса.
 5. Приоритет реализации: **A2-Full → A2-Lite → A1 → остальные**. A2-Full выбран первым целевым SHARC kernel, поскольку восемь каналов удобно группируются в четыре SIMD-пары.
 6. A2-Lite C reference реализуется независимо: математическая структура сверяется с NeuralAmpModelerCore и `nam_a2.c` hx-stomp-nam, но исходный C/assembler автора не копируется.
 7. Для A2-Lite отдельно исследовать scalar и SIMD варианты; для трёх каналов проверить схему «одна SIMD-пара + одиночный хвост» и альтернативное размещение, измерив реальный выигрыш.
@@ -73,21 +73,24 @@ NAM DSP Process() in audio callback
 
 SHARC не должен иметь зависимости от JSON, filesystem, heap-heavy object graph или динамической регистрации типов на runtime. Загрузка/валидация модели выполняется вне audio callback. Во время обработки запрещены malloc/new, блокирующие SPI операции и непредсказуемые аллокации.
 
-### Рекомендуемая форма бинарного профиля NAM
+### Бинарный профиль NAM: N2 v1
 
-Выбираем **flat, 32-bit-word based, kernel-ready container**. Он оптимален для нашего ограничения: одна модель, загрузка до старта аудио, отсутствие runtime распаковки, прямое чтение весов ядром.
+Текущая спецификация зафиксирована в [a2-binary-format-v1.md](nam/a2-binary-format-v1.md). N2 v1 — минимальный совместимый контейнер для проверки host converter, передачи байтов и target-side validation:
 
-- Fixed header из 32-bit words: magic, format version, architecture/kernel-layout ID, header words, total words, sample-rate tag, model flags, layer count, payload offset/length, CRC32 и reserved words. Никаких 8/16-bit полей в wire layout.
-- Layer directory: фиксированная запись на слой с 32-bit offsets/lengths и размерами/параметрами, нужными для валидации и инициализации. Offsets абсолютные от начала blob либо явно от payload — выбрать один вариант в спецификации; рекомендуем абсолютные word offsets.
-- Payload: IEEE-754 float32 weights/biases и при необходимости scalar coefficients. Все offsets и размеры в 32-bit words, alignment минимум 2 words для парного SIMD layout; дополнительные требования выравнивания определяются конкретным kernel и linker memory-bank placement, а не жёстко зашиваются в общий формат.
-- Weights stored in **execution order**, не в исходном Eigen row-major/column-major порядке. Конвертер создаёт A2-Lite layout и A2-Full layout отдельно, если их kernel потребует разной упаковки.
-- Для 3-channel A2-Lite формат должен позволять сравнить два представления: packed pair (channels 0/1) + scalar tail (channel 2), и alternative grouping. Не вводить лишнюю дублирующую копию весов до измерений.
-- Не использовать указатели, native struct dumps, heap allocation или runtime transpose. Все проверки границ выполняются в load/init path, не в Process().
-- Внутренний runtime descriptor — обычные указатели/поля, создаваемые после проверки blob; формат на диске/проводе остаётся endian-explicit.
+- 40-byte header, десять 32-bit words, все поля little-endian;
+- A2 WaveNet architecture ID, channels (3 или 8), sample rate, weight count, payload length, CRC32 и reserved word;
+- IEEE-754 float32 payload в точном stream order NeuralAmpModelerCore 0.7.0;
+- нет layer directory, указателей, native struct dumps или padding;
+- target loader проверяет размер, конфигурацию, CRC и декодирует веса в caller-owned aligned storage до запуска аудио.
 
-Перед фиксацией ABI проверить реальные ограничения CCES/SHARC по addressability и linker sections. На текущей платформе C transport использует 32-bit words; не полагаться на дешёвую адресацию 8/16-bit C типов.
+N2 v1 **не является финальным SIMD execution layout**: веса пока не транспонируются/не парятся под конкретный PE schedule. После numerical validation reference и измерений A2-Full scalar/SIMD kernels будет спроектирован N2 v2 (или новый layout ID) с заранее упакованными весами. Не вводить speculative packing сейчас: сначала подтвердить реальный порядок чтения коэффициентов и memory-bank placement на ADSP-21489.
 
-Передача по SPI остаётся отдельной интеграционной задачей: текущий этап не меняет общий STM32↔SHARC протокол, пока не готовы размер/формат blob и измеренная модель.
+N2 v1 implementation:
+- host converter: `sharc-cces/source/nam/tools/nam_a2_convert.py`;
+- target-side parser/CRC/decoder: `nam_a2_blob.c/.h`;
+- host tests: `sharc-cces/tests/nam/`.
+
+Передача по SPI остаётся отдельной интеграционной задачей: текущий этап не меняет общий STM32↔SHARC протокол. Сначала нужно проверить модель и loader локально, затем согласовать blob transfer в обоих репозиториях.
 
 Передача по SPI: повторно использовать существующую bulk/IR семантику, но модель должна иметь собственный тип объекта/команду и длину. Не предполагать, что модель помещается в текущий IR buffer или что текущий лимит пакета подходит; проверить протокол STM32 и SHARC совместно.
 
