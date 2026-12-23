@@ -2,37 +2,65 @@
 
 ## Current baseline
 
-**DEV_BOARD PN_EB_V1A audio path is operational.** The owner confirmed audible audio at the headphone output after programming STM32 and running SHARC standalone from CCES.
+**DEV_BOARD PN_EB_V1A audio path is operational.** The owner confirmed audible audio at the headphone output after programming STM32 and running SHARC standalone from CCES. The basic AK4621 ADC → ADSP-21489 → AK4621 DAC path is established. Hardware bring-up is not the current workstream.
 
-This milestone establishes the basic AK4621 ADC → ADSP-21489 → AK4621 DAC path. It does not by itself establish production boot, runtime STM32↔SHARC integration, long-duration stability, or all MONO/STEREO hardware variants.
+## Fixed architecture and resources
+
+- STM32F405: device control, UI, peripherals, model transfer.
+- ADSP-21489: realtime audio DSP, SPORT3 RX/DMA → processing → SPORT0 TX/DMA.
+- AK4621: stereo ADC/DAC.
+- External SDRAM MT48LC16M16 is present but explicitly out of scope for the first NAM implementation; the active model and working set must fit in internal SHARC memory.
+- Internal ADSP SRAM: 5 Mbit (~640 KiB), reserved for realtime code, DMA, hot states and frequently accessed working buffers.
+- All SHARC NAM source code lives in `sharc-cces/source/nam/`; host tests live in `sharc-cces/tests/nam/`; documentation lives in `docs/nam/`. The PC converter emits a kernel-ready binary profile; SHARC does not parse JSON.
+- One active model is loaded directly into internal SHARC memory. No SDRAM, preset library or runtime weight repacking in this phase.
+- Main priority: optimize inference and measure worst-case cycles/sample on ADSP-21489.
+- NAM implementation order: shared A2 reference → A2-Full optimized kernel → A2-Lite → A1 → other architectures.
+- Eigen usage is replaced by a project-owned math abstraction before SHARC-specific optimization.
+- Mandatory SHARC implementation reference: [nocaseguy/hx-stomp-nam](https://github.com/nocaseguy/hx-stomp-nam), implemented for ADSP-21469.
 
 ## Development stages
 
-1. **Base audio path — complete**
-   - DEV_BOARD clock ownership and physical routing are configured.
-   - AK4621 is initialized by STM32.
-   - SHARC SPORT3 RX / SPORT0 TX and DMA pass audio through to the codec DAC.
-   - Audible output has been confirmed by the owner.
+1. **Общий A2 C reference (3 и 8 каналов)**
+   - Reconcile the A2-Lite math in NeuralAmpModelerCore with the published algorithm in `nam_a2.c`.
+   - Implement an independent portable C reference and own math primitives.
+   - Pin Core 0.7.0 / commit `98e6836298529c130241c3a54fc990a2c841f3ec`; add host golden tests.
 
-2. **DSP audio pipeline**
-   - Establish the intended signal-processing graph and sample representation.
-   - Review gain staging and define the expected unity/bypass behavior.
-   - Add and validate processing blocks incrementally on the working audio path.
+2. **Binary converter**
+   - Build a host converter inspired by the workflow (not copied code) of `nam2c.py` and `nam_pack.py`.
+   - Emit a fixed-width 32-bit container with float32 weights already packed in kernel execution order.
+   - Validate shape, offsets, bounds and CRC before target initialization.
 
-3. **STM32 ↔ SHARC runtime integration**
-   - Reconcile standalone operation with the normal SHARC boot and SPI protocol.
-   - Define the transition from CCES-loaded development firmware to STM32-controlled startup.
-   - Keep packet layout, READY/handshake and runtime parameter semantics synchronized across repositories.
+3. **A2-Full SHARC (первый оптимизированный kernel)**
+   - Implement scalar baseline, then SIMD experiments.
+   - Explicitly compare 3-channel pair-plus-tail packing, alternative channel schedules and vectorization across frames.
+   - Measure real cycles/sample and worst-case 32-frame block time on ADSP-21489.
 
-4. **Production hardware variants**
-   - Verify MONO_MODEL and STEREO_MODEL mappings against their corresponding schematics.
-   - Validate board-specific clocks, codec control and audio routing before enabling the variants as supported hardware targets.
+4. **A2-Lite SHARC**
+   - Implement own two-PE kernels, paired weight placement and memory scheduling inspired by published hx-stomp-nam results.
+   - Optimize for actual internal memory-bank constraints and measured cycle counts.
 
-5. **Reliability and release**
-   - Establish repeatable build configurations and target memory/linker checks.
-   - Validate sustained audio operation, channel integrity, clipping/noise and DMA timing on target hardware.
-   - Document release and programming procedures.
+5. **A1**
+   - Implement required A1 configurations after A2 performance baseline.
 
-## Scope discipline
+6. **Audio integration**
+   - Call inference from the existing audio block callback; preserve SPORT/DMA/SRU and current audio block architecture.
 
-Do not treat DEV_BOARD success as proof of production boot or MONO/STEREO compatibility. Keep board-specific facts explicit and preserve cross-repository compatibility.
+7. **Later / deferred**
+   - SDRAM enablement, multi-preset management and cross-repository model streaming only when explicitly prioritized.
+
+## Current implementation status
+
+- Independent portable A2 reference source and a basic synthetic identity-path smoke test have been added under `sharc-cces/source/nam/`.
+- A2-Lite and A2-Full synthetic identity-path smoke tests are present; host compilation/test execution and numerical comparison against Core 0.7.0 are pending. Do not treat the reference as validated yet.
+- Binary converter, optimized SHARC A2-Full SIMD/two-PE kernel and audio integration have not started.
+
+## Acceptance criteria
+
+- Host golden tests against the pinned upstream Core revision.
+- Successful target CCES build.
+- Worst-case cycles/sample, cycles/block and audio deadline headroom measured on ADSP-21489.
+- Full active model and working state fit in internal SHARC memory.
+- No runtime weight repacking, dynamic allocation or blocking operations in audio processing.
+- Stable audio without DMA underrun/overrun while NAM runs in the existing block callback.
+
+Detailed design: [docs/nam-sharc-porting.md](docs/nam-sharc-porting.md).
