@@ -24,25 +24,25 @@ Expected stream sizes:
 
 | Variant | Channels | Float32 weights | Payload bytes | Total N2 bytes |
 |---|---:|---:|---:|---:|
-| A2-Lite | 3 | 1,871 | 7,484 | 7,516 |
-| A2-Full | 8 | 12,146 | 48,584 | 48,616 |
+| A2-Lite | 3 | 1,871 | 7,484 | 7,524 |
+| A2-Full | 8 | 12,146 | 48,584 | 48,624 |
 
 ## Header layout
 
-All integer fields and float32 payload values are little-endian. Header size is exactly 32 bytes. No padding or extension bytes are permitted in v1.
+All header fields are 32-bit words, little-endian. The header is exactly 40 bytes (10 words). No padding or extension bytes are permitted in v1. The first four bytes are the ASCII magic; all remaining fields are unsigned 32-bit integers.
 
-| Offset | Size | Field | Value / meaning |
+| Word | Byte offset | Field | Value / meaning |
 |---:|---:|---|---|
-| 0 | 4 | magic | ASCII CPN2 |
-| 4 | 2 | version | 1 |
-| 6 | 2 | header_size | 32 |
-| 8 | 2 | architecture | 1 = A2 WaveNet |
-| 10 | 2 | channels | 3 or 8 |
-| 12 | 4 | sample_rate | 48000 |
-| 16 | 4 | weight_count | 1871 or 12146 |
-| 20 | 4 | payload_bytes | weight_count × 4 |
-| 24 | 4 | payload_crc32 | CRC-32/ISO-HDLC of payload only |
-| 28 | 4 | reserved | must be zero |
+| 0 | 0 | magic | ASCII CPN2 |
+| 1 | 4 | version | 1 |
+| 2 | 8 | header_size | 40 bytes |
+| 3 | 12 | architecture | 1 = A2 WaveNet |
+| 4 | 16 | channels | 3 or 8 |
+| 5 | 20 | sample_rate | 48000 |
+| 6 | 24 | weight_count | 1871 or 12146 |
+| 7 | 28 | payload_bytes | weight_count × 4 |
+| 8 | 32 | payload_crc32 | CRC-32/ISO-HDLC of payload only |
+| 9 | 36 | reserved | must be zero |
 
 The payload immediately follows the header and contains the NAM Core weight stream converted to IEEE-754 float32. The final stream element is the head scale, matching Core's weight loader. CRC parameters match Python zlib.crc32.
 
