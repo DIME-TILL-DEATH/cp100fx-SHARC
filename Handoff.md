@@ -58,7 +58,7 @@ CCES Cycle Accurate Simulator используется для ранней оц�
 
 ## Текущая задача
 
-Scalar baseline и три C microkernel варианта сохранены как контрольные реализации. На `feature/nam-a2-simd` добавлен четвёртый кандидат `nam_a2_simd_pair_asm_conv2()` — одно output-pair ASM SIMD ядро с broadcast history и парными коэффициентами. Код пока не подтверждён CCES. Следующий шаг — локальная проверка CCES Debug/Release, листинга MAC-loop, ABI/register preservation, MODE1 restore, simulator parity и cycles. Не расширять на полные слои и не интегрировать в audio callback до прохождения gate. SPORT/DMA, audio callback и block size не менять. Аппаратный bring-up завершён для базового проходного тракта.
+Scalar baseline и C microkernel варианты сохранены как контрольные реализации. На `feature/nam-a2-simd` реализованы `nam_a2_simd_pair_asm_conv2()` и wrapper `nam_a2_simd_pair_asm_conv8()`: одна пара соседних выходных каналов и четыре последовательные пары для полного 8-канального convolution position. Ядро использует broadcast history, interleaved pair weights и PEx/PEy SIMD. Оно ещё не подтверждено CCES/Simulator и пока не является полным A2 layer/model. Inline-ASM operand constraints исправлены по CCES compiler manual (#clobbered inputs должны находиться во входном списке). Следующий этап после локального gate — полный streaming backend с dilation-aware circular rings, bank-aware PM/DM layout и fused residual/ring writes по идеологии hx-stomp-nam. Audio callback, SPORT/DMA и block size не менять до подтверждения полного backend. Аппаратный bring-up завершён для базового проходного тракта.
 
 ## Репозитории
 
@@ -67,4 +67,4 @@ Scalar baseline и три C microkernel варианта сохранены ка
 - NAM Core: https://github.com/sdatkinson/NeuralAmpModelerCore
 - SHARC NAM reference: https://github.com/nocaseguy/hx-stomp-nam
 
-- Текущий эксперимент расширен до четырёх вариантов: scalar control, iteration 2 (SIMD_for по выходным каналам), iteration 3 (C pair-major) и iteration 4 (ручной inline-ASM SIMD для одной пары выходных каналов). В референсе PEx считает канал 2p, PEy — 2p+1 одного отсчёта; это не пара временных отсчётов. Код и target harness добавлены, но CCES/Simulator ещё не запускались.
+- Текущий эксперимент содержит scalar control, SIMD_for, C pair-major и explicit paired-ASM. `nam_a2_simd_pair_asm_conv8()` обрабатывает все 8 выходов четырьмя вызовами pair-kernel; PEx считает канал 2p, PEy — 2p+1 одного отсчёта. Это только convolution position, не полная модель. Host regression и target harness расширены; CCES/Simulator для новой версии ещё не запускались.
