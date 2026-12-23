@@ -2,11 +2,6 @@
 
 #include <string.h>
 
-static uint16_t read_u16_le(const uint8_t *p)
-{
-    return (uint16_t)((uint16_t)p[0] | ((uint16_t)p[1] << 8));
-}
-
 static uint32_t read_u32_le(const uint8_t *p)
 {
     return (uint32_t)p[0] |
@@ -38,10 +33,10 @@ int nam_a2_blob_inspect(const uint8_t *blob,
                         size_t blob_size,
                         nam_a2_blob_info *info)
 {
-    uint16_t version;
-    uint16_t header_size;
-    uint16_t architecture;
-    uint16_t channels;
+    uint32_t version;
+    uint32_t header_size;
+    uint32_t architecture;
+    uint32_t channels;
     uint32_t sample_rate;
     uint32_t weight_count;
     uint32_t payload_bytes;
@@ -58,18 +53,18 @@ int nam_a2_blob_inspect(const uint8_t *blob,
         blob[2] != (uint8_t)'N' || blob[3] != (uint8_t)'2')
         return NAM_A2_BLOB_E_FORMAT;
 
-    version = read_u16_le(blob + 4u);
-    header_size = read_u16_le(blob + 6u);
-    architecture = read_u16_le(blob + 8u);
-    channels = read_u16_le(blob + 10u);
-    sample_rate = read_u32_le(blob + 12u);
-    weight_count = read_u32_le(blob + 16u);
-    payload_bytes = read_u32_le(blob + 20u);
-    payload_crc = read_u32_le(blob + 24u);
+    version = read_u32_le(blob + 4u);
+    header_size = read_u32_le(blob + 8u);
+    architecture = read_u32_le(blob + 12u);
+    channels = read_u32_le(blob + 16u);
+    sample_rate = read_u32_le(blob + 20u);
+    weight_count = read_u32_le(blob + 24u);
+    payload_bytes = read_u32_le(blob + 28u);
+    payload_crc = read_u32_le(blob + 32u);
 
     if (version != NAM_A2_BLOB_VERSION ||
         header_size != NAM_A2_BLOB_HEADER_SIZE ||
-        read_u32_le(blob + 28u) != 0u)
+        read_u32_le(blob + 36u) != 0u)
         return NAM_A2_BLOB_E_FORMAT;
 
     if (architecture != NAM_A2_BLOB_ARCH_A2_WAVENET ||
