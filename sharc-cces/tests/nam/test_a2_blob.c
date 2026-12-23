@@ -100,6 +100,21 @@ static int test_variant(uint32_t channels)
           NAM_A2_BLOB_E_UNSUPPORTED);
     blob[4] = channels;
 
+    blob[5] = 44100u;
+    CHECK(nam_a2_blob_inspect_words(blob, blob_words, &info) ==
+          NAM_A2_BLOB_E_UNSUPPORTED);
+    blob[5] = NAM_A2_BLOB_SAMPLE_RATE;
+
+    blob[3] = 2u;
+    CHECK(nam_a2_blob_inspect_words(blob, blob_words, &info) ==
+          NAM_A2_BLOB_E_UNSUPPORTED);
+    blob[3] = NAM_A2_BLOB_ARCH_A2_WAVENET;
+
+    blob[7] -= 4u;
+    CHECK(nam_a2_blob_inspect_words(blob, blob_words, &info) ==
+          NAM_A2_BLOB_E_FORMAT);
+    blob[7] += 4u;
+
     blob[9] = 1u;
     CHECK(nam_a2_blob_inspect_words(blob, blob_words, &info) ==
           NAM_A2_BLOB_E_FORMAT);
