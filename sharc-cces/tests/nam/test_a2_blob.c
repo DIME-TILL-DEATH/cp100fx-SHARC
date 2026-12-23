@@ -8,61 +8,106 @@
     fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #expr); return 1; \
 } } while (0)
 
-static void write_u32_le(uint8_t *p, uint32_t value)
+static uint32_t float_word(float value)
 {
-    p[0] = (uint8_t)value;
-    p[1] = (uint8_t)(value >> 8);
-    p[2] = (uint8_t)(value >> 16);
-    p[3] = (uint8_t)(value >> 24);
+    union
+    {
+        float value;
+        uint32_t word;
+    } bits;
+    bits.value = value;
+    return bits.word;
 }
 
-static void write_float_le(uint8_t *p, float value)
+static uint32_t *make_blob(uint32_t channels, size_t *word_count)
 {
-    uint32_t bits;
-    memcpy(&bits, &value, sizeof(bits));
-    write_u32_le(p, bits);
+    const uint32_t count = channels == 3u ? 1871u : 12146u;
+    uint32_t *blob;
+    uint32_t i;
+
+    *word_count = NAM_A2_BLOB_HEADER_WORDS + (size_t)count;
+    blob = (uint32_t *)calloc(*word_count, sizeof(uint32_t));
+    if (blob == 0)
+        return 0;
+
+    blob[0] = NAM_A2_BLOB_MAGIC_WORD;
+    blob[1] = NAM_A2_BLOB_VERSION;
+    blob[2] = NAM_A2_BLOB_HEADER_OCTETS;
+    blob[3] = NAM_A2_BLOB_ARCH_A2_WAVENET;
+    blob[4] = channels;
+    blob[5] = NAM_A2_BLOB_SAMPLE_RATE;
+    blob[6] = count;
+    blob[7] = count * 4u;
+    blob[9] = 0u;
+
+    for (i = 0u; i < count; ++i)
+        blob[NAM_A2_BLOB_HEADER_WORDS + i] = float_word((float)i * 0.001f);
+
+    blob[8] = nam_a2_blob_crc32_words(
+        blob + NAM_A2_BLOB_HEADER_WORDS, (size_t)count);
+    return blob;
 }
 
-static int test_valid_lite_blob(void)
+static int test_variant(uint32_t channels)
 {
-    const uint32_t count = 1871u;
-    const size_t payload_size = (size_t)count * 4u;
-    const size_t blob_size = NAM_A2_BLOB_HEADER_SIZE + payload_size;
-    uint8_t *blob = (uint8_t *)calloc(blob_size, 1u);
+    size_t blob_words;
+    uint32_t count = channels == 3u ? 1871u : 12146u;
+    uint32_t *blob = make_blob(channels, &blob_words);
     float *weights = (float *)calloc(count, sizeof(float));
     nam_a2_blob_info info;
-    int status;
+    uint32_t i;
 
     CHECK(blob != 0 && weights != 0);
-    blob[0] = 'C'; blob[1] = 'P'; blob[2] = 'N'; blob[3] = '2';
-    write_u32_le(blob + 4u, NAM_A2_BLOB_VERSION);
-    write_u32_le(blob + 8u, NAM_A2_BLOB_HEADER_SIZE);
-    write_u32_le(blob + 12u, NAM_A2_BLOB_ARCH_A2_WAVENET);
-    write_u32_le(blob + 16u, 3u);
-    write_u32_le(blob + 20u, NAM_A2_BLOB_SAMPLE_RATE);
-    write_u32_le(blob + 24u, count);
-    write_u32_le(blob + 28u, (uint32_t)payload_size);
-    write_float_le(blob + NAM_A2_BLOB_HEADER_SIZE, 1.25f);
-    write_float_le(blob + NAM_A2_BLOB_HEADER_SIZE + (size_t)(count - 1u) * 4u, -0.5f);
-    write_u32_le(blob + 32u,
-                 nam_a2_blob_crc32(blob + NAM_A2_BLOB_HEADER_SIZE, payload_size));
+    CHECK(nam_a2_blob_inspect_words(blob, blob_words, &info) == NAM_A2_BLOB_OK);
+    CHECK(info.channels == channels);
+    CHECK(info.sample_rate == 48000u);
+    CHECK(info.weight_count == count);
+    CHECK(info.payload_octets == count * 4u);
+    CHECK(nam_a2_blob_load_words(blob, blob_words, weights, count, &info) ==
+          NAM_A2_BLOB_OK);
+    for (i = 0u; i < count; ++i)
+        CHECK(weights[i] == (float)i * 0.001f);
 
-    status = nam_a2_blob_load(blob, blob_size, weights, count, &info);
-    CHECK(status == NAM_A2_BLOB_OK);
-    CHECK(info.channels == 3u && info.weight_count == count);
-    CHECK(weights[0] == 1.25f && weights[count - 1u] == -0.5f);
-
-    CHECK(nam_a2_blob_load(blob, blob_size, weights, count - 1u, 0) ==
+    for (i = 0u; i < count; ++i)
+        weights[i] = 123.0f;
+    CHECK(nam_a2_blob_load_words(blob, blob_words, weights, count - 1u, 0) ==
           NAM_A2_BLOB_E_CAPACITY);
+    for (i = 0u; i < count; ++i)
+        CHECK(weights[i] == 123.0f);
 
-    blob[NAM_A2_BLOB_HEADER_SIZE + 17u] ^= 0x01u;
-    CHECK(nam_a2_blob_inspect(blob, blob_size, &info) == NAM_A2_BLOB_E_CRC);
-    blob[NAM_A2_BLOB_HEADER_SIZE + 17u] ^= 0x01u;
-
-    CHECK(nam_a2_blob_inspect(blob, blob_size - 1u, &info) ==
+    CHECK(nam_a2_blob_inspect_words(blob, blob_words - 1u, &info) ==
           NAM_A2_BLOB_E_TRUNCATED);
-    blob[0] = 'X';
-    CHECK(nam_a2_blob_inspect(blob, blob_size, &info) == NAM_A2_BLOB_E_FORMAT);
+    CHECK(nam_a2_blob_inspect_words(blob, blob_words + 1u, &info) ==
+          NAM_A2_BLOB_E_FORMAT);
+
+    blob[0] ^= 1u;
+    CHECK(nam_a2_blob_inspect_words(blob, blob_words, &info) ==
+          NAM_A2_BLOB_E_FORMAT);
+    blob[0] ^= 1u;
+
+    blob[1] = 2u;
+    CHECK(nam_a2_blob_inspect_words(blob, blob_words, &info) ==
+          NAM_A2_BLOB_E_FORMAT);
+    blob[1] = NAM_A2_BLOB_VERSION;
+
+    blob[2] = 36u;
+    CHECK(nam_a2_blob_inspect_words(blob, blob_words, &info) ==
+          NAM_A2_BLOB_E_FORMAT);
+    blob[2] = NAM_A2_BLOB_HEADER_OCTETS;
+
+    blob[4] = 4u;
+    CHECK(nam_a2_blob_inspect_words(blob, blob_words, &info) ==
+          NAM_A2_BLOB_E_UNSUPPORTED);
+    blob[4] = channels;
+
+    blob[9] = 1u;
+    CHECK(nam_a2_blob_inspect_words(blob, blob_words, &info) ==
+          NAM_A2_BLOB_E_FORMAT);
+    blob[9] = 0u;
+
+    blob[NAM_A2_BLOB_HEADER_WORDS + 17u] ^= 1u;
+    CHECK(nam_a2_blob_inspect_words(blob, blob_words, &info) ==
+          NAM_A2_BLOB_E_CRC);
 
     free(weights);
     free(blob);
@@ -71,7 +116,9 @@ static int test_valid_lite_blob(void)
 
 int main(void)
 {
-    CHECK(test_valid_lite_blob() == 0);
-    puts("A2 binary container tests passed");
+    CHECK(nam_a2_blob_crc32_words((const uint32_t *)0, 0u) == 0u);
+    CHECK(test_variant(3u) == 0);
+    CHECK(test_variant(8u) == 0);
+    puts("A2 N2 word-oriented loader tests passed");
     return 0;
 }
