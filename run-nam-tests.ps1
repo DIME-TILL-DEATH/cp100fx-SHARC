@@ -27,10 +27,20 @@ param(
 $ErrorActionPreference = "Stop"
 $RepoRoot = [System.IO.Path]::GetFullPath($PSScriptRoot)
 $SharcDir = Join-Path $RepoRoot "sharc-cces"
-if (-not (Test-Path (Join-Path $SharcDir ".project")) -or
-    -not (Test-Path (Join-Path $SharcDir ".cproject")) -or
-    -not (Test-Path (Join-Path $SharcDir "tests\nam\Makefile"))) {
-  throw "Run from the CP100FX SHARC repository root: sharc-cces project or NAM Makefile not found."
+$requiredPaths = @(
+  ".project",
+  ".cproject",
+  "tests\\nam\\Makefile",
+  "tests\\nam\\target\\nam_a2_simd_pair_asm_bench.c",
+  "source\\nam\\nam_a2_simd.c",
+  "source\\nam\\nam_a2_simd.h"
+)
+$missingPaths = @($requiredPaths | Where-Object {
+  -not (Test-Path -LiteralPath (Join-Path $SharcDir $_) -PathType Leaf)
+})
+if ($missingPaths.Count -gt 0) {
+  throw ("Run from the CP100FX SHARC repository root. Required project/test files are missing: " +
+    ($missingPaths -join ", "))
 }
 
 $OutputBase = Join-Path (Split-Path -Parent $RepoRoot) "SHARC-NAM-tests"
