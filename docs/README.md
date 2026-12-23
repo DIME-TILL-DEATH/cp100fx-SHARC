@@ -8,7 +8,7 @@
 | [board-pinout.md](board-pinout.md) | DEV_BOARD PN_EB_V1A: pin map и перемычки |
 | [sharc-electrical-and-firmware-guide.md](sharc-electrical-and-firmware-guide.md) | Электрическая архитектура, питание, codec/clock ownership и firmware |
 | [sharc-dsp.md](sharc-dsp.md) | STM32 ↔ SHARC SPI protocol, пакеты и runtime параметры |
-| [nam-sharc-porting.md](nam-sharc-porting.md) | NAM C reference, kernel-ready binary format, SHARC optimization, A2/A1 roadmap и hx-stomp-nam reference |
+| [nam-sharc-porting.md](nam-sharc-porting.md) | NAM C reference, binary model loading, SHARC optimization, A2/A1 roadmap и hx-stomp-nam reference |\n| [nam/a2-binary-format-v1.md](nam/a2-binary-format-v1.md) | N2 v1: 32-bit header, A2 shape validation, CRC and target-side loader |
 | [../nam/docs/a2-lite-math-mapping.md](../nam/docs/a2-lite-math-mapping.md) | A2-Lite math graph, Core weight contract, memory sizing and SHARC optimization questions |
 | [PN_FXS_V3A-circuit.PDF](PN_FXS_V3A-circuit.PDF) | Схема серийной платы Rev. 3A; не является схемой DEV_BOARD |
 
