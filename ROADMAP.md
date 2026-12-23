@@ -11,7 +11,7 @@
 - AK4621: stereo ADC/DAC.
 - External SDRAM MT48LC16M16 is present but explicitly out of scope for the first NAM implementation; the active model and working set must fit in internal SHARC memory.
 - Internal ADSP SRAM: 5 Mbit (~640 KiB), reserved for realtime code, DMA, hot states and frequently accessed working buffers.
-- All SHARC NAM source code lives in `sharc-cces/source/nam/`; host tests live in `sharc-cces/tests/nam/`; documentation lives in `docs/nam/`. The PC converter emits a kernel-ready binary profile; SHARC does not parse JSON.
+- All SHARC NAM source code lives in `sharc-cces/source/nam/`; host tests live in `sharc-cces/tests/nam/`; documentation lives in `docs/nam/`. The PC converter emits a validated N2 v1 binary profile; SHARC does not parse JSON. Kernel-specific prepacking is deferred until the optimized A2-Full layout is measured.
 - One active model is loaded directly into internal SHARC memory. No SDRAM, preset library or runtime weight repacking in this phase.
 - Main priority: optimize inference and measure worst-case cycles/sample on ADSP-21489.
 - NAM implementation order: shared A2 reference → A2-Full optimized kernel → A2-Lite → A1 → other architectures.
