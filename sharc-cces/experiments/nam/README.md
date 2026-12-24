@@ -43,8 +43,8 @@ For the fixed 23-layer A2-Full topology the calculated allocation is:
 - Block 3: 32,586 / 32,768 words (182 spare).
 - MODEL: 11 header + 5 initial ring descriptor + 23*24 layer-table words =
   568; followed by 128 head-history words, total 696.
-- Scratch: count storage is two words to retain the pad; expected X=0xC0004,
-  AL=0xC000C (verify actual map). Expected total 198 words.
+- Scratch: count storage is two words to retain the pad; actual X=0xC0004,
+  AL=0xC000C, total 198 words (confirmed by the updated Release map).
 
 The upper Block 1 split is specific to the isolated CCES project, not HX
 delay allocation and not the production CP100FX memory map. Stack/heap
@@ -57,15 +57,18 @@ not consume N2P1 yet.
 
 Default application and streaming-layer CCES Debug/Release builds exclude
 `experiments/`. The dedicated project remains an idle probe and does not
-load model words or call the ASM. The previous map predates this layout.
+load model words or call the ASM. The owner supplied an updated Release map
+(`nam_a2_full_pipeline.map(1).xml`) confirming this layout: 187 NW code
+words, both 32,768-word NO_INIT pools, 696 MODEL words, 198 scratch words,
+X=0xC0004, AL=0xC000C, stack 0xBA068..0xBBFFE and heap
+0xBC000..0xBDFFE. Block 2 remainder is empty (31,816 words). No external
+memory is occupied. The isolated reservation/alignment gate is closed.
 
-1. Owner rebuilds only the dedicated Release project and supplies its map:
-   confirm pool reservations, even X/AL addresses, MODEL extent, C
-   stack/heap bounds and code placement.
-2. Connect the N2P1 data supply and full pipeline target harness; inspect
+1. Connect the N2P1 data supply and full pipeline target harness; inspect
    generated listing, reset, address initialization, numerical parity,
    long-wrap and MODE1 behavior.
-3. Measure full pipeline cycles/sample and validate production SRAM and
+2. Measure full pipeline cycles/sample and validate production SRAM and
    deadline separately. No production integration before those gates.
 
-No new target build or simulator pass is claimed for this revision.
+The new isolated Release map confirms linker reservations, not populated
+model data, numerical parity, execution or production memory fit.
