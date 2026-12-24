@@ -45,7 +45,7 @@ int nam_a2_scalar_conv8_control(const float NAM_A2_DM * restrict history,
     return 0;
 }
 
-/* [tap][input][output] -> [output_pair][tap][input][lane]. */
+/* [tap][input][output] -> padded [output_pair][tap][input][lane][guard pair]. */
 int nam_a2_simd_pair_pack_weights(const float NAM_A2_PM * restrict source,
                                   float NAM_A2_PM * restrict packed,
                                   unsigned int taps)
@@ -57,10 +57,15 @@ int nam_a2_simd_pair_pack_weights(const float NAM_A2_PM * restrict source,
         for (tap = 0u; tap < taps; ++tap)
             for (input = 0u; input < 8u; ++input) {
                 const unsigned int src = (tap * 8u + input) * 8u + pair * 2u;
-                const unsigned int dst = ((pair * taps + tap) * 8u + input) * 2u;
+                const unsigned int dst = pair * (taps * 16u + 2u) + (tap * 8u + input) * 2u;
                 packed[dst] = source[src];
                 packed[dst + 1u] = source[src + 1u];
             }
+    for (pair = 0u; pair < 4u; ++pair) {
+        const unsigned int guard = pair * (taps * 16u + 2u) + taps * 16u;
+        packed[guard] = 0.0f;
+        packed[guard + 1u] = 0.0f;
+    }
     return 0;
 }
 
@@ -84,7 +89,7 @@ int nam_a2_simd_pair_conv8(const float NAM_A2_DM * restrict history,
         for (tap = 0u; tap < taps; ++tap)
             for (input = 0u; input < 8u; ++input) {
                 const float h = history[tap * 8u + input];
-                const unsigned int wb = ((pair * taps + tap) * 8u + input) * 2u;
+                const unsigned int wb = pair * (taps * 16u + 2u) + (tap * 8u + input) * 2u;
                 even += h * pair_weights[wb];
                 odd += h * pair_weights[wb + 1u];
             }
@@ -135,6 +140,7 @@ int nam_a2_simd_pair_asm_conv2(const float NAM_A2_DM *history,
             "NOP;\n"
             "F8 = DM(I4,M4);\n"
             "F0 = DM(I1,M1), F4 = PM(I13,M14);\n"
+            "F12 = F0 - F0;\n"
             "LCNTR = R1, DO .Lnam_pair_asm_mac UNTIL LCE;\n"
             ".Lnam_pair_asm_mac: F12 = F0 * F4, F8 = F8 + F12, "
                 "F0 = DM(I1,M1), F4 = PM(I13,M14);\n"
@@ -172,7 +178,7 @@ int nam_a2_simd_pair_asm_conv8(const float NAM_A2_DM *history,
         (taps != 6u && taps != 15u)) return -1;
 
     for (pair = 0u; pair < 4u; ++pair) {
-        const unsigned int pair_offset = pair * taps * 16u;
+        const unsigned int pair_offset = pair * (taps * 16u + 2u);
         const unsigned int channel_offset = pair * 2u;
         const int status = nam_a2_simd_pair_asm_conv2(
             history, pair_weights + pair_offset,

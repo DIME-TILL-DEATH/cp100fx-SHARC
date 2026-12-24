@@ -33,7 +33,7 @@ int nam_a2_scalar_conv8_control(const float NAM_A2_DM * NAM_A2_RESTRICT history,
                                 float NAM_A2_DM * NAM_A2_RESTRICT output,
                                 unsigned int taps);
 
-/* Iteration 3: pack [tap][input][output] to [pair][tap][input][lane]. */
+/* Pack [tap][input][output] to padded [pair][tap][input][lane][guard pair]. */
 int nam_a2_simd_pair_pack_weights(const float NAM_A2_PM * NAM_A2_RESTRICT source,
                                   float NAM_A2_PM * NAM_A2_RESTRICT packed,
                                   unsigned int taps);
@@ -42,6 +42,8 @@ int nam_a2_simd_pair_pack_weights(const float NAM_A2_PM * NAM_A2_RESTRICT source
  * HX-style output-channel-pair candidate: one sample, channels 2p and 2p+1.
  * It does NOT process two time samples in parallel. CCES PE pairing is unproven.
  * Arrays are 64-bit aligned; history/output in DM, weights/bias in PM.
+ * history has taps*8+1 words (one safe pipeline-prefetch guard). Packed
+ * weights use taps*16+2 words per pair (one zero guard coefficient pair).
  */
 int nam_a2_simd_pair_conv8(const float NAM_A2_DM * NAM_A2_RESTRICT history,
                            const float NAM_A2_PM * NAM_A2_RESTRICT pair_weights,

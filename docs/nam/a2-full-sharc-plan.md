@@ -226,7 +226,7 @@ copied.
 
 `nam_a2_simd_pair_asm_conv2()` is an isolated target candidate for one adjacent output-channel pair. It consumes history in DM `[tap][input]`, pair-packed coefficients in PM `[tap][input][lane]`, two adjacent DM bias words and two adjacent DM output words. The host regression invokes it for all four pairs; the standalone target harness measures one pair at a time.
 
-The inline assembly fixes the addressing roles: I1 plus BDCST1 broadcasts one history value to PEx and PEy; I13 reads adjacent coefficient lanes from PM; I4 loads the bias pair; I0 stores the output pair. Its MAC instruction is written as a single multifunction operation (`F12 = F0 * F4, F8 = F8 + F12`). The multiplier Y operand must use F4–F7 (the corresponding R4–R7 register encoding); F1 is illegal in this operand position. With PEYEN enabled, the corresponding shadow-register operation executes on PEy. The pipelined loop has a separate final MAC to avoid reading past the arrays. MODE1 is saved/restored around the SIMD section with transition NOPs.
+The inline assembly fixes the addressing roles: I1 plus BDCST1 broadcasts one history value to PEx and PEy; I13 reads adjacent coefficient lanes from PM; I4 loads the bias pair; I0 stores the output pair. Its MAC instruction is written as a single multifunction operation (`F12 = F0 * F4, F8 = F8 + F12`). The multiplier Y operand must use F4–F7 (the corresponding R4–R7 register encoding); F1 is illegal in this operand position. With PEYEN enabled, the corresponding shadow-register operation executes on PEy. The pipeline preloads its first operands, initializes F12 to zero (the zero-mixin equivalent of HX's initial mix-in product), executes the counted MAC loop and drains the final product. The loop issues one speculative paired coefficient/history prefetch, so each pair has a two-word coefficient guard and history has one guard word. MODE1 is saved/restored around the SIMD section with transition NOPs.
 
 **This is an unverified target candidate.** The host path is only a scalar semantic fallback. Local CCES 2.12.1 validation must prove: Debug/Release assembly acceptance; the actual MAC instruction runs with PEYEN and BDCST1 active; PEy uses the shadow operands and adjacent PM coefficient; fixed-register inline-assembly constraints and ABI register preservation are correct; MODE1 is restored from both initially-SISD and initially-SIMD states; 6/15-tap numerical parity; and cycle counts versus the C pair-major implementation in the same harness. Do not extend to full layers or audio integration until these gates pass.
 
@@ -368,16 +368,15 @@ and reported `status=3`, `failure_taps=6`, `failure_code=2`, `checks_completed=0
 is a numerical mismatch in the 8-output ASM wrapper before any cycle measurement;
 zero cycle fields are expected and are not performance data.
 
-Inspection found an off-by-one in the pipelined pair kernel. The SHARC hardware
-loop convention used by the HX reference is `LCNTR=N` for a dot product of N
-products: the DO body executes N-1 times, with the final prefetched product
-accumulated after the loop. The candidate had decremented the input count before
-loading LCNTR, so it accumulated only N-1 products. The decrement was removed;
-LCNTR now receives `taps * 8` directly. This is a source-level correction, not yet
-validated on the simulator. Rebuild the isolated Release harness and require
-both 6- and 15-tap checks to pass before interpreting cycles or claiming SIMD
-correctness. If it still fails, inspect the first pair's two output values and
-the generated instruction listing around the DO loop.
+The initial investigation incorrectly attributed the mismatch to an off-by-one
+in the hardware-loop count. That explanation was withdrawn: SHARC counter-based
+DO/UNTIL LCE loops execute the specified number of iterations, and the input
+count remains `taps * 8`. The pipeline prefetches the next history word and
+coefficient pair during each iteration, including the final iteration; this
+requires explicit guard storage after the history vector and each packed
+coefficient pair. The later per-lane diagnostics and isolated one-product check
+are intended to separate initialization, PE lane, addressing and accumulation
+errors. Do not treat the count adjustment as a confirmed correctness fix.
 
 
 ### Follow-up: first ASM mismatch diagnostics
@@ -410,3 +409,39 @@ The pair-kernel tail was compared instruction-by-instruction with the pinned HX 
 The target harness result structure is now version 3 and includes build ID `0x53494d33`. It prints the build ID/version and the first mismatch index/expected/actual values through PrimIO, in addition to retaining them in the volatile result block. This distinguishes a fresh harness from earlier version-2 DXEs and makes the lane diagnostic visible in Console when PrimIO is serviced.
 
 The runner builds from a disposable staging copy, deletes each configuration output directory before invoking the ADI `-cleanBuild`, and uses a fresh workspace per run. It does not pull Git updates: the checkout must be updated by the owner first. The runner now records SHA-256 hashes for the checkout inputs, staged sources, and Release harness DXE in `build-inputs.txt`, and prints the exact simulator DXE path. Load `artifacts/cces-simd-bench/Release/cp100fx_sharc.dxe`, not the similarly named application DXE under `artifacts/cces-app`. This proves which input and output were used; it does not prove numerical correctness.
+
+
+## Paired-ASM pipeline initialization and isolated lane checks (24.12.2026)
+
+The explicit pair kernel now initializes the pipelined product register before
+entering the hardware loop. After preloading the first broadcast history value
+into F0 and its paired coefficient into F4, it executes `F12 = F0 - F0`.
+Because the history load is broadcast under BDCST1, this establishes a zero
+initial product in both processing elements; the first MAC iteration therefore
+adds zero to the bias rather than stale register contents. This is the
+zero-mixin equivalent of the HX schedule, whose corresponding initial F12
+contains the real mix-in product.
+
+The pipelined schedule issues one paired coefficient prefetch and one history
+prefetch beyond the products accumulated by a pair invocation. Pair-packed
+weights therefore reserve a zero guard pair per output pair: stride is
+`taps*16 + 2` words, rather than `taps*16`. History provides one readable
+guard word after `taps*8` samples. The packer writes the coefficient guard,
+and the 8-channel wrapper advances by the padded pair stride. Callers must
+reserve the history guard word. Guard values are fetched by the pipeline but
+are not accumulated.
+
+The target harness result block is version 4, build ID `0x53494d34`. Before
+cycle measurements it prints individual checks for an isolated one-nonzero-
+product pair (PEx and PEy independently), each of the four direct pair-kernel
+calls (both lanes), and each of the eight output channels from the conv8
+wrapper. Both 6- and 15-tap cases are covered. Direct pair checks precede the
+wrapper checks. The wrapper is repeated 256 times per tap case to exercise
+MODE1 save/restore and repeatability. Each wrapper invocation prints its
+iteration PASS line; the first also prints all eight channel comparisons.
+Expected successful count: 522 grouped checks. Cycle measurements start only
+after all numerical checks pass.
+
+No simulator or CCES result is claimed by this source change. Rebuild and run
+the isolated Release harness; require version 4 / build ID `0x53494d34`,
+status PASS, 522 checks and nonzero cycle measurements.

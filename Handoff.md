@@ -149,3 +149,27 @@ Inspection against the pinned HX assembly found that HX ends its pipelined dot p
 The target harness result structure is version 3 with build ID `0x53494d33`. The PrimIO summary prints version/build ID and `failure_index`, `failure_expected`, `failure_actual`; the same diagnostics remain available in Expressions. A fresh harness must show version 3 and build ID 0x53494d33.
 
 The runner does not update the Git checkout. It copies the current checkout into a new staging directory, removes the Debug/Release output directories, and invokes the ADI builder with `-cleanBuild`. It now writes SHA-256 hashes for the checkout inputs, staged source files and Release harness DXE to `build-inputs.txt`, and prints the exact DXE path. In the simulator, load `artifacts/cces-simd-bench/Release/cp100fx_sharc.dxe` from that run's output folder, not the application DXE with the same filename.
+
+
+## Paired-ASM pipeline initialization and per-check diagnostics (24.12.2026)
+
+The explicit pair ASM initializes F12 to zero after loading the first
+broadcast history value and coefficient. This supplies the initial product
+that the pipelined MAC adds to the bias on its first iteration; previously F12
+could contain stale state. This is the zero-mixin equivalent of the HX
+reference's initial mix-in product.
+
+The pipelined load schedule prefetches one history word and one coefficient
+pair beyond the accumulated products. The packed weight layout now has a
+two-word zero guard after every output pair (pair stride `taps*16+2`), and
+the history buffer must have one readable guard word after `taps*8`. The
+weight packer and conv8 wrapper use the padded stride. Production callers
+must allocate the history guard as well.
+
+The target harness is version 4 / build ID `0x53494d34`. It prints the
+single-product PEx/PEy checks, each direct pair's two lanes, and each conv8
+output channel for 6 and 15 taps. Direct pair checks precede wrapper checks;
+all 256 wrapper iterations per tap case print a PASS line, with channel-level
+values printed on the first iteration. Expected successful count: 522 grouped
+checks. Cycle measurements remain after all correctness checks and outside
+the printf/PrimIO output path.
