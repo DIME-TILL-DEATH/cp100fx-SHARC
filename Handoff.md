@@ -1,6 +1,6 @@
 # HANDOFF — CP100FX SHARC
 
-> **Актуальный handoff (25.12.2026): full-pipeline N2P1 fixture + target harness подготовлены.** Предыдущий isolated Release layout подтверждён: HX hot pools, MODEL 696, aligned X/AL; не менять его и не возвращаться к закрытым тестам. Новый harness использует существующий packer, независимый chronological oracle (1280 frames, 184 activations per 32 frames), проверку N2P1 CRC/ranges/topology, reset/long-wrap/replay/MODE1 и EMUCLK. Отдельная C ABI bridge сохраняет регистры и MODE1 вокруг HX CALL/RTS; kernel loops не изменены. Владелец: один раз `py -3 sharc-cces/experiments/nam/generate_pipeline_fixture.py`, затем только dedicated Release build + Simulator run. build_id=0x46554c31, result `g_nam_a2_full_pipeline_results`. Owner Release: main.c и ABI ASM собраны (ASM 0 errors, 4 warnings); loader остановил CCES parser на имени bank (cc0018, line 21). Переименовано в nam_hot_pool_id во всех четырёх местах. Повторить только incremental dedicated Release build; fixture не менялся. Link/run ещё не подтверждены. Production audio path не менялся.
+> **Актуальный handoff (25.12.2026): FULL A2-FULL PIPELINE TARGET PASS.** Owner Release simulator: build_id=0x46554c31, status=2 stage=6, 17444 checks, max_error=1.19209289e-7, MODE1 preserved, 40 blocks min/avg/max=263084/263084/263099 cycles; 8221/8221/8222 cycles/sample including wrapper. Budget 294912/block, worst observed spare 31813 cycles/block (10.79%). N2P1 fixture load, reset, 23-layer oracle parity, long-wrap, replay closed. НЕ повторять эти тесты или ring-SIMD/idle probe без конкретной причины. Следующий шаг: получить уже сформированный Release map успешного harness без пересборки; production SRAM layout, interrupt-safe ABI policy, N2P1 integration with STM32 compatibility and audio-path deadline validation. Изолированный тест использует synthetic weights и masked interrupts; production SRAM/deadline и physical board ещё не подтверждены. PR #5 остаётся Draft.
 
 Краткий постоянный контекст проекта. Правила разработки и навигация: [docs/AGENTS.md](docs/AGENTS.md). Архитектура и аппаратная база: [docs/](docs/README.md).
 
@@ -560,3 +560,45 @@ Added the deterministic N2P1 fixture generator, strict isolated word loader, CCE
 ## Full-pipeline first Release build: loader identifier fix (25.12.2026)
 
 Owner build compiled main.c and assembled nam_pipeline_abi.asm (0 errors, warnings ea2547 twice for MODE1 write latency with external accesses and ea1121 twice for missing debug ending labels). First loader error cc0018 at `static int bank(...)` is consistent with the CCES reserved identifier `bank`; subsequent parser errors cascade from that declaration. Rename helper and all three call sites to `nam_hot_pool_id`. No change to loader semantics, fixture, ASM, LDF or ABI. The warning paths use internal RAM; leave warnings recorded rather than change the already-assembled bridge at this stage. Owner reruns only incremental isolated Release build, then simulator if link succeeds. No new build/run claimed.
+
+
+## Full A2-Full pipeline target PASS (25.12.2026)
+
+Owner-run dedicated Release DXE in ADSP-21489 Cycle Accurate Simulator, branch including `841d616`:
+
+```text
+NAM A2 full-pipeline target test
+magic=0x4e414d46 build_id=0x46554c31 status=2 stage=6 checks=17444
+failure_code=0 frame=1256 layer=0 channel=0 expected=0 actual=0 max_error=1.19209289e-07
+MODE1 before=0x01011800 after=0x01011800
+blocks=40 cycles/block min=263084 avg=263084 max=263099
+cycles/sample min=8221 avg=8221 max=8222 (32-frame call, wrapper included)
+A2 full-pipeline target test: PASS
+```
+
+The isolated full 23-layer/8-channel continuous HX-style kernel, N2P1 fixture
+load, ring reset, independent chronological oracle output/activation parity,
+1280-frame long-wrap, reset/replay with 1+7+24-frame calls and MODE1 checks
+passed. Total 2560 processed frames, 17444 checks. Max absolute error
+1.19209289e-7. The measured 32-frame calls include the ABI bridge; no model
+loading, reset, comparison or console output is included in the cycle count.
+
+Raw budget: 9216 cycles/sample = 294912 cycles/32-frame block. Worst measured
+block 263099 leaves 31813 cycles/block (994.15625 cycles/sample, 10.79%).
+Average 263084/32 = 8221.375 cycles/sample, approximately 0.95% above the
+reported HX reference 8144 cycles/sample on ADSP-21469. This comparison is
+indicative across different processors/measurement conditions, not a
+controlled benchmark. These are isolated simulator measurements with a
+synthetic model and interrupts masked by the test bridge; not a production
+audio callback deadline guarantee, physical-board measurement or validation
+of arbitrary trained models.
+
+Close the isolated full-pipeline numerical and cycle test gates. Do not
+repeat fixture generation, old kernels, idle probe or this target test
+without a relevant code change or a concrete failure. Obtain the already
+generated Release map from the passing harness (no new run required) to
+record actual fixture/ABI/code/stack placement. Next work is production
+memory planning, interrupt/ABI policy and N2P1 model-loading integration,
+including STM32 compatibility, then end-to-end audio-path deadline
+validation. Keep the existing audio block size and SPORT/DMA/SRU unchanged.
+Production memory fit and real-time deadline remain open; PR #5 stays draft.

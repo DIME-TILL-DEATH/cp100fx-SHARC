@@ -53,7 +53,7 @@ N2 receive buffer is allocated at this stage; future staging must not
 overlap the hot pools, scratch, or MODEL. The existing N2 v1 runtime does
 not consume N2P1 yet.
 
-## Full-pipeline target harness (next owner run)
+## Full-pipeline target harness (owner PASS)
 
 The idle Release map has confirmed both hot reservations, MODEL and
 scratch alignment. The layout is unchanged; only the previously empty
@@ -98,12 +98,52 @@ The debugger result is `g_nam_a2_full_pipeline_results`.
   largest 1196-column ring length. Each pass checks every output and all
   layer activations at every block boundary.
 
-Send console output; if the build fails send the first diagnostic. A fresh
-Release map is useful with this run because the fixture and wrapper add
-sections, but do not rerun the previous idle probe or closed tests.
-No target build, parity, cycle result, or production memory fit is claimed
-for this revision until owner validation.
+The owner run passed; see the result below. Retain the already generated
+Release map for this harness because the fixture and wrapper add sections.
+Do not rerun the idle probe or closed tests. Production memory fit remains
+unverified.
 
 ### First harness build follow-up
 
-Owner compiled main.c and assembled the ABI bridge without errors. The C loader failed on the identifier `bank` (cc0018); it is now renamed to `nam_hot_pool_id`. Rebuild Release incrementally; fixture generation is not needed again. The two ea2547 and two ea1121 assembler warnings remain recorded; the bridge uses internal RAM and no ASM changes were made. Link and simulator validation remain pending.
+Owner compiled main.c and assembled the ABI bridge without errors. The C loader failed on the identifier `bank` (cc0018); it is now renamed to `nam_hot_pool_id`. Rebuild Release incrementally; fixture generation is not needed again. The two ea2547 and two ea1121 assembler warnings remain recorded; the bridge uses internal RAM and no ASM changes were made. Link and simulator validation subsequently passed (see below).
+
+## Full A2-Full pipeline target PASS (25.12.2026)
+
+Owner-run dedicated Release DXE in ADSP-21489 Cycle Accurate Simulator, branch including `841d616`:
+
+```text
+NAM A2 full-pipeline target test
+magic=0x4e414d46 build_id=0x46554c31 status=2 stage=6 checks=17444
+failure_code=0 frame=1256 layer=0 channel=0 expected=0 actual=0 max_error=1.19209289e-07
+MODE1 before=0x01011800 after=0x01011800
+blocks=40 cycles/block min=263084 avg=263084 max=263099
+cycles/sample min=8221 avg=8221 max=8222 (32-frame call, wrapper included)
+A2 full-pipeline target test: PASS
+```
+
+The isolated full 23-layer/8-channel continuous HX-style kernel, N2P1 fixture
+load, ring reset, independent chronological oracle output/activation parity,
+1280-frame long-wrap, reset/replay with 1+7+24-frame calls and MODE1 checks
+passed. Total 2560 processed frames, 17444 checks. Max absolute error
+1.19209289e-7. The measured 32-frame calls include the ABI bridge; no model
+loading, reset, comparison or console output is included in the cycle count.
+
+Raw budget: 9216 cycles/sample = 294912 cycles/32-frame block. Worst measured
+block 263099 leaves 31813 cycles/block (994.15625 cycles/sample, 10.79%).
+Average 263084/32 = 8221.375 cycles/sample, approximately 0.95% above the
+reported HX reference 8144 cycles/sample on ADSP-21469. This comparison is
+indicative across different processors/measurement conditions, not a
+controlled benchmark. These are isolated simulator measurements with a
+synthetic model and interrupts masked by the test bridge; not a production
+audio callback deadline guarantee, physical-board measurement or validation
+of arbitrary trained models.
+
+Close the isolated full-pipeline numerical and cycle test gates. Do not
+repeat fixture generation, old kernels, idle probe or this target test
+without a relevant code change or a concrete failure. Obtain the already
+generated Release map from the passing harness (no new run required) to
+record actual fixture/ABI/code/stack placement. Next work is production
+memory planning, interrupt/ABI policy and N2P1 model-loading integration,
+including STM32 compatibility, then end-to-end audio-path deadline
+validation. Keep the existing audio block size and SPORT/DMA/SRU unchanged.
+Production memory fit and real-time deadline remain open; PR #5 stays draft.
