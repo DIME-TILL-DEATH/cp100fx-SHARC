@@ -1,6 +1,6 @@
 # HANDOFF — CP100FX SHARC
 
-> **Актуальный handoff (25.12.2026): ASM успешно проходит CCES assembler; исправляется LDF alias overlap.** Владелец собрал `nam_a2_full_pipeline.asm`: 0 ошибок, 2 нефатальных предупреждения о границах функций. Первая линковка выявила пересечение `mem_nam_code` с `mem_block0_sw16`; причина — обе области описывают разные адресные представления одной физической RAM Block 0. LDF ограничен 1,536 48-bit words для pipeline code (`0x8C200..0x8C7FF`), SW16 alias начинается с `0x125800`. Следующий шаг — повторить dedicated Debug link, затем Release build/map. Архитектура выбрана; к закрытым ring-SIMD и streaming-layer/host tests не возвращаться.
+> **Актуальный handoff (25.12.2026): отдельный A2-Full pipeline CCES project успешно собран в Debug и Release.** ASM assembler: 0 ошибок, 2 нефатальных предупреждения о границах функций. LDF alias overlap устранён: `mem_nam_code` ограничен `0x8C200..0x8C7FF`, SW16 alias начинается с `0x125800`. Следующий gate — анализ Release linker map (фактический code/data placement, PM/DM banks, scratch/model/rings/weights, stack/heap, DMA, alignment/fragmentation), затем listing и target harness. Сборка не доказывает numerical parity, memory fit или deadline. К закрытым ring-SIMD и streaming-layer/host tests не возвращаться.
 
 Краткий постоянный контекст проекта. Правила разработки и навигация: [docs/AGENTS.md](docs/AGENTS.md). Архитектура и аппаратная база: [docs/](docs/README.md).
 
@@ -526,3 +526,17 @@ The isolated LDF now bounds `mem_nam_code` to `0x8C200..0x8C7FF` (1,536
 current ASM source; the linker must still confirm that the code fits and that
 the remaining default sections fit. No successful link or Release memory fit
 is claimed until the owner reruns the dedicated project.
+
+## Dedicated A2-Full pipeline Debug/Release build pass (25.12.2026)
+
+Owner confirms that the isolated `nam_a2_full_pipeline` CCES project now
+builds successfully in both Debug and Release after the Block 0 PM/SW16 alias
+reservation was corrected. The ASM source assembles with zero errors; the two
+function-boundary diagnostics are non-fatal debug/profiling warnings.
+
+This closes only the assembler and linker build gate. The next required input
+is the **Release linker map** (and generated listing): verify actual code size
+against the 1,536-word `mem_nam_code` reservation, PM/DM bank placement and
+aliases, scratch/model/ring/weight sections, stack/heap, DMA reservations,
+alignment and fragmentation. A successful link alone is not proof of final
+internal-SRAM fit, numerical parity, or the 9,216-cycle/sample deadline.
