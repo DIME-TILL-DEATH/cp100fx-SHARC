@@ -149,3 +149,23 @@ successfully. CCES emitted two non-fatal `ea2547` warnings for the MODE1
 register-write latency anomaly in generated assembly from `nam_a2_simd.c`.
 The supplied text ends at the start of the application Release build, so no
 Release or streaming-harness build result is inferred from this report.
+
+
+## Owner-run validation after packer test fix (25.12.2026)
+
+The owner reran `run-nam-tests.ps1` on commit `edb576c` (run
+`20261225_003942`). The report confirms:
+
+- Host clean test: PASS (C and Python NAM tests).
+- Host UBSan: PASS.
+- CCES application Debug and Release: both PASS; DXEs created.
+- CCES streaming-layer harness Debug and Release: both PASS; DXEs created.
+- Target streaming-layer simulator: BUILT_NOT_RUN. The standalone DXEs
+  still require a manual Release run in the ADSP-21489 Cycle Accurate Simulator.
+
+This closes the previously reported Python unpacking failure and confirms the
+corrected host suite and complete UBSan target. It also confirms the default
+application and streaming harness build in both configurations with the
+experimental `experiments/` tree excluded. It does not validate the experimental
+full-pipeline ASM, full-model numerical parity, Release linker memory fit or
+cycles/sample. Do not infer a simulator pass from DXE creation.
