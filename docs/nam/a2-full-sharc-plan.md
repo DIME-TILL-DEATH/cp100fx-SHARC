@@ -378,3 +378,21 @@ validated on the simulator. Rebuild the isolated Release harness and require
 both 6- and 15-tap checks to pass before interpreting cycles or claiming SIMD
 correctness. If it still fails, inspect the first pair's two output values and
 the generated instruction listing around the DO loop.
+
+
+### Follow-up: first ASM mismatch diagnostics
+
+The owner reran the candidate after removing the pre-loop `R1 = R1 - 1` decrement;
+the 6-tap wrapper still reports `failure_code=2` with zero completed checks.
+Therefore the loop-count change did not resolve numerical correctness, and the
+previous off-by-one explanation is not established as the root cause.
+
+The target harness now uses result version 2 and records the first mismatching
+output channel (`failure_index`), scalar expected value, and ASM actual value
+(`failure_expected` / `failure_actual`). For `failure_code=2`, the pair is
+`failure_index / 2` and the lane within that pair is `failure_index % 2`.
+These diagnostics are captured immediately after the four-pair wrapper returns
+and printed through PrimIO. Use them to distinguish a PEx-vs-PEy lane problem,
+a pair-offset/addressing problem, and a broader accumulation problem before
+changing the instruction schedule again. No SIMD correctness or performance
+claim is valid until the target numerical checks pass.
