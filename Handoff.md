@@ -68,3 +68,27 @@ Scalar baseline и C microkernel варианты сохранены как ко
 - SHARC NAM reference: https://github.com/nocaseguy/hx-stomp-nam
 
 - Текущий эксперимент содержит scalar control, SIMD_for, C pair-major и explicit paired-ASM. `nam_a2_simd_pair_asm_conv8()` обрабатывает все 8 выходов четырьмя вызовами pair-kernel; PEx считает канал 2p, PEy — 2p+1 одного отсчёта. Это только convolution position, не полная модель. Host regression и target harness расширены. CCES application Debug/Release builds подтверждены владельцем; runner обновлён на ADI headless builder `com.analog.crosscore.headlesstools`. Следующий шаг — прогнать runner, получить изолированный Release DXE и вручную запустить его в ADSP-21489 Cycle Accurate Simulator.
+
+
+## Simulator harness output capture follow-up (24.12.2026)
+
+The owner ran the standalone Release harness DXE in the ADSP-21489 Cycle
+Accurate Simulator. The debugger reached the library post-`main()` idle loop,
+while the Console contained only application load messages. The original
+harness relied on `printf()`, but this simulator setup has no configured
+stdout transport; empty Console output is not a test result.
+
+The target harness was changed to publish a global volatile structure
+`g_nam_a2_simd_bench_results` for inspection in CCES Expressions. Rebuild and
+rerun the isolated Release harness. At completion:
+- `magic == 0x4e414d42` marks a complete result block;
+- `status == 2` means numerical checks passed; `status == 3` means failure;
+- `failure_taps` / `failure_code` identify a failed numerical case;
+- `checks_completed` counts passed comparisons (512 expected);
+- `cycles[tap_case][kernel][stat]` stores min/average/max cycles per call;
+- `checksum` stores the final output checksum.
+
+The exact array index mapping is documented in
+[docs/nam/a2-full-sharc-plan.md](docs/nam/a2-full-sharc-plan.md). Do not infer
+success from the idle loop alone. The latest harness changes require a fresh
+CCES build before loading the DXE.
