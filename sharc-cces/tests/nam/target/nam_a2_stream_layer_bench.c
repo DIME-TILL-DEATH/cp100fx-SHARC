@@ -109,8 +109,10 @@ static void profile(unsigned int ti,unsigned int taps,unsigned int dilation){
 }
 static void print_result(void){
  unsigned int i;printf("\nNAM A2 streaming-layer simulator test\n");
- printf("build_id=0x%08lx version=%lu status=%lu checks=%lu\n",g_nam_a2_stream_layer_results.build_id,
-  g_nam_a2_stream_layer_results.version,g_nam_a2_stream_layer_results.status,g_nam_a2_stream_layer_results.checks_completed);
+ printf("magic=0x%08lx build_id=0x%08lx version=%lu status=%lu checks=%lu\n",
+  g_nam_a2_stream_layer_results.magic,g_nam_a2_stream_layer_results.build_id,
+  g_nam_a2_stream_layer_results.version,g_nam_a2_stream_layer_results.status,
+  g_nam_a2_stream_layer_results.checks_completed);
  printf("failure_taps=%lu dilation=%lu code=%lu frame=%lu channel=%lu expected=%.9g actual=%.9g\n",
   g_nam_a2_stream_layer_results.failure_taps,g_nam_a2_stream_layer_results.failure_dilation,
   g_nam_a2_stream_layer_results.failure_code,g_nam_a2_stream_layer_results.failure_frame,

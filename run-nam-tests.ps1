@@ -399,7 +399,8 @@ Select ADSP-21489 Cycle Accurate Simulator and run to completion. Save the compl
 Expected output includes:
   CHECK streaming_layer taps=6 dilation=3 PASS ...
   CHECK streaming_layer taps=15 dilation=13 PASS ...
-  status=2 checks=... failure_code=0
+  magic=0x4e415354 build_id=0x53545231 version=1 status=2 checks=...
+  failure_taps=0 dilation=0 code=0 frame=0 channel=0
   cycles taps=6 min=... avg=... max=... cycles/sample
   cycles taps=15 min=... avg=... max=... cycles/sample
   A2 streaming-layer target tests: PASS
