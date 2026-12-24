@@ -1,5 +1,7 @@
 # HANDOFF — CP100FX SHARC
 
+> **Актуальный handoff (25.12.2026): продолжать порт уже подготовленного HX-style continuous full-pipeline ASM.** Архитектура выбрана; ring-SIMD и проверки streaming-layer/host/CCES harness завершены. Не возвращаться к ним и не повторять закрытые проверки без конкретного изменения кода. Подробный текущий статус и следующий шаг — в разделе «Текущая задача».
+
 Краткий постоянный контекст проекта. Правила разработки и навигация: [docs/AGENTS.md](docs/AGENTS.md). Архитектура и аппаратная база: [docs/](docs/README.md).
 
 **Репозиторий:** [cp100fx-SHARC](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC)  
@@ -56,11 +58,42 @@ CCES Cycle Accurate Simulator используется для ранней оц�
 
 Опубликованные hx-stomp-nam cycle measurements — ориентир для постановки целей, не гарантия на ADSP-21489. Любой результат подтверждается на нашей плате: worst-case cycles/sample, block time, SRAM footprint и запас до audio deadline. Внутренняя память — единственная память активной модели на первом этапе.
 
-## Текущая задача
+## Текущая задача — продолжать существующий full-pipeline ASM port
 
-Scalar backend и portable reference остаются независимыми correctness oracle. Paired ASM `nam_a2_simd_pair_asm_conv2()` / `nam_a2_simd_pair_asm_conv8()` подтверждены harness v5 в Cycle Accurate Simulator (18/18 grouped checks); это только convolution position. Первый complete-layer C baseline `nam_a2_stream_layer_process8()` напрямую читает dilation-aware circular ring и выполняет convolution → input mixin → LeakyReLU → activation sum → residual transform. Владелец подтвердил его в Cycle Accurate Simulator: 6 taps/dilation 3 (60 frames), 15 taps/dilation 13 (561 frames), 5,589 checks, 1,075/2,089 cycles/sample. Это не физическая аппаратная проверка; host/UBSan статус отдельно не подтверждён.
+**Направление уже выбрано и повторно не обсуждается:** реализуем непрерывный двух-PE A2-Full pipeline по архитектуре HX reference. Не возвращаться к per-tap ring-SIMD, повторному сравнению с C-layer, повторному запуску уже пройденных host/UBSan/CCES harness tests или повторному проектированию архитектуры.
 
-Следующий backend-кандидат подготовлен, но пока не проверен: `nam_a2_simd_pair_asm_ring_conv8()` обходит ring с dilation/wrap в C и использует PEx/PEy MAC на каждом восьмиканальном tap-столбце. Target harness v2 / build ID `0x53545232` сравнивает raw convolution с независимым scalar oracle на каждом кадре 6/3 и 15/13, включая ring wrap, и отдельно профилирует ring kernel. Обязательный gate: запустить обновлённый `run-nam-tests.ps1`, проверить CCES Debug/Release и Release listing, затем вручную запустить DXE в Cycle Accurate Simulator. Проверить parity, MODE1 restoration и timing; ожидается 11,178 сравнений при полном проходе. До этого не подключать ASM к C layer или audio callback. SPORT/DMA/SRU и 32-frame block не менять.
+### Что уже сделано и проверено
+
+- Полный экспериментальный pipeline source уже подготовлен: `sharc-cces/experiments/nam/nam_a2_full_pipeline.asm`. Он основан на HX continuous-loop design: paired PEx/PEy MAC, непрерывный tap loop, fused residual/next-ring writes, activation accumulation и head.
+- Packer и host invariants уже добавлены: `sharc-cces/source/nam/tools/nam_a2_full_pack.py` и `sharc-cces/tests/nam/test_nam_a2_full_pack.py`.
+- Первоначальная попытка включить ASM в обычную CCES-сборку выявила несовместимость исходного HX assembler syntax с CCES 2.12.1. ASM изолирован от Debug/Release application builds через исключение `experiments/` в `.cproject`. Это исправило default build boundary, **но не портировало сам ASM**.
+- Владелец подтвердил host clean, UBSan, application Debug/Release и streaming-harness Debug/Release на run `20261225_003942`.
+- Владелец запустил streaming-layer Release DXE в ADSP-21489 Cycle Accurate Simulator: harness v2, `build_id=0x53545232`, `status=2`, 11,178 checks, все failure fields нулевые. Эти проверки завершены; не просить повторять их без конкретного изменения, которое действительно затрагивает соответствующий код.
+- Ring-SIMD эксперимент численно корректен, но отвергнут по скорости: 1,482/3,508 cycles/call против 1,075/2,089 cycles/sample у полного C-layer. Он закрыт. Не возвращаться к нему и не предлагать его дальнейшую оптимизацию.
+
+### Единственная текущая инженерная задача
+
+Продолжить **портирование уже существующего** `nam_a2_full_pipeline.asm` на синтаксис CCES assembler и подготовить для него отдельный ADSP-21489 CCES project + LDF. Не начинать новый pipeline с нуля и не повторять исследование HX-архитектуры.
+
+Первая неудачная сборка CCES 2.12.1 показала конкретные несовместимости в исходном ASM:
+- `MODEL` — invalid directive;
+- отсутствует корректное объявление секции перед кодом;
+- symbolic expressions в bit instructions не принимаются;
+- `UNTIL` с label в текущем виде не принимается.
+
+Исправлять эти места в рамках отдельного ASM port. Затем собрать только dedicated experimental project, проверить listing и фактический Release linker map (code, PM/DM banks, scratch, model data, stack/heap, DMA, alignment/fragmentation). Не включать экспериментальный ASM обратно в обычный application project.
+
+После успешной сборки двигаться непосредственно к full-pipeline target harness: сначала проверить адресацию/инициализацию и numerical parity полного 23-layer pipeline с независимым A2 reference, затем cycles/sample и memory fit. N2P1 loader/repacker решать как часть обеспечения данных для этого pipeline, не подменяя им работу над ASM.
+
+### Запрет на повтор уже закрытой работы
+
+- Не предлагать повторно запускать `run-nam-tests.ps1`, host clean, UBSan, application Debug/Release или streaming-layer Debug/Release: свежий успешный отчёт уже есть.
+- Не просить повторно запускать streaming-layer DXE: v2 target simulator уже PASS.
+- Не возвращаться к ring-SIMD, per-tap MAC, его бенчмарку или сравнению его скорости с C.
+- Не тратить итерации на повторное подтверждение выбранной HX continuous-pipeline архитектуры.
+- Повторять существующие тесты допустимо только при изменении затронутого ими кода или при обнаружении конкретной причины сомневаться в прежнем результате. В таком случае назвать причину и минимальный необходимый тест, а не запускать весь набор автоматически.
+
+Исторические разделы ниже сохраняют ход разработки. Если их старые статусы "pending", "not run" или "next" противоречат этому актуальному handoff, считать их superseded результатами и решениями, зафиксированными выше и в последнем разделе streaming-layer simulator v2.
 
 ## Репозитории
 
