@@ -502,3 +502,49 @@ START/DONE markers remain around each measured method. No output is emitted
 inside timed loops. This is a fast diagnostic profile, not a high-confidence
 statistical characterization; if measurements are noisy, increase the sample
 or iteration macros locally for a dedicated performance run.
+
+
+## Paired-ASM simulator result and A2-Full real-time assessment (24.12.2026)
+
+### Confirmed isolated-kernel result
+
+The owner ran harness version 5 (build ID `0x53494d35`) from the isolated Release DXE in the ADSP-21489 Cycle Accurate Simulator. The result block reported `status=2`, `checks=18`, `failure_taps=0`, `failure_code=0`. Both 6-tap and 15-tap cases passed the single-product, all-four-direct-pair and full conv8 wrapper checks. The measured min/average/max values were identical in this run.
+
+| Operation | Taps | Scalar cycles/call | Paired ASM cycles/call | Speedup | Cycle reduction |
+|---|---:|---:|---:|---:|---:|
+| One output pair | 6 | 140 | 105 | 1.33× | 25.0% |
+| One output pair | 15 | 284 | 180 | 1.58× | 36.6% |
+| Eight outputs (four pairs) | 6 | 629 | 499 | 1.26× | 20.7% |
+| Eight outputs (four pairs) | 15 | 1,205 | 808 | 1.49× | 33.0% |
+
+These are isolated convolution-position measurements, not complete layer, model, callback or hardware measurements. Harness v5 uses only 3 samples × 32 calls; treat the result as an initial simulator baseline, not a high-confidence statistical characterization. The user loaded the runner's `artifacts/cces-simd-bench/Release/cp100fx_sharc.dxe`. The simulator output also showed each correctness phase and each benchmark phase completing. No claim is made here that the assistant ran CCES or the simulator.
+
+### Estimated convolution-only cost for A2-Full
+
+The supported A2-Full topology contains 21 six-tap convolution layers and 2 fifteen-tap layers. Applying the measured eight-output ASM cost to one convolution position per layer per sample gives:
+
+| Component | Count | Cycles each | Estimated cycles/sample |
+|---|---:|---:|---:|
+| 6-tap conv8 | 21 | 499 | 10,479 |
+| 15-tap conv8 | 2 | 808 | 1,616 |
+| **All convolution positions** | **23** | — | **12,095** |
+
+At 450 MHz and 48,828.125 samples/s, the raw budget is 9,216 cycles/sample (294,912 cycles per 32-frame block; 20.48 µs/sample; 655.36 µs/block). Thus the measured-kernel projection for convolution alone is 12,095 cycles/sample, 387,040 cycles/32-frame block, or 131.2% of the entire raw deadline. It exceeds the raw budget by 2,879 cycles/sample (31.2%), before residual transforms, activations, head, ring maintenance, callback/audio I/O, interrupts and other overhead.
+
+For comparison, the same weighted sum using the scalar conv8 microkernel is 15,619 cycles/sample. The paired ASM reduces this isolated convolution estimate by 3,524 cycles/sample (22.6%, 1.29×). This is a useful gain, but not enough to meet the deadline. The isolated pair-kernel speedups must not be extrapolated to the full scalar backend's 52,933 cycles/sample: that figure includes a different complete streaming implementation and different surrounding work.
+
+The absolute minimum requirement is to bring all convolution positions below 9,216 cycles/sample, even if every non-convolution operation were free. That means at least a further 23.8% reduction from the current 12,095-cycle estimate. The real target must be lower: reserve an explicit budget for residual/head/activation/ring/audio work and worst-case margin, then set the convolution target to the remainder. For example, a 20% reserve would leave 7,373 cycles/sample for all convolution positions; this is a planning target, not a measured system budget. The current short simulator profile should be repeated with longer batches before optimizing against small cycle differences.
+
+### Implementation plan: from microkernel to streaming backend
+
+Do not wire the current conv8 wrapper directly into the audio callback. It is correct for one convolution position, but the complete model needs an end-to-end schedule and a lower total cost.
+
+1. **Freeze the microkernel baseline.** Keep scalar control and paired ASM as independent controls. Preserve the 6-/15-tap numerical tests, MODE1 save/restore coverage and packed-weight/history guard contracts. Run a longer Release measurement profile (more samples and iterations) and retain the listing/map/DXE provenance. Confirm the generated MAC sequence and PEYEN/BDCST1 region in the actual Release listing.
+2. **Design the production memory layout before writing the full loop.** Build a single-model SRAM inventory for N2 receive/staging, final packed weights, 23 dilation-aware layer rings, head ring, scratch, audio buffers, stack and heap. Avoid three full weight copies. Evaluate decode directly into final pair-packed layout or safe reuse of the receive buffer. Keep hot history/state in DM and pair coefficients in PM where the linker map and dual-access rules permit; split ring banks across translation units as already required by the linker.
+3. **Implement one complete streaming layer.** Use dilation-aware circular addressing so taps are read directly, with no gather/copy pass. Integrate convolution, bias/activation, residual 1×1 transform and next-layer ring write. Compare a straightforward implementation against fused scheduling; preserve the scalar/reference path as the numerical oracle. Validate ring wrap, reset and block-boundary invariance.
+4. **Scale to all 23 layers and the head.** Use the exact A2-Full dilation sequence and layer dimensions. Avoid intermediate activation copies; pass or store outputs directly into the next layer's ring. Fuse the head path where it eliminates redundant movement without changing numerical behavior.
+5. **Optimize schedule and memory traffic using end-to-end measurements.** Compare pair-major/PM layout, bank placement, circular versus mirrored rings, residual fusion and instruction scheduling. Optimize the weighted total across 21 six-tap and 2 fifteen-tap layers, not a single attractive microbenchmark. Include packing cost separately from steady-state inference.
+6. **Run complete model gates.** Compare every output against the independent reference for multiple signals, resets, ring wraps and 32-frame block sequences. Measure cycles/sample and per-block min/mean/max plus high-percentile/worst observed values; inspect map, stack/heap and SRAM headroom. Repeat under the actual Release configuration.
+7. **Integrate into audio only after the model passes.** Keep SPORT/DMA/SRU and the 32-frame block unchanged. First measure the full callback in the simulator, then on DEV_BOARD under DMA/interrupt load using EMUCLK. Accept only if worst-case block cycles stay below 294,912 with explicit margin and no numerical regressions.
+
+The 7,373-cycle convolution example assumes a 20% overall reserve and is only an initial engineering target. Replace it with a measured non-convolution budget once a complete layer/model implementation exists. Simulator figures are estimates; final real-time acceptance is the on-board worst-case deadline with SRAM placement and DMA contention.
