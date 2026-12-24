@@ -567,3 +567,21 @@ A first layer-level implementation has been added on `feature/nam-a2-full-stream
 3. Add a target harness that compares this layer against the existing scalar backend for both tap sizes and representative dilations, including ring wrap and repeated MODE1 state checks if the ASM path is introduced.
 4. Measure cycles per layer/sample and memory traffic. This C baseline is not expected to meet the final budget; use the profile to decide whether the next optimization should be a strided PEx/PEy convolution kernel, fused residual scheduling, or both.
 5. Before scaling to 23 layers, complete a linker-backed memory inventory. The known reference history is 50,960 words (203,840 bytes), scalar packed weights are 12,146 words (48,584 bytes), and the previous N2 receive buffer was 12,156 words. Pair-packed convolution storage adds two guard words per output pair per layer; calculate the exact combined footprint from actual converter/loader ownership and verify it in the Release map rather than assuming all buffers coexist or can alias safely.
+
+### Provisional A2-Full weight/history inventory
+
+For the supported topology (21 × 6-tap and 2 × 15-tap layers):
+
+| Object | 32-bit words | Bytes | Placement intent |
+|---|---:|---:|---|
+| Convolution weights, source layout | 9,984 | 39,936 | staging only |
+| Convolution weights, padded pair-major | 10,168 | 40,672 | PM, hot |
+| Residual weights | 1,472 | 5,888 | PM, hot |
+| Rechannel, biases, mixins, head weights/bias/scale | 690 | 2,760 | PM, hot |
+| **Final pair-packed model weights** | **12,330** | **49,320** | **PM, hot** |
+| 23 layer rings + head ring | 50,960 | 203,840 | split internal DM/PM blocks as linker permits |
+| Existing N2 receive buffer | 12,156 | 48,624 | staging; placement TBD |
+
+The pair-packed convolution storage adds exactly 184 guard words (736 bytes) relative to the 12,146-word scalar packed model. The pair-packed model total is 12,330 words. If the N2 receive buffer and final pair-packed weights coexist, the listed receive + final-weight + history objects total 75,446 words (301,784 bytes), approximately 46.1% of the ADSP-21489 163,840 32-bit-word internal SRAM capacity. This is only an aggregate lower-bound inventory: it excludes application code/data, stack/heap, audio DMA buffers, scratch and alignment/fragmentation. It does not prove that the objects fit the actual LDF memory blocks.
+
+The existing linker experiment showed that a three-copy scalar arrangement (receive + source + packed) is sensitive to link order, while reusing the receive buffer for the scalar packed weights linked. The current pair packer requires distinct source and destination pointers and its destination is 184 words larger than the scalar model. Therefore **in-place receive-buffer reuse is not yet established for the pair-packed layout**. Evaluate a receive buffer with at least 12,330 words of capacity, safe decode/packing into final PM, or cold staging in verified SDRAM. Keep the 23 history rings split across translation units. The final choice must be proven by the Release linker map.
