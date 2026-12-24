@@ -548,3 +548,22 @@ Do not wire the current conv8 wrapper directly into the audio callback. It is co
 7. **Integrate into audio only after the model passes.** Keep SPORT/DMA/SRU and the 32-frame block unchanged. First measure the full callback in the simulator, then on DEV_BOARD under DMA/interrupt load using EMUCLK. Accept only if worst-case block cycles stay below 294,912 with explicit margin and no numerical regressions.
 
 The 7,373-cycle convolution example assumes a 20% overall reserve and is only an initial engineering target. Replace it with a measured non-convolution budget once a complete layer/model implementation exists. Simulator figures are estimates; final real-time acceptance is the on-board worst-case deadline with SRAM placement and DMA contention.
+
+
+## First complete streaming-layer implementation (24.12.2026)
+
+A first layer-level implementation has been added on `feature/nam-a2-full-streaming`:
+- `nam_a2_stream_layer_process8()` in `sharc-cces/source/nam/nam_a2_stream_layer.c/.h` processes one 8-channel sample through a complete layer: writes the current input into that layer history ring, performs the dilated convolution directly from the circular ring, adds the mono input mixin, applies LeakyReLU, accumulates the activation into the head-sum vector, applies the residual 1×1 transform and residual bias, then emits the next-layer signal. The final layer can return its activation without a residual transform.
+- Convolution coefficients use the existing padded pair-major layout from `nam_a2_simd_pair_pack_weights()`; residual coefficients use the scalar backend `[input][output]` layout. Per-channel accumulation order is tap-major then input-channel-major, matching the scalar backend.
+- The layer reads dilation-spaced ring columns directly. It does not gather them into a temporary contiguous history buffer. The implementation is currently C pair-major code, **not** a PEx/PEy assembly kernel; it is a correctness and memory-traffic baseline for a future strided SIMD kernel.
+- `test_a2_stream_layer.c` has been added to the host C suite. It compares against an independent scalar layer oracle for 6 taps / dilation 3 and 15 taps / dilation 13, exercises more than three ring traversals, checks activation sum and residual output, and covers the no-residual final-layer mode. The Makefile now builds and runs this test.
+
+**Validation status:** source and test are committed to this working branch, but no host build, UBSan run, CCES build, simulator run or hardware measurement has yet been performed for this new layer. Do not mark the test as passing until those commands are run. The existing paired-ASM harness v5 result remains independently confirmed and unchanged.
+
+### Next work on the layer
+
+1. Run `make clean test` and `make sanitize-ubsan` in `sharc-cces/tests/nam/`; correct any compile or numerical failures.
+2. Build the application and a dedicated layer harness in CCES Debug/Release. The new source must be included in the CCES project; inspect the Release map for layer code, history ring, pair-packed PM weights and stack use.
+3. Add a target harness that compares this layer against the existing scalar backend for both tap sizes and representative dilations, including ring wrap and repeated MODE1 state checks if the ASM path is introduced.
+4. Measure cycles per layer/sample and memory traffic. This C baseline is not expected to meet the final budget; use the profile to decide whether the next optimization should be a strided PEx/PEy convolution kernel, fused residual scheduling, or both.
+5. Before scaling to 23 layers, complete a linker-backed memory inventory. The known reference history is 50,960 words (203,840 bytes), scalar packed weights are 12,146 words (48,584 bytes), and the previous N2 receive buffer was 12,156 words. Pair-packed convolution storage adds two guard words per output pair per layer; calculate the exact combined footprint from actual converter/loader ownership and verify it in the Release map rather than assuming all buffers coexist or can alias safely.
