@@ -107,9 +107,31 @@ class FullPipelinePackTests(unittest.TestCase):
         self.assertIn(".SECTION/PM/NW namcode;", asm)
         self.assertNotIn(".equ", asm.lower())
         self.assertNotIn(".space", asm.lower())
-        self.assertIn("START(0x0008C200) END(0x00093FFF)", ldf)
+        self.assertIn("START(0x0008C200) END(0x0008C7FF)", ldf)
         self.assertIn("START(0x000C0000) END(0x000C00FF)", ldf)
-        self.assertIn("START(0x000C0100) END(0x000C02A3)", ldf)
+        self.assertIn("START(0x000C0100) END(0x000C03B7)", ldf)
+        self.assertIn("START(0x000C03B8) END(0x000C7FFF)", ldf)
+        self.assertIn("START(0x000B2000) END(0x000B9FFF)", ldf)
+        self.assertIn("START(0x000E0000) END(0x000E7FFF)", ldf)
+        self.assertIn("START(0x000BA000) END(0x000BBFFF)", ldf)
+        self.assertIn("START(0x000BC000) END(0x000BDFFF)", ldf)
+        self.assertIn("nam_model_reservation_length = 696", ldf)
+        for bank in (1, 3):
+            self.assertIn(f"nam_pool{bank}_reservation_length = 32768", ldf)
+            self.assertIn(f"}} > mem_nam_pool{bank}", ldf)
+        self.assertIn(".VAR _NAM_N[2];", asm)
+        segments, rings = packer.place(synthetic_weights(), 8, packer.MODEL_BASE)
+        self.assertEqual(len(segments[0][1]), 568)
+        self.assertEqual(rings[0], (packer.MODEL_BASE + 568, 128))
+        self.assertEqual(rings[0][0] + rings[0][1], 0xC03B8)
+        hot_ranges = [(a, len(w)) for a, w in segments[1:]] + rings[1:]
+        for address, length in hot_ranges:
+            self.assertTrue(any(lo <= address and address + length <= hi
+                                for lo, hi in (packer.BLOCK1, packer.BLOCK3)))
+        self.assertEqual(sum(n for a, n in hot_ranges
+                             if packer.BLOCK1[0] <= a < packer.BLOCK1[1]), 30218)
+        self.assertEqual(sum(n for a, n in hot_ranges
+                             if packer.BLOCK3[0] <= a < packer.BLOCK3[1]), 32586)
         self.assertTrue((project / ".project").is_file())
         self.assertTrue((project / ".cproject").is_file())
         self.assertTrue((project / "main.c").is_file())

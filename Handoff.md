@@ -1,6 +1,6 @@
 # HANDOFF — CP100FX SHARC
 
-> **Актуальный handoff (25.12.2026): отдельный A2-Full pipeline CCES project успешно собран в Debug и Release.** ASM assembler: 0 ошибок, 2 нефатальных предупреждения о границах функций. LDF alias overlap устранён: `mem_nam_code` ограничен `0x8C200..0x8C7FF`, SW16 alias начинается с `0x125800`. Следующий gate — анализ Release linker map (фактический code/data placement, PM/DM banks, scratch/model/rings/weights, stack/heap, DMA, alignment/fragmentation), затем listing и target harness. Сборка не доказывает numerical parity, memory fit или deadline. К закрытым ring-SIMD и streaming-layer/host tests не возвращаться.
+> **Актуальный handoff (25.12.2026): HX-style hot pools зарезервированы в isolated LDF после анализа первого Release map.** Предыдущие Debug/Release сборки подтверждены владельцем, но map был idle probe: 187 NW words кода, стек/heap заняли hot banks, X нечётный, MODEL reserve 420 недостаточен. Сохраняем HX `place()`: Block 1 `0xB2000..0xB9FFF`, Block 3 `0xE0000..0xE7FFF`; MODEL 696 words `0xC0100..0xC03B7`; stack/general и heap/aux в двух 8K областях верхней части Block 1. Исправлено удержание padding перед X. Следующий gate — только dedicated Release build/map, затем data supply и full-pipeline harness. Новый layout ещё не подтверждён CCES; никаких повторов закрытых ring-SIMD/streaming-layer тестов.
 
 Краткий постоянный контекст проекта. Правила разработки и навигация: [docs/AGENTS.md](docs/AGENTS.md). Архитектура и аппаратная база: [docs/](docs/README.md).
 
@@ -540,3 +540,8 @@ against the 1,536-word `mem_nam_code` reservation, PM/DM bank placement and
 aliases, scratch/model/ring/weight sections, stack/heap, DMA reservations,
 alignment and fragmentation. A successful link alone is not proof of final
 internal-SRAM fit, numerical parity, or the 9,216-cycle/sample deadline.
+
+
+## HX memory placement correction after first Release map (25.12.2026)
+
+Compared actual HX `tools/sharc/nam_pack.py::place()` and `src/sharc/nam_a2_simd.asm` against the CP100FX packer and isolated LDF. Keep both original 32K hot pools in physical Blocks 1/3, each layer's ring and weights opposite; Block 2 scratch and MODEL. Calculated usage is 30,218 words in Block 1 and 32,586 in Block 3, excluding MODEL/scratch. The MODEL extent is 568 header/table words plus 128 head-ring words, not 420. The first owner map had X=0xC0003, so _NAM_N now includes a retained padding word (expected X=0xC0004, AL=0xC000C). Both pools are fully reserved NO_INIT; C runtime uses two upper Block 1 8K ranges. See `sharc-cces/experiments/nam/README.md` for exact ranges and comparison. No data is loaded by idle main; no production memory-fit or timing claim. New Release map must confirm these reservations before proceeding to full-pipeline harness. Existing tests are updated for the changed layout, not rerun by the assistant.

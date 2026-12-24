@@ -95,8 +95,7 @@
 .SECTION/DM namscr;
 .VAR _NAM_IN;
 .VAR _NAM_OUT;
-.VAR _NAM_N;
-.VAR scratch_pad;                       // keeps X on an even address
+.VAR _NAM_N[2];                        // sample count + retained padding; X must be even
 .VAR X[MAXCH];                          // the signal between layers
 .VAR AL[MAXLAYERS*MAXCH + 2];           // activations and the 1.0 residual term
 .GLOBAL _NAM_IN, _NAM_OUT, _NAM_N;

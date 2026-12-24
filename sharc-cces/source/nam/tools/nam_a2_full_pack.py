@@ -97,8 +97,10 @@ def pack(w, c, base):
 
 # ADSP-21489 target pools in 32-bit words. Keep the conservative
 # 0xB2000..0xB9FFF pool used by HX; the upper part of block 1 remains
-# reserved for existing audio delay/state allocations. Block 3 is the
-# second hot-data bank. The kernel reads ring through DM and weights through PM.
+# reserved for the isolated CCES runtime stack/heap (HX uses it for delay).
+# The dedicated LDF reserves both complete hot pools; Block 2 contains
+# scratch and the 696-word model header/table/head-ring reservation.
+# The kernel reads ring through DM and weights through PM.
 BLOCK1 = (0xB2000, 0xBA000)
 BLOCK3 = (0xE0000, 0xE8000)
 MODEL_BASE = 0xC0100

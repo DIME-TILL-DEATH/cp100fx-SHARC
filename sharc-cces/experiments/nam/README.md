@@ -13,40 +13,59 @@ The assembly retains the reference architecture:
 - residual 1x1 output fused into the next layer's ring write;
 - per-layer activation accumulation and a 16-tap head.
 
-## Current port boundary
+## ADSP-21489 memory placement
 
-The source currently retains HX fixed addresses:
+The dedicated Debug and Release project assembled and linked in the owner-run
+CCES 2.12.1 build. The first Release map confirmed 187 NW words of pipeline
+code but was only an idle probe: no hot pools were reserved, Block 1 and
+Block 3 were consumed by the expandable C stack/heap, and X was at the odd
+address 0xC0003. The new layout follows the actual HX
+[`place()`](https://github.com/nocaseguy/hx-stomp-nam/blob/main/tools/sharc/nam_pack.py)
+and [SIMD ASM](https://github.com/nocaseguy/hx-stomp-nam/blob/main/src/sharc/nam_a2_simd.asm).
 
-- scratch: `0xC0000`;
-- model header/table: `0xC0100`;
-- assembly code: `0x8C200`.
+| Region | HX ADSP-21469 | CP100FX ADSP-21489 |
+| --- | --- | --- |
+| Code (48-bit) | 0x8C200 | 0x8C200..0x8C7FF |
+| Scratch, Block 2 | 0xC0000 | 0xC0000..0xC00FF |
+| MODEL, Block 2 | 0xC0100 | 0xC0100..0xC03B7 |
+| Hot pool Block 1 | 0xB2000..0xB9FFF | Same |
+| Hot pool Block 3 | 0xE0000..0xE7FFF | Same |
+| Block 1 upper 16K | delay | 0xBA000..0xBBFFF stack/general; 0xBC000..0xBDFFF heap/aux |
+| Block 2 remainder | — | 0xC03B8..0xC7FFF general PM data / future staging |
 
-These addresses were selected for the HX ADSP-21469 environment. The isolated
-ADSP-21489 LDF reserves code at `0x8C200..0x8C7FF` (1,536 48-bit words),
-scratch at `0xC0000..0xC00FF` and runtime model metadata/head-ring space at
-`0xC0100..0xC02A3` (420 32-bit words). The corresponding SW16 alias of the
-reserved code range is excluded from `mem_block0_sw16`; the remaining SW16
-region starts at `0x125800`. This is a bounded initial code reservation, not
-a verified final memory fit; the Release map must confirm actual usage and
-all PM/DM aliases.
+The SW16 alias starts at 0x125800 and does not overlap the reserved NW code.
+The packer assigns each layer's history and paired weights to opposite hot
+banks, with scratch in Block 2. Both complete 32,768-word pools are now
+linker-reserved NO_INIT, not initialized or populated by the idle probe.
+For the fixed 23-layer A2-Full topology the calculated allocation is:
 
-The CCES project has a recursive root source entry. Merely placing this file
-outside `source` did **not** keep it out of builds: the first owner-run
-CCES 2.12.1 build showed that `experiments/` was compiled in both the
-application and streaming-layer harness projects.
+- Block 1: 30,218 / 32,768 words (2,550 spare).
+- Block 3: 32,586 / 32,768 words (182 spare).
+- MODEL: 11 header + 5 initial ring descriptor + 23*24 layer-table words =
+  568; followed by 128 head-history words, total 696.
+- Scratch: count storage is two words to retain the pad; expected X=0xC0004,
+  AL=0xC000C (verify actual map). Expected total 198 words.
 
-The root source entry is now explicitly configured to exclude `experiments`
-in both Debug and Release. A host regression test checks both configurations.
-This keeps this unvalidated pipeline out of the default application and
-streaming-layer DXEs. The assembly remains a porting artifact and is not
-currently CCES-buildable: its upstream assembler dialect still needs a
-dedicated CCES syntax port, isolated project and ADSP-21489-specific LDF.
+The upper Block 1 split is specific to the isolated CCES project, not HX
+delay allocation and not the production CP100FX memory map. Stack/heap
+reserve-expand can consume only their respective 8K runtime ranges. No
+N2 receive buffer is allocated at this stage; future staging must not
+overlap the hot pools, scratch, or MODEL. The existing N2 v1 runtime does
+not consume N2P1 yet.
 
-Before enabling it:
+## Validation boundary
 
-1. finish resolving any LDF region/alias conflicts and verify all fixed addresses in the Release map;
-2. confirm the CCES assembler accepts the source and inspect generated listing;
-3. connect the N2P1 target loader (the current runtime accepts N2 v1 only);
-4. run complete 23-layer parity, reset, long-wrap, MODE1 and cycle tests.
+Default application and streaming-layer CCES Debug/Release builds exclude
+`experiments/`. The dedicated project remains an idle probe and does not
+load model words or call the ASM. The previous map predates this layout.
 
-No target build, simulator pass or real-time claim is made for this source yet.
+1. Owner rebuilds only the dedicated Release project and supplies its map:
+   confirm pool reservations, even X/AL addresses, MODEL extent, C
+   stack/heap bounds and code placement.
+2. Connect the N2P1 data supply and full pipeline target harness; inspect
+   generated listing, reset, address initialization, numerical parity,
+   long-wrap and MODE1 behavior.
+3. Measure full pipeline cycles/sample and validate production SRAM and
+   deadline separately. No production integration before those gates.
+
+No new target build or simulator pass is claimed for this revision.
