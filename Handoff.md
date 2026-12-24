@@ -1,6 +1,6 @@
 # HANDOFF — CP100FX SHARC
 
-> **Актуальный handoff (25.12.2026): FULL A2-FULL PIPELINE TARGET PASS.** Owner Release simulator: build_id=0x46554c31, status=2 stage=6, 17444 checks, max_error=1.19209289e-7, MODE1 preserved, 40 blocks min/avg/max=263084/263084/263099 cycles; 8221/8221/8222 cycles/sample including wrapper. Budget 294912/block, worst observed spare 31813 cycles/block (10.79%). N2P1 fixture load, reset, 23-layer oracle parity, long-wrap, replay closed. НЕ повторять эти тесты или ring-SIMD/idle probe без конкретной причины. Следующий шаг: получить уже сформированный Release map успешного harness без пересборки; production SRAM layout, interrupt-safe ABI policy, N2P1 integration with STM32 compatibility and audio-path deadline validation. Изолированный тест использует synthetic weights и masked interrupts; production SRAM/deadline и physical board ещё не подтверждены. PR #5 остаётся Draft.
+> **Актуальный handoff (25.12.2026): FULL A2-FULL PIPELINE TARGET PASS.** Owner Release simulator: build_id=0x46554c31, status=2 stage=6, 17444 checks, max_error=1.19209289e-7, MODE1 preserved, 40 blocks min/avg/max=263084/263084/263099 cycles; 8221/8221/8222 cycles/sample including wrapper. Budget 294912/block, worst observed spare 31813 cycles/block (10.79%). N2P1 fixture load, reset, 23-layer oracle parity, long-wrap, replay closed. НЕ повторять эти тесты или ring-SIMD/idle probe без конкретной причины. Release map успешного harness (map(2).xml) подтверждён: 549 NW code, 198 scratch, 696 MODEL, оба 32K hot pools, N2P1 12639 words, fixture/ABI 22611 words, Block 2 remainder free 9205 words, external RAM unused. Isolated harness memory gate closed. Следующий шаг: production SRAM layout, interrupt-safe ABI policy, N2P1 integration with STM32 compatibility and audio-path deadline validation. Изолированный тест использует synthetic weights и masked interrupts; production SRAM/deadline и physical board ещё не подтверждены. PR #5 остаётся Draft.
 
 Краткий постоянный контекст проекта. Правила разработки и навигация: [docs/AGENTS.md](docs/AGENTS.md). Архитектура и аппаратная база: [docs/](docs/README.md).
 
@@ -602,3 +602,42 @@ memory planning, interrupt/ABI policy and N2P1 model-loading integration,
 including STM32 compatibility, then end-to-end audio-path deadline
 validation. Keep the existing audio block size and SPORT/DMA/SRU unchanged.
 Production memory fit and real-time deadline remain open; PR #5 stays draft.
+
+
+## Passing full-pipeline Release map (25.12.2026)
+
+Owner supplied `nam_a2_full_pipeline.map(2).xml` for the successful
+build_id=0x46554c31 run. Actual linker allocation:
+
+| Region | Address range | Word width | Used/reserved | Free |
+| --- | --- | --- | ---: | ---: |
+| NAM code | 0x8C200..0x8C7FF | 48 | 549 | 987 |
+| Block 0 SW code | 0x125800..0x13BFFF | 16 | 11130 | 81030 |
+| NAM pool 1 | 0xB2000..0xB9FFF | 32 | 32768 | 0 |
+| Block 1 data/stack | 0xBA000..0xBBFFF | 32 | 8192 | 0 |
+| Block 1 heap | 0xBC000..0xBDFFF | 32 | 8192 | 0 |
+| Scratch | 0xC0000..0xC00FF | 32 | 198 | 58 |
+| MODEL | 0xC0100..0xC03B7 | 32 | 696 | 0 |
+| Block 2 remainder | 0xC03B8..0xC7FFF | 32 | 22611 | 9205 |
+| NAM pool 3 | 0xE0000..0xE7FFF | 32 | 32768 | 0 |
+
+Original kernel 187 NW words, ABI bridge 362 NW words. X=0xC0004,
+AL=0xC000C remain even. N2P1 image 12639 words at 0xC03B8;
+input 1280 at 0xC3518, expected output 1280 at 0xC3A18,
+expected activations 7360 at 0xC3F18, ABI save 51 at 0xC5BD8.
+Fixture/ABI section is 22610 words plus one alignment word in the region.
+Stack bounds 0xBA478..0xBBFFE (ldf_stack_length=7046 words);
+heap bounds 0xBC000..0xBDFFE (ldf_heap_length=8190 words). These are
+reserved bounds, not measured high-water usage. Both external regions
+are unused. Hot pools are reserved in full, not filled to capacity;
+actual fixed topology uses 30218 and 32586 words respectively.
+
+Removing 9920 words of test input/oracle data while retaining an
+N2P1-sized staging buffer releases 38.75 KiB, yielding nominal
+19125 words (74.71 KiB) in Block 2 remainder before new runtime
+allocations and alignment. The passing map closes the isolated harness
+memory gate; it does not establish production memory fit, ISR safety,
+DMA bank contention or real-time deadline. No source or LDF change.
+Next: inspect actual production SHARC LDF/runtime and corresponding STM32
+model transport; plan reservations, staging, IRQ/ABI and integration.
+Do not rerun this test or request this map again absent relevant changes.
