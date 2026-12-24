@@ -1,6 +1,6 @@
 # Документация CP100FX SHARC
 
-Документы описывают постоянную архитектуру, аппаратные варианты, связи между MCU/DSP и протокол.
+Документы описывают постоянную архитектуру, аппаратные варианты, связи между MCU/DSP, протокол и план реализации NAM.
 
 | Документ | Назначение |
 |---|---|
@@ -8,6 +8,9 @@
 | [board-pinout.md](board-pinout.md) | DEV_BOARD PN_EB_V1A: pin map и перемычки |
 | [sharc-electrical-and-firmware-guide.md](sharc-electrical-and-firmware-guide.md) | Электрическая архитектура, питание, codec/clock ownership и firmware |
 | [sharc-dsp.md](sharc-dsp.md) | STM32 ↔ SHARC SPI protocol, пакеты и runtime параметры |
+| [nam-sharc-porting.md](nam-sharc-porting.md) | NAM C reference, binary model loading, SHARC optimization, A2/A1 roadmap и hx-stomp-nam reference |
+| [nam/a2-binary-format-v1.md](nam/a2-binary-format-v1.md) | N2 v1: 40-byte 32-bit header, A2 shape validation, CRC and target-side loader |
+| [nam/a2-lite-math-mapping.md](nam/a2-lite-math-mapping.md) | A2-Lite math graph, Core weight contract, memory sizing and SHARC optimization questions |
 | [PN_FXS_V3A-circuit.PDF](PN_FXS_V3A-circuit.PDF) | Схема серийной платы Rev. 3A; не является схемой DEV_BOARD |
 
 Краткий постоянный контекст: [../Handoff.md](../Handoff.md). План развития: [../ROADMAP.md](../ROADMAP.md).
@@ -26,6 +29,14 @@
 ## Внешние технические источники
 
 - [ADSP-214xx Hardware Reference Manual](https://www.analog.com/media/en/dsp-documentation/processor-manuals/adsp-214xx_hwr_rev1.1.pdf?isDownload=true)
-- [ADSP-21489](https://www.analog.com/en/products/adsp-21489.html)
+- [ADSP-21489](https://www.analog.com/en/products/ADSP-21489.html)
+- [ADSP-21469](https://www.analog.com/en/products/ADSP-21469.html)
 - [AK4621EF datasheet](https://www.akm.com/content/dam/documents/products/audio/audio-codec/ak4621ef/ak4621ef-en-datasheet.pdf)
 - [ADI EE-243: Expert DAI](https://www.analog.com/media/en/technical-documentation/application-notes/EE243_rev7.pdf?isDownload=true)
+
+
+## NAM
+
+- [NAM porting plan](nam-sharc-porting.md)
+- [A2-Lite math mapping](nam/a2-lite-math-mapping.md)
+- [A2-Full SHARC plan](nam/a2-full-sharc-plan.md)
