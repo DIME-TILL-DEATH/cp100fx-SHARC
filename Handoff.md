@@ -213,3 +213,40 @@ each method with 3 samples × 32 calls. The expected result is
 This cuts timed calls by 384× versus version 4. The reported cycle statistics
 are useful for an initial comparison, but this short profile is not intended
 as a definitive low-noise performance characterization.
+
+
+## Paired-ASM simulator result and next implementation stage (24.12.2026)
+
+The owner ran harness v5 / build ID `0x53494d35` from the isolated Release
+DXE in the ADSP-21489 Cycle Accurate Simulator. Result: `status=2`,
+`checks=18`, `failure_taps=0`, `failure_code=0`. All 6- and 15-tap
+single-product, direct-pair and eight-output wrapper checks passed.
+
+Measured Release simulator cycles/call (min/average/max were identical):
+- 6 taps: scalar pair 140, ASM pair 105; scalar conv8 629, ASM conv8 499.
+- 15 taps: scalar pair 284, ASM pair 180; scalar conv8 1,205, ASM conv8 808.
+
+The paired ASM conv8 speedup is 1.26× for 6 taps and 1.49× for 15 taps.
+These are isolated convolution-position measurements from the short v5
+profile (3 × 32 calls), not complete model or hardware timings.
+
+A2-Full has 21 six-tap and 2 fifteen-tap convolution layers. Applying the
+measured conv8 costs gives an estimated 12,095 cycles/sample for convolution
+alone (12,095 × 32 = 387,040 cycles/block), versus a raw deadline of 9,216
+cycles/sample / 294,912 cycles per 32-frame block. Thus convolution alone
+would consume 131.2% of the deadline; at least 23.8% further convolution
+reduction is needed even under the unrealistic assumption of zero cost for
+residual, head, activations, ring management and audio callback. A planning
+example reserving 20% of the deadline for non-convolution work leaves 7,373
+cycles/sample for all convolutions. This is a target proposal, not a measured
+budget. Full derivation and detailed plan are in
+[docs/nam/a2-full-sharc-plan.md](docs/nam/a2-full-sharc-plan.md).
+
+Next: establish a longer microkernel measurement baseline; design the final
+internal-SRAM/PM-DM layout and avoid redundant full weight copies; implement
+one complete dilation-aware streaming layer with fused residual and next-ring
+write; scale to 23 layers and head; validate full-model parity and memory;
+then measure the complete 32-frame callback under DMA load. Do not integrate
+the current isolated conv8 wrapper directly into the audio callback. Keep
+SPORT/DMA/SRU and block size unchanged until full-model correctness and
+worst-case timing pass.
