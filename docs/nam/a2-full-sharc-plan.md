@@ -278,3 +278,20 @@ head path that consumes accumulated activations without a separate copy pass.
 The scalar backend and independent reference remain correctness oracles.
 Do not connect this kernel to the audio callback until the complete model
 passes numerical, memory-map and worst-case cycle gates.
+
+
+## Test runner diagnostics (December 2026)
+
+The \`run-nam-tests.ps1\` runner streams child-process stdout and stderr to the
+PowerShell console while writing the same lines immediately to the run log. Each
+external process prints its executable, working directory and log path before
+launch. If process creation fails, the exception is recorded as \`START_ERROR\`;
+after launch, a 15-second heartbeat reports elapsed time and the child process
+CPU time even when CCES emits no text. This distinguishes a silent but active
+build from a process that has stopped consuming CPU, although it cannot by
+itself diagnose an Eclipse workspace lock or a blocked child process.
+
+The runner recognizes both \`ccesc.exe\` (CCES 2.12.1 installation used for this
+project) and legacy \`eclipsec.exe\`, including explicit \`-CcesExe\`, \`CCES_EXE\`,
+\`CCES_HOME\` and \`ADI_CCES_HOME\` configuration. It still builds only; simulator
+execution remains a manual step.

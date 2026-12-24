@@ -11,7 +11,7 @@
 .EXAMPLE
   .\run-nam-tests.ps1
 .EXAMPLE
-  .\run-nam-tests.ps1 -CcesExe "C:\Analog Devices\CrossCore Embedded Studio 2.12.1\eclipse\eclipsec.exe"
+  .\run-nam-tests.ps1 -CcesExe "D:\CrossCore Embedded Studio 2.12.1\Eclipse\ccesc.exe"
 .EXAMPLE
   .\run-nam-tests.ps1 -SkipCCES
 #>
@@ -86,6 +86,7 @@ function Quote-WindowsArgument {
 
 function Invoke-LoggedProcess {
   param([string]$Name, [string]$Executable, [string[]]$Arguments, [string]$WorkingDirectory, [string]$LogPath)
+
   $psi = New-Object System.Diagnostics.ProcessStartInfo
   $psi.FileName = $Executable
   $psi.Arguments = (($Arguments | ForEach-Object { Quote-WindowsArgument ([string]$_) }) -join " ")
@@ -94,37 +95,125 @@ function Invoke-LoggedProcess {
   $psi.CreateNoWindow = $true
   $psi.RedirectStandardOutput = $true
   $psi.RedirectStandardError = $true
+
+  $logWriter = New-Object System.IO.StreamWriter($LogPath, $false, (New-Object System.Text.UTF8Encoding($false)))
+  $logWriter.AutoFlush = $true
+  $logWriter.WriteLine("STEP: $Name")
+  $logWriter.WriteLine("COMMAND: $Executable $($psi.Arguments)")
+  $logWriter.WriteLine("WORKDIR: $WorkingDirectory")
+  $logWriter.WriteLine("STARTED: $((Get-Date).ToString('yyyy-MM-dd HH:mm:ss zzz'))")
+  $logWriter.WriteLine("===== LIVE OUTPUT =====")
+
+  Write-Host ""
+  Write-Host "[START] $Name"
+  Write-Host "        EXE: $Executable"
+  Write-Host "        DIR: $WorkingDirectory"
+  Write-Host "        LOG: $LogPath"
+
   $process = New-Object System.Diagnostics.Process
   $process.StartInfo = $psi
-  if (-not $process.Start()) { throw "Could not start $Executable" }
-  $stdoutTask = $process.StandardOutput.ReadToEndAsync()
-  $stderrTask = $process.StandardError.ReadToEndAsync()
-  $process.WaitForExit()
-  $stdout = $stdoutTask.Result
-  $stderr = $stderrTask.Result
-  $log = @("STEP: $Name", "COMMAND: $Executable $($psi.Arguments)", "WORKDIR: $WorkingDirectory", "EXIT_CODE: $($process.ExitCode)", "", "===== STDOUT =====", $stdout, "", "===== STDERR =====", $stderr) -join [Environment]::NewLine
-  [System.IO.File]::WriteAllText($LogPath, $log, (New-Object System.Text.UTF8Encoding($false)))
-  return [int]$process.ExitCode
-}
+  $eventQueue = New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]'
+  $stdoutHandler = [System.Diagnostics.DataReceivedEventHandler]{
+    param($sender, $eventArgs)
+    if ($null -ne $eventArgs.Data) {
+      $eventQueue.Enqueue([pscustomobject]@{ Stream = "OUT"; Text = $eventArgs.Data })
+    }
+  }
+  $stderrHandler = [System.Diagnostics.DataReceivedEventHandler]{
+    param($sender, $eventArgs)
+    if ($null -ne $eventArgs.Data) {
+      $eventQueue.Enqueue([pscustomobject]@{ Stream = "ERR"; Text = $eventArgs.Data })
+    }
+  }
+  $process.add_OutputDataReceived($stdoutHandler)
+  $process.add_ErrorDataReceived($stderrHandler)
 
+  try {
+    try {
+      if (-not $process.Start()) { throw "Process.Start() returned false for '$Executable'." }
+    } catch {
+      $startError = $_.Exception.ToString()
+      $logWriter.WriteLine("START_ERROR: $startError")
+      Write-Host "[START-FAIL] $Name"
+      Write-Host $startError
+      throw
+    }
+
+    $process.BeginOutputReadLine()
+    $process.BeginErrorReadLine()
+    $clock = [System.Diagnostics.Stopwatch]::StartNew()
+    $lastHeartbeat = [DateTime]::UtcNow
+    $entry = $null
+
+    while (-not $process.HasExited -or -not $eventQueue.IsEmpty) {
+      while ($eventQueue.TryDequeue([ref]$entry)) {
+        $prefix = if ($entry.Stream -eq "ERR") { "STDERR" } else { "STDOUT" }
+        Write-Host ("[{0}] {1}" -f $prefix, $entry.Text)
+        $logWriter.WriteLine(("[{0}] {1}" -f $prefix, $entry.Text))
+        $entry = $null
+      }
+
+      if (([DateTime]::UtcNow - $lastHeartbeat).TotalSeconds -ge 15) {
+        $cpu = "n/a"
+        try { $cpu = $process.TotalProcessorTime.ToString() } catch { }
+        $heartbeat = "[RUNNING] $Name | elapsed=$([int]$clock.Elapsed.TotalSeconds)s | process CPU=$cpu"
+        Write-Host $heartbeat -ForegroundColor Cyan
+        $logWriter.WriteLine($heartbeat)
+        $lastHeartbeat = [DateTime]::UtcNow
+      }
+      Start-Sleep -Milliseconds 200
+    }
+
+    $process.WaitForExit()
+    while ($eventQueue.TryDequeue([ref]$entry)) {
+      $prefix = if ($entry.Stream -eq "ERR") { "STDERR" } else { "STDOUT" }
+      Write-Host ("[{0}] {1}" -f $prefix, $entry.Text)
+      $logWriter.WriteLine(("[{0}] {1}" -f $prefix, $entry.Text))
+      $entry = $null
+    }
+
+    $exitCode = [int]$process.ExitCode
+    $logWriter.WriteLine("EXIT_CODE: $exitCode")
+    $logWriter.WriteLine("ELAPSED_SECONDS: $([math]::Round($clock.Elapsed.TotalSeconds, 1))")
+    if ($exitCode -eq 0) {
+      Write-Host "[EXIT] $Name completed successfully in $([int]$clock.Elapsed.TotalSeconds)s"
+    } else {
+      Write-Host "[EXIT-FAIL] $Name exit code $exitCode" -ForegroundColor Red
+    }
+    return $exitCode
+  } finally {
+    $logWriter.Dispose()
+    $process.remove_OutputDataReceived($stdoutHandler)
+    $process.remove_ErrorDataReceived($stderrHandler)
+    $process.Dispose()
+  }
+}
 function Find-CcesExecutable {
   param([string]$ExplicitPath)
   if (-not [string]::IsNullOrWhiteSpace($ExplicitPath)) {
     if (Test-Path -LiteralPath $ExplicitPath -PathType Leaf) { return (Resolve-Path $ExplicitPath).Path }
     throw "CCES executable not found: $ExplicitPath"
   }
-  foreach ($envName in @("CCES_ECLIPSEC", "CCES_HOME", "ADI_CCES_HOME")) {
+
+  $exeNames = @("ccesc.exe", "eclipsec.exe")
+  foreach ($envName in @("CCES_EXE", "CCES_HOME", "ADI_CCES_HOME")) {
     $value = [Environment]::GetEnvironmentVariable($envName)
     if ([string]::IsNullOrWhiteSpace($value)) { continue }
     if (Test-Path -LiteralPath $value -PathType Leaf) {
-      if ((Split-Path -Leaf $value) -ieq "eclipsec.exe") { return (Resolve-Path $value).Path }
+      if ($exeNames -contains (Split-Path -Leaf $value).ToLowerInvariant()) { return (Resolve-Path $value).Path }
     } elseif (Test-Path -LiteralPath $value -PathType Container) {
-      $found = Get-ChildItem -LiteralPath $value -Filter "eclipsec.exe" -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-      if ($found) { return $found.FullName }
+      foreach ($exeName in $exeNames) {
+        $found = Get-ChildItem -LiteralPath $value -Filter $exeName -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($found) { return $found.FullName }
+      }
     }
   }
-  $fromPath = Resolve-CommandPath "eclipsec.exe"
-  if ($fromPath) { return $fromPath }
+
+  foreach ($exeName in $exeNames) {
+    $fromPath = Resolve-CommandPath $exeName
+    if ($fromPath) { return $fromPath }
+  }
+
   $roots = @()
   $pf = [Environment]::GetFolderPath("ProgramFiles")
   $pf86 = [Environment]::GetEnvironmentVariable("ProgramFiles(x86)")
@@ -133,13 +222,14 @@ function Find-CcesExecutable {
   $roots += "C:\Analog Devices"
   foreach ($root in $roots) {
     if (Test-Path -LiteralPath $root -PathType Container) {
-      $found = Get-ChildItem -LiteralPath $root -Filter "eclipsec.exe" -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-      if ($found) { return $found.FullName }
+      foreach ($exeName in $exeNames) {
+        $found = Get-ChildItem -LiteralPath $root -Filter $exeName -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($found) { return $found.FullName }
+      }
     }
   }
   return $null
 }
-
 function Invoke-CcesConfiguration {
   param([string]$CcesPath, [string]$ProjectDir, [string]$WorkspaceDir, [string]$Configuration, [bool]$ImportProject, [string]$LogPath, [string]$ArtifactLabel)
   $configurationDir = Join-Path $ProjectDir $Configuration
@@ -230,7 +320,7 @@ if ($SkipCCES) {
   try {
     $ccesPath = Find-CcesExecutable -ExplicitPath $CcesExe
     if (-not $ccesPath) {
-      Add-Result "CCES builds" "FAIL" "eclipsec.exe not found. Pass -CcesExe or set CCES_HOME / CCES_ECLIPSEC."
+      Add-Result "CCES builds" "FAIL" "ccesc.exe/eclipsec.exe not found. Pass -CcesExe or set CCES_EXE / CCES_HOME."
       Add-Result "Target harness simulator run" "SKIPPED" "No CCES executable"
     } else {
       Add-Result "CCES executable" "INFO" $ccesPath
