@@ -2,10 +2,13 @@
  * ADSP-21489 CCES Cycle Accurate Simulator harness for the explicit
  * PEx/PEy output-pair kernel and its four-pair 8-channel wrapper.
  *
+ * Results are exported in g_nam_a2_simd_bench_results for inspection in
+ * CCES Expressions/Memory. This avoids depending on a simulator stdout
+ * redirection/semihosting setup.
+ *
  * The four-pair wrapper is one complete convolution position, not a complete
  * A2 layer or model. Keep this benchmark isolated from audio/DMA callbacks.
  */
-#include <stdio.h>
 #include <math.h>
 #include "../../../source/nam/nam_a2_simd.h"
 
@@ -21,6 +24,29 @@ static float dm bias8[8];
 static float dm output_pair[2];
 #pragma align _LONG
 static float dm output8[8];
+
+#define NAM_A2_SIMD_BENCH_MAGIC 0x4e414d42ul
+#define NAM_A2_SIMD_BENCH_RUNNING 1ul
+#define NAM_A2_SIMD_BENCH_PASS 2ul
+#define NAM_A2_SIMD_BENCH_FAIL 3ul
+#define NAM_A2_SIMD_BENCH_VERSION 1ul
+
+typedef struct {
+    unsigned long magic;
+    unsigned long version;
+    unsigned long status;
+    unsigned long failure_taps;
+    unsigned long failure_code;
+    unsigned long checks_completed;
+    float checksum;
+    /* [tap case: 0=6, 1=15][metric: 0=scalar pair, 1=ASM pair,
+       2=scalar conv8, 3=ASM conv8][0=min, 1=average, 2=max] cycles/call */
+    unsigned long cycles[2][4][3];
+} nam_a2_simd_bench_results_t;
+
+/* Global, volatile and externally visible so CCES can inspect it after exit. */
+volatile nam_a2_simd_bench_results_t g_nam_a2_simd_bench_results;
+
 static unsigned long rng = 0x13579bdfUL;
 
 static unsigned long next_rng(void)
@@ -126,8 +152,9 @@ static unsigned long measure_scalar2(unsigned int taps)
 
 typedef unsigned long (*measure_fn)(unsigned int);
 
-static void report(const char *name, unsigned int taps,
-                   measure_fn measure, unsigned long overhead)
+static void report(unsigned int tap_index, unsigned int metric_index,
+                   unsigned int taps, measure_fn measure,
+                   unsigned long overhead)
 {
     unsigned int i;
     unsigned long v, min = 0xfffffffful, max = 0ul, sum = 0ul;
@@ -138,13 +165,34 @@ static void report(const char *name, unsigned int taps,
         if (v > max) max = v;
         sum += v;
     }
-    printf("taps=%u %-12s min=%lu avg=%lu max=%lu cycles/call\n",
-           taps, name, min / 4096ul, sum / (9ul * 4096ul), max / 4096ul);
+    g_nam_a2_simd_bench_results.cycles[tap_index][metric_index][0] =
+        min / 4096ul;
+    g_nam_a2_simd_bench_results.cycles[tap_index][metric_index][1] =
+        sum / (9ul * 4096ul);
+    g_nam_a2_simd_bench_results.cycles[tap_index][metric_index][2] =
+        max / 4096ul;
 }
 
 int main(void)
 {
-    unsigned int i, taps;
+    unsigned int i, taps, tap_index = 0u;
+    int check_result;
+
+    g_nam_a2_simd_bench_results.magic = 0ul;
+    g_nam_a2_simd_bench_results.version = NAM_A2_SIMD_BENCH_VERSION;
+    g_nam_a2_simd_bench_results.status = NAM_A2_SIMD_BENCH_RUNNING;
+    g_nam_a2_simd_bench_results.failure_taps = 0ul;
+    g_nam_a2_simd_bench_results.failure_code = 0ul;
+    g_nam_a2_simd_bench_results.checks_completed = 0ul;
+    g_nam_a2_simd_bench_results.checksum = 0.0f;
+
+    for (i = 0u; i < 2u; ++i) {
+        unsigned int j, k;
+        for (j = 0u; j < 4u; ++j)
+            for (k = 0u; k < 3u; ++k)
+                g_nam_a2_simd_bench_results.cycles[i][j][k] = 0ul;
+    }
+
     for (i = 0u; i < 120u; ++i) history[i] = rnd();
     for (i = 0u; i < 960u; ++i) pair_weights[i] = rnd();
     for (i = 0u; i < 8u; ++i) bias8[i] = rnd();
@@ -154,16 +202,31 @@ int main(void)
     for (taps = 6u; taps <= 15u; taps = (taps == 6u ? 15u : 16u)) {
         volatile unsigned int j;
         unsigned long overhead, start;
-        for (i = 0u; i < 256u; ++i)
-            if (check(taps) != 0) return 1;
+        for (i = 0u; i < 256u; ++i) {
+            check_result = check(taps);
+            if (check_result != 0) {
+                g_nam_a2_simd_bench_results.failure_taps = taps;
+                g_nam_a2_simd_bench_results.failure_code =
+                    (unsigned long)(-check_result);
+                g_nam_a2_simd_bench_results.status = NAM_A2_SIMD_BENCH_FAIL;
+                g_nam_a2_simd_bench_results.magic = NAM_A2_SIMD_BENCH_MAGIC;
+                return 1;
+            }
+            ++g_nam_a2_simd_bench_results.checks_completed;
+        }
         start = __builtin_emuclk();
         for (j = 0u; j < 4096u; ++j) { }
         overhead = __builtin_emuclk() - start;
-        report("scalar_pair", taps, measure_scalar2, overhead);
-        report("asm_pair", taps, measure_asm2, overhead);
-        report("scalar_conv8", taps, measure_scalar8, overhead);
-        report("asm_conv8", taps, measure_asm8, overhead);
+        report(tap_index, 0u, taps, measure_scalar2, overhead);
+        report(tap_index, 1u, taps, measure_asm2, overhead);
+        report(tap_index, 2u, taps, measure_scalar8, overhead);
+        report(tap_index, 3u, taps, measure_asm8, overhead);
+        ++tap_index;
     }
-    printf("checksum=%g\n", output8[0] + output8[7]);
+
+    g_nam_a2_simd_bench_results.checksum = output8[0] + output8[7];
+    g_nam_a2_simd_bench_results.status = NAM_A2_SIMD_BENCH_PASS;
+    /* Write magic last: it marks the result block as complete and readable. */
+    g_nam_a2_simd_bench_results.magic = NAM_A2_SIMD_BENCH_MAGIC;
     return 0;
 }
