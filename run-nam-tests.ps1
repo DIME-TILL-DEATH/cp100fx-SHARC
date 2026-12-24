@@ -102,7 +102,11 @@ function Invoke-LoggedProcess {
   $logWriter.WriteLine("COMMAND: $Executable $($psi.Arguments)")
   $logWriter.WriteLine("WORKDIR: $WorkingDirectory")
   $logWriter.WriteLine("STARTED: $((Get-Date).ToString('yyyy-MM-dd HH:mm:ss zzz'))")
-  $logWriter.WriteLine("===== LIVE OUTPUT =====")
+
+  $process = New-Object System.Diagnostics.Process
+  $process.StartInfo = $psi
+  $clock = [System.Diagnostics.Stopwatch]::StartNew()
+  $lastHeartbeat = [DateTime]::UtcNow
 
   Write-Host ""
   Write-Host "[START] $Name"
@@ -110,49 +114,26 @@ function Invoke-LoggedProcess {
   Write-Host "        DIR: $WorkingDirectory"
   Write-Host "        LOG: $LogPath"
 
-  $process = New-Object System.Diagnostics.Process
-  $process.StartInfo = $psi
-  $eventQueue = New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]'
-  $stdoutHandler = [System.Diagnostics.DataReceivedEventHandler]{
-    param($sender, $eventArgs)
-    if ($null -ne $eventArgs.Data) {
-      $eventQueue.Enqueue([pscustomobject]@{ Stream = "OUT"; Text = $eventArgs.Data })
-    }
-  }
-  $stderrHandler = [System.Diagnostics.DataReceivedEventHandler]{
-    param($sender, $eventArgs)
-    if ($null -ne $eventArgs.Data) {
-      $eventQueue.Enqueue([pscustomobject]@{ Stream = "ERR"; Text = $eventArgs.Data })
-    }
-  }
-  $process.add_OutputDataReceived($stdoutHandler)
-  $process.add_ErrorDataReceived($stderrHandler)
-
   try {
     try {
-      if (-not $process.Start()) { throw "Process.Start() returned false for '$Executable'." }
+      if (-not $process.Start()) {
+        throw "Process.Start() returned false for '$Executable'."
+      }
     } catch {
       $startError = $_.Exception.ToString()
       $logWriter.WriteLine("START_ERROR: $startError")
-      Write-Host "[START-FAIL] $Name"
+      Write-Host "[START-FAIL] $Name" -ForegroundColor Red
       Write-Host $startError
       throw
     }
 
-    $process.BeginOutputReadLine()
-    $process.BeginErrorReadLine()
-    $clock = [System.Diagnostics.Stopwatch]::StartNew()
-    $lastHeartbeat = [DateTime]::UtcNow
-    $entry = $null
+    # Drain both redirected streams concurrently to prevent pipe-buffer deadlocks.
+    # This avoids PowerShell DataReceived event callbacks and their delegate lifetime.
+    $stdoutTask = $process.StandardOutput.ReadToEndAsync()
+    $stderrTask = $process.StandardError.ReadToEndAsync()
 
-    while (-not $process.HasExited -or -not $eventQueue.IsEmpty) {
-      while ($eventQueue.TryDequeue([ref]$entry)) {
-        $prefix = if ($entry.Stream -eq "ERR") { "STDERR" } else { "STDOUT" }
-        Write-Host ("[{0}] {1}" -f $prefix, $entry.Text)
-        $logWriter.WriteLine(("[{0}] {1}" -f $prefix, $entry.Text))
-        $entry = $null
-      }
-
+    while (-not $process.HasExited) {
+      $null = $process.WaitForExit(1000)
       if (([DateTime]::UtcNow - $lastHeartbeat).TotalSeconds -ge 15) {
         $cpu = "n/a"
         try { $cpu = $process.TotalProcessorTime.ToString() } catch { }
@@ -161,15 +142,23 @@ function Invoke-LoggedProcess {
         $logWriter.WriteLine($heartbeat)
         $lastHeartbeat = [DateTime]::UtcNow
       }
-      Start-Sleep -Milliseconds 200
     }
 
     $process.WaitForExit()
-    while ($eventQueue.TryDequeue([ref]$entry)) {
-      $prefix = if ($entry.Stream -eq "ERR") { "STDERR" } else { "STDOUT" }
-      Write-Host ("[{0}] {1}" -f $prefix, $entry.Text)
-      $logWriter.WriteLine(("[{0}] {1}" -f $prefix, $entry.Text))
-      $entry = $null
+    $stdout = $stdoutTask.Result
+    $stderr = $stderrTask.Result
+
+    $logWriter.WriteLine("===== STDOUT =====")
+    if (-not [string]::IsNullOrEmpty($stdout)) {
+      $logWriter.Write($stdout)
+      if (-not $stdout.EndsWith([Environment]::NewLine)) { $logWriter.WriteLine() }
+      Write-Host $stdout.TrimEnd()
+    }
+    $logWriter.WriteLine("===== STDERR =====")
+    if (-not [string]::IsNullOrEmpty($stderr)) {
+      $logWriter.Write($stderr)
+      if (-not $stderr.EndsWith([Environment]::NewLine)) { $logWriter.WriteLine() }
+      Write-Host $stderr.TrimEnd() -ForegroundColor Yellow
     }
 
     $exitCode = [int]$process.ExitCode
@@ -181,10 +170,14 @@ function Invoke-LoggedProcess {
       Write-Host "[EXIT-FAIL] $Name exit code $exitCode" -ForegroundColor Red
     }
     return $exitCode
+  } catch {
+    $processError = $_.Exception.ToString()
+    $logWriter.WriteLine("PROCESS_ERROR: $processError")
+    Write-Host "[PROCESS-FAIL] $Name" -ForegroundColor Red
+    Write-Host $processError
+    throw
   } finally {
     $logWriter.Dispose()
-    $process.remove_OutputDataReceived($stdoutHandler)
-    $process.remove_ErrorDataReceived($stderrHandler)
     $process.Dispose()
   }
 }
