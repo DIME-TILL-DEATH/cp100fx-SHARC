@@ -28,4 +28,4 @@ DEV_BOARD PN_EB_V1A: CLKIN 25 MHz; MCLK DAI_P08, BICK DAI_P06, LRCK DAI_P09; ADC
 
 ## Сборка
 
-CCES 2.12.1. Открыть каталог `sharc-cces/` как Existing Project. Сборку и детали toolchain см. [docs/AGENTS.md](../docs/AGENTS.md) и проектные настройки CCES.
+CCES 2.12.1. Открыть каталог `sharc-cces/` как Existing Project. Для повторяемой локальной проверки NAM из корня репозитория запустить `.\run-nam-tests.ps1`. Скрипт выполняет host C/Python + UBSan, собирает основное приложение Debug/Release и отдельный streaming-layer harness Debug/Release. Release DXE для ручного запуска в ADSP-21489 Cycle Accurate Simulator находится в `../SHARC-NAM-tests/<run-id>/artifacts/cces-stream-layer/Release/cp100fx_sharc.dxe`. Сам симулятор скрипт не запускает; сборка DXE не считается прохождением target-теста. Подробный протокол — в [A2-Full plan](../docs/nam/a2-full-sharc-plan.md#cces-streaming-layer-target-harness-24122026).

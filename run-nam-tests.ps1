@@ -31,9 +31,11 @@ $requiredPaths = @(
   ".project",
   ".cproject",
   "tests\nam\Makefile",
-  "tests\nam\target\nam_a2_simd_pair_asm_bench.c",
+  "tests\nam\target\nam_a2_stream_layer_bench.c",
   "source\nam\nam_a2_simd.c",
-  "source\nam\nam_a2_simd.h"
+  "source\nam\nam_a2_simd.h",
+  "source\nam\nam_a2_stream_layer.c",
+  "source\nam\nam_a2_stream_layer.h"
 )
 $missingPaths = @($requiredPaths | Where-Object {
   -not (Test-Path -LiteralPath (Join-Path $SharcDir $_) -PathType Leaf)
@@ -44,8 +46,12 @@ if ($missingPaths.Count -gt 0) {
 }
 
 $InputSimdSource = Join-Path $SharcDir "source\nam\nam_a2_simd.c"
-$InputBenchSource = Join-Path $SharcDir "tests\nam\target\nam_a2_simd_pair_asm_bench.c"
+$InputStreamSource = Join-Path $SharcDir "source\nam\nam_a2_stream_layer.c"
+$InputStreamHeader = Join-Path $SharcDir "source\nam\nam_a2_stream_layer.h"
+$InputBenchSource = Join-Path $SharcDir "tests\nam\target\nam_a2_stream_layer_bench.c"
 $SimdSourceHash = (Get-FileHash -LiteralPath $InputSimdSource -Algorithm SHA256).Hash
+$StreamSourceHash = (Get-FileHash -LiteralPath $InputStreamSource -Algorithm SHA256).Hash
+$StreamHeaderHash = (Get-FileHash -LiteralPath $InputStreamHeader -Algorithm SHA256).Hash
 $BenchSourceHash = (Get-FileHash -LiteralPath $InputBenchSource -Algorithm SHA256).Hash
 
 $OutputBase = Join-Path (Split-Path -Parent $RepoRoot) "SHARC-NAM-tests"
@@ -58,7 +64,9 @@ New-Item -ItemType Directory -Force -Path $LogsDir, $ArtifactsDir, $StagingDir |
 $script:Results = New-Object System.Collections.Generic.List[object]
 $inputManifest = @(
   "Checkout nam_a2_simd.c SHA256: $SimdSourceHash"
-  "Checkout target harness SHA256: $BenchSourceHash"
+  "Checkout nam_a2_stream_layer.c SHA256: $StreamSourceHash"
+  "Checkout nam_a2_stream_layer.h SHA256: $StreamHeaderHash"
+  "Checkout streaming-layer target harness SHA256: $BenchSourceHash"
 )
 [System.IO.File]::WriteAllLines((Join-Path $RunRoot "build-inputs.txt"), $inputManifest, (New-Object System.Text.UTF8Encoding($false)))
 
@@ -338,67 +346,70 @@ if ($SkipCCES) {
       $null = Invoke-CcesConfiguration -CcesPath $ccesPath -ProjectDir $appProject -WorkspaceDir $appWorkspace -Configuration "Release" -LogPath (Join-Path $LogsDir "cces-app-release.log") -ArtifactLabel "CCES application"
       Collect-CcesArtifacts -ProjectDir $appProject -Destination (Join-Path $ArtifactsDir "cces-app")
 
-      # Standalone kernel harness. Keep generated system/LDF; remove application sources.
-      $benchProject = Join-Path $StagingDir "cces-simd-bench"
+      # Standalone streaming-layer harness. Keep generated system/LDF; remove application sources.
+      $benchProject = Join-Path $StagingDir "cces-stream-layer"
       Copy-DirectoryContents -Source $SharcDir -Destination $benchProject
       $sourceDir = Join-Path $benchProject "source"
       if (Test-Path -LiteralPath $sourceDir) { Remove-Item -LiteralPath $sourceDir -Recurse -Force }
       $namDir = Join-Path $sourceDir "nam"
       New-Item -ItemType Directory -Force -Path $namDir | Out-Null
-      Copy-Item (Join-Path $SharcDir "source\nam\nam_a2_simd.c") $namDir
-      Copy-Item (Join-Path $SharcDir "source\nam\nam_a2_simd.h") $namDir
-      $benchSource = Get-Content -LiteralPath (Join-Path $SharcDir "tests\nam\target\nam_a2_simd_pair_asm_bench.c") -Raw
-      $benchSource = $benchSource.Replace('"../../../source/nam/nam_a2_simd.h"', '"nam_a2_simd.h"')
-      $benchFile = Join-Path $namDir "nam_a2_simd_pair_asm_bench.c"
+      foreach ($file in @("nam_a2_simd.c", "nam_a2_simd.h", "nam_a2_stream_layer.c", "nam_a2_stream_layer.h")) {
+        Copy-Item (Join-Path $SharcDir ("source\nam\" + $file)) $namDir
+      }
+      $benchSource = Get-Content -LiteralPath $InputBenchSource -Raw
+      $benchFile = Join-Path $namDir "nam_a2_stream_layer_bench.c"
       [System.IO.File]::WriteAllText($benchFile, $benchSource, (New-Object System.Text.UTF8Encoding($false)))
 
       $stagedSimdHash = (Get-FileHash -LiteralPath (Join-Path $benchProject "source\nam\nam_a2_simd.c") -Algorithm SHA256).Hash
+      $stagedStreamHash = (Get-FileHash -LiteralPath (Join-Path $benchProject "source\nam\nam_a2_stream_layer.c") -Algorithm SHA256).Hash
       $stagedBenchHash = (Get-FileHash -LiteralPath $benchFile -Algorithm SHA256).Hash
-      $stagedBenchText = Get-Content -LiteralPath $benchFile -Raw
-      $expectedBenchText = (Get-Content -LiteralPath $InputBenchSource -Raw).Replace('"../../../source/nam/nam_a2_simd.h"', '"nam_a2_simd.h"')
-      if ($stagedSimdHash -ne $SimdSourceHash -or $stagedBenchText -cne $expectedBenchText) {
-        throw "Staged SIMD benchmark sources do not match the checkout inputs."
+      if ($stagedSimdHash -ne $SimdSourceHash -or $stagedStreamHash -ne $StreamSourceHash -or
+          (Get-Content -LiteralPath $benchFile -Raw) -cne (Get-Content -LiteralPath $InputBenchSource -Raw)) {
+        throw "Staged streaming-layer harness sources do not match the checkout inputs."
       }
       Add-Content -LiteralPath (Join-Path $RunRoot "build-inputs.txt") "Staged nam_a2_simd.c SHA256: $stagedSimdHash"
-      Add-Content -LiteralPath (Join-Path $RunRoot "build-inputs.txt") "Staged harness SHA256: $stagedBenchHash"
+      Add-Content -LiteralPath (Join-Path $RunRoot "build-inputs.txt") "Staged nam_a2_stream_layer.c SHA256: $stagedStreamHash"
+      Add-Content -LiteralPath (Join-Path $RunRoot "build-inputs.txt") "Staged streaming-layer harness SHA256: $stagedBenchHash"
 
-      $benchWorkspace = Join-Path $StagingDir "workspace-simd-bench"
-      $benchDebug = Invoke-CcesConfiguration -CcesPath $ccesPath -ProjectDir $benchProject -WorkspaceDir $benchWorkspace -Configuration "Debug" -LogPath (Join-Path $LogsDir "cces-simd-bench-debug.log") -ArtifactLabel "CCES SIMD harness"
-      $benchRelease = Invoke-CcesConfiguration -CcesPath $ccesPath -ProjectDir $benchProject -WorkspaceDir $benchWorkspace -Configuration "Release" -LogPath (Join-Path $LogsDir "cces-simd-bench-release.log") -ArtifactLabel "CCES SIMD harness"
-      Collect-CcesArtifacts -ProjectDir $benchProject -Destination (Join-Path $ArtifactsDir "cces-simd-bench")
+      $benchWorkspace = Join-Path $StagingDir "workspace-stream-layer"
+      $benchDebug = Invoke-CcesConfiguration -CcesPath $ccesPath -ProjectDir $benchProject -WorkspaceDir $benchWorkspace -Configuration "Debug" -LogPath (Join-Path $LogsDir "cces-stream-layer-debug.log") -ArtifactLabel "CCES streaming-layer harness"
+      $benchRelease = Invoke-CcesConfiguration -CcesPath $ccesPath -ProjectDir $benchProject -WorkspaceDir $benchWorkspace -Configuration "Release" -LogPath (Join-Path $LogsDir "cces-stream-layer-release.log") -ArtifactLabel "CCES streaming-layer harness"
+      Collect-CcesArtifacts -ProjectDir $benchProject -Destination (Join-Path $ArtifactsDir "cces-stream-layer")
       $benchDxe = Join-Path (Join-Path $benchProject "Release") "cp100fx_sharc.dxe"
+      if (-not (Test-Path -LiteralPath $benchDxe -PathType Leaf)) { throw "Release streaming-layer DXE is missing: $benchDxe" }
       $benchDxeHash = (Get-FileHash -LiteralPath $benchDxe -Algorithm SHA256).Hash
-      $publishedDxe = Join-Path (Join-Path $ArtifactsDir "cces-simd-bench\Release") "cp100fx_sharc.dxe"
-      Add-Content -LiteralPath (Join-Path $RunRoot "build-inputs.txt") "SIMD harness Release DXE SHA256: $benchDxeHash"
+      $publishedDxe = Join-Path (Join-Path $ArtifactsDir "cces-stream-layer\Release") "cp100fx_sharc.dxe"
+      Add-Content -LiteralPath (Join-Path $RunRoot "build-inputs.txt") "Streaming-layer Release DXE SHA256: $benchDxeHash"
       Write-Host "SIMULATOR DXE: $publishedDxe"
       Write-Host "SIMULATOR DXE SHA256: $benchDxeHash"
 
       $simInfo = @"
-The standalone ADSP-21489 benchmark harness was built, but this script does not launch CCES Cycle Accurate Simulator.
-No simulator CLI invocation is assumed because it is not configured in this repository.
+Load this Release DXE in CCES:
+  artifacts\cces-stream-layer\Release\cp100fx_sharc.dxe
 
-Load this DXE in CCES:
-  artifacts\cces-simd-bench\Release\cp100fx_sharc.dxe
+Select ADSP-21489 Cycle Accurate Simulator and run to completion. Save the complete console output.
+Expected output includes:
+  CHECK streaming_layer taps=6 dilation=3 PASS ...
+  CHECK streaming_layer taps=15 dilation=13 PASS ...
+  status=2 checks=... failure_code=0
+  cycles taps=6 min=... avg=... max=... cycles/sample
+  cycles taps=15 min=... avg=... max=... cycles/sample
+  A2 streaming-layer target tests: PASS
 
-Select ADSP-21489 Cycle Accurate Simulator and run to completion. Save the console output.
-Expected output includes both one-pair and full eight-channel convolution:
-  taps=6 scalar_pair ...
-  taps=6 asm_pair ...
-  taps=6 scalar_conv8 ...
-  taps=6 asm_conv8 ...
-  taps=15 scalar_pair ...
-  taps=15 asm_pair ...
-  taps=15 scalar_conv8 ...
-  taps=15 asm_conv8 ...
-  checksum=...
+The volatile result block g_nam_a2_stream_layer_results is also available in CCES Expressions:
+  magic == 0x4e415354 marks completed execution
+  status == 2 means numerical checks passed; status == 3 means failure
+  checks_completed counts output/sum/history comparisons
+  failure_taps/dilation/code/frame/channel identify the first failure
+  cycles[0] and cycles[1] contain min/average/max cycles per layer sample
 
-A successful build is NOT a successful simulator test. Inspect the generated listing and confirm that the actual MAC instruction executes with PEYEN and BDCST1 active before accepting dual-PE operation.
+A successful build is NOT a simulator pass. The DXE must run to completion and report status=2.
 "@
       [System.IO.File]::WriteAllText((Join-Path $ArtifactsDir "SIMULATOR_REQUIRED.txt"), $simInfo, (New-Object System.Text.UTF8Encoding($false)))
       if ($benchDebug -and $benchRelease) {
-        Add-Result "Target harness simulator run" "BUILT_NOT_RUN" "Standalone Debug/Release DXE built. Run manually in CCES Simulator; see artifacts\SIMULATOR_REQUIRED.txt."
+        Add-Result "Target streaming-layer simulator run" "BUILT_NOT_RUN" "Standalone Debug/Release DXE built. Run Release DXE manually in CCES Simulator; see artifacts\SIMULATOR_REQUIRED.txt."
       } else {
-        Add-Result "Target harness simulator run" "BLOCKED" "Standalone harness did not build; see CCES SIMD harness logs."
+        Add-Result "Target streaming-layer simulator run" "BLOCKED" "Standalone harness did not build; see CCES streaming-layer logs."
       }
     }
   } catch {
@@ -440,5 +451,5 @@ if ($failed) {
   Write-Host "One or more checks failed. Review summary.txt and logs."
   exit 1
 }
-Write-Host "Automated checks completed. Review the simulator step before accepting the SIMD candidate."
+Write-Host "Automated checks completed. Review the simulator step before accepting the streaming-layer baseline."
 exit 0

@@ -585,3 +585,34 @@ For the supported topology (21 × 6-tap and 2 × 15-tap layers):
 The pair-packed convolution storage adds exactly 184 guard words (736 bytes) relative to the 12,146-word scalar packed model. The pair-packed model total is 12,330 words. If the N2 receive buffer and final pair-packed weights coexist, the listed receive + final-weight + history objects total 75,446 words (301,784 bytes), approximately 46.1% of the ADSP-21489 163,840 32-bit-word internal SRAM capacity. This is only an aggregate lower-bound inventory: it excludes application code/data, stack/heap, audio DMA buffers, scratch and alignment/fragmentation. It does not prove that the objects fit the actual LDF memory blocks.
 
 The existing linker experiment showed that a three-copy scalar arrangement (receive + source + packed) is sensitive to link order, while reusing the receive buffer for the scalar packed weights linked. The current pair packer requires distinct source and destination pointers and its destination is 184 words larger than the scalar model. Therefore **in-place receive-buffer reuse is not yet established for the pair-packed layout**. Evaluate a receive buffer with at least 12,330 words of capacity, safe decode/packing into final PM, or cold staging in verified SDRAM. Keep the 23 history rings split across translation units. The final choice must be proven by the Release linker map.
+
+## CCES streaming-layer target harness (24.12.2026)
+
+A standalone ADSP-21489 harness is provided at
+\`sharc-cces/tests/nam/target/nam_a2_stream_layer_bench.c\`. The Windows
+\`run-nam-tests.ps1\` runner stages a minimal CCES project containing
+\`nam_a2_simd.c\` (for the existing pair-weight packer),
+\`nam_a2_stream_layer.c\`, their headers and the harness. It preserves the
+generated system/LDF, builds Debug and Release DXEs, and leaves the checkout
+untouched. The Release artifact is
+\`artifacts/cces-stream-layer/Release/cp100fx_sharc.dxe\` under the external
+\`SHARC-NAM-tests/<run-id>/\` report directory.
+
+The harness compares the target C layer against an independent scalar oracle
+for 6 taps/dilation 3 and 15 taps/dilation 13; repeated ring wrap; residual
+output and final-layer activation-only output; per-channel output and
+activation sum; exact history contents and write-position progression. It
+also reports a short isolated cycles/sample profile for each case.
+
+The volatile global \`g_nam_a2_stream_layer_results\` remains available in
+CCES Expressions if stdout is unavailable. Completion marker:
+\`magic=0x4e415354\`; \`status=2\` means numerical checks passed and
+\`status=3\` means failure. Harness build ID: \`0x53545231\`.
+
+**Validation status:** source and runner are prepared, but the updated runner
+has not yet been executed by the owner and the new DXE has not yet been run in
+the simulator. A successful CCES build is not a simulator pass. Run the
+Release DXE in the ADSP-21489 Cycle Accurate Simulator and return the full
+console output (or the global result structure if stdout is unavailable).
+Only after numerical parity and Release map review should the strided PEx/PEy
+kernel be attempted.

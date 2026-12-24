@@ -257,6 +257,37 @@ worst-case timing pass.
 - Active branch: `feature/nam-a2-full-streaming`, created from the published `dev` baseline. The previously discussed `feature/nam-a2-simd` name was not present as a published remote branch when this work started.
 - Added `nam_a2_stream_layer_process8()` and host test `test_a2_stream_layer.c`; Makefile includes the new test target. It is a C pair-major baseline with direct dilation-aware ring reads, not yet a PEx/PEy kernel.
 - The new test covers 6 taps/dilation 3 and 15 taps/dilation 13, repeated ring wraps, residual output, activation sum and final-layer no-residual mode. **Not run yet**: no host/UBSan, CCES, simulator or board result is claimed.
-- Immediate next action: run host suite and UBSan, fix any issues, then add a dedicated CCES target harness and inspect Release map/listing. Only after these gates should the strided SIMD kernel and multi-layer integration proceed.
+- A dedicated CCES target harness is now added at `sharc-cces/tests/nam/target/nam_a2_stream_layer_bench.c`; `run-nam-tests.ps1` stages it as an isolated project and builds Debug/Release DXEs. Neither the updated runner nor this new target harness has yet been run by the owner. Only after simulator parity and Release map inspection should the strided SIMD kernel and multi-layer integration proceed.
 - Confirmed independent baseline: paired ASM harness v5 passed 18/18 grouped checks in the simulator; Release conv8 measured 499/808 cycles for 6/15 taps. The extrapolated convolution-only A2-Full cost remains 12,095 cycles/sample (131.2% of raw 9,216-cycle budget), so real-time closure is not achieved.
 - The complete layer is not integrated into `nam_a2_scalar_process_block()`, the 23-layer production path or the audio callback. Existing SPORT/DMA/SRU and 32-frame audio architecture remain unchanged.
+
+
+## Local CCES test workflow for the streaming layer (24.12.2026)
+
+The existing Windows runner \`run-nam-tests.ps1\` is extended. It still runs
+host C/Python tests and UBSan, builds the full CCES application in
+Debug/Release, and now also builds an isolated streaming-layer harness in
+Debug/Release. The Release DXE is published at:
+
+\`../SHARC-NAM-tests/<run-id>/artifacts/cces-stream-layer/Release/cp100fx_sharc.dxe\`
+
+The harness tests both supported convolution shapes (6 taps/dilation 3 and
+15 taps/dilation 13), repeated ring wrap, residual and final-layer modes,
+activation accumulation and history progression. It reports cycles/sample
+for the layer. It does not call the audio callback or touch SPORT/DMA/SRU.
+
+Owner workflow:
+1. Checkout \`feature/nam-a2-full-streaming\` and run
+   \`.\run-nam-tests.ps1\` from the repository root.
+2. Open the generated Release DXE in CCES and select the ADSP-21489 Cycle
+   Accurate Simulator.
+3. Run to completion and send the full console output. If stdout is absent,
+   inspect \`g_nam_a2_stream_layer_results\` in Expressions/Memory and send
+   all fields, including \`magic\`, \`status\`, \`checks_completed\`, failure
+   fields and both cycle rows.
+4. DXE build success alone is not a target test pass. Require
+   \`magic=0x4e415354\` and \`status=2\`, then review numerical output and
+   cycle data before proceeding.
+
+The runner has not yet been executed against this change; no CCES build or
+simulator result is claimed here.
