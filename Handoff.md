@@ -124,3 +124,14 @@ post-loop MAC consumes the final prefetched term. The decrement was removed,
 so LCNTR receives `taps * 8` directly. This correction still requires a fresh
 CCES Release build and Cycle Accurate Simulator run; do not treat it as
 numerically verified until both 6- and 15-tap cases pass.
+
+
+## Paired-ASM follow-up diagnostics (24.12.2026)
+
+The owner reran the Release simulator after removing the pre-loop LCNTR
+count decrement; 6-tap still fails with `failure_code=2` and zero completed
+checks. The decrement change is therefore not a confirmed root-cause fix.
+Harness result version 2 adds `failure_index`, `failure_expected` and
+`failure_actual`. For code 2, the output pair is index / 2 and the lane is
+index % 2. Rebuild and use these values to localize the first mismatch before
+further assembly changes. The candidate remains numerically unverified.
