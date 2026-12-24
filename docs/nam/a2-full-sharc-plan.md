@@ -303,3 +303,27 @@ The runner recognizes both `ccesc.exe` (CCES 2.12.1 installation used for this
 project) and legacy `eclipsec.exe`, including explicit `-CcesExe`, `CCES_EXE`,
 `CCES_HOME` and `ADI_CCES_HOME` configuration. It still builds only; simulator
 execution remains a manual step.
+
+
+## Simulator result capture without stdout
+
+The first standalone harness used `printf()` for cycle reports. The owner
+confirmed that the CCES Cycle Accurate Simulator Console showed only DXE load
+messages; the simulated program reached the library post-`main()` idle loop,
+but no stdout transport was configured. An empty Console therefore cannot be
+interpreted as a harness pass or failure.
+
+The target harness now exports a global volatile result block named
+`g_nam_a2_simd_bench_results`. Inspect it in CCES Expressions after the
+program reaches `.lib_prog_term_loop`; no UART, semihosting or printf
+redirection is required. `magic == 0x4e414d42` means the block is complete.
+`status == 2` means all 512 numerical checks passed; `status == 3` means a
+check failed, with `failure_taps` and `failure_code` identifying the case.
+`status == 1` means the harness did not finish.
+
+The `cycles[2][4][3]` array stores cycles/call as
+`[tap case: 0=6, 1=15][kernel: 0=scalar pair, 1=ASM pair,
+2=scalar conv8, 3=ASM conv8][statistic: 0=min, 1=average, 2=max]`.
+`checks_completed` counts successful numerical checks and `checksum` stores
+the final checksum. Rebuild the isolated harness and rerun it in the
+ADSP-21489 Cycle Accurate Simulator before evaluating this candidate.
