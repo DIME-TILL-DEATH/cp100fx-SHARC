@@ -291,3 +291,17 @@ Owner workflow:
 
 The runner has not yet been executed against this change; no CCES build or
 simulator result is claimed here.
+
+
+## Streaming-layer simulator result and next optimization (24.12.2026)
+
+Owner-run Release DXE result: PASS in ADSP-21489 Cycle Accurate Simulator.
+- 6 taps / dilation 3: 60 frames, PASS.
+- 15 taps / dilation 13: 561 frames, PASS.
+- 5,589 comparisons; \`magic=0x4e415354\`, \`status=2\`, \`failure_code=0\`.
+- 1,075 cycles/sample for 6 taps; 2,089 cycles/sample for 15 taps.
+
+For 21 × 6-tap + 2 × 15-tap layers, isolated layer-only projection:
+\`21*1075 + 2*2089 = 26,753 cycles/sample\`, approximately 2.90× the 9,216-cycle raw sample budget. This excludes head and audio callback/I/O costs and is not a full-model measurement. The C implementation is a validated correctness baseline, not real-time ready.
+
+Next task: implement a direct-ring, dilation-aware PEx/PEy pair convolution kernel. It must process 8 contiguous input channels per tap and advance between tap columns by dilation with ring wrap, without a gathered history buffer. Keep the C path as fallback. Extend target tests for C-vs-ASM numerical parity, activation sums, history/write position, MODE1 restoration and cycles/sample. Do not change audio callback, SPORT/DMA/SRU or block size.
