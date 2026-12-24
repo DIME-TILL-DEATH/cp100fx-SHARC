@@ -359,3 +359,22 @@ PrimIO halt/host transfer therefore cannot contaminate the reported kernel
 measurements. The Release link continues to use the normal runtime libraries;
 the Debug System Libraries linker option is not enabled merely to obtain
 symbols or PrimIO output.
+
+
+## Paired-ASM simulator failure: loop trip count
+
+The first Release simulator run with the memory/PrimIO result channels completed
+and reported `status=3`, `failure_taps=6`, `failure_code=2`, `checks_completed=0`. This
+is a numerical mismatch in the 8-output ASM wrapper before any cycle measurement;
+zero cycle fields are expected and are not performance data.
+
+Inspection found an off-by-one in the pipelined pair kernel. The SHARC hardware
+loop convention used by the HX reference is `LCNTR=N` for a dot product of N
+products: the DO body executes N-1 times, with the final prefetched product
+accumulated after the loop. The candidate had decremented the input count before
+loading LCNTR, so it accumulated only N-1 products. The decrement was removed;
+LCNTR now receives `taps * 8` directly. This is a source-level correction, not yet
+validated on the simulator. Rebuild the isolated Release harness and require
+both 6- and 15-tap checks to pass before interpreting cycles or claiming SIMD
+correctness. If it still fails, inspect the first pair's two output values and
+the generated instruction listing around the DO loop.
