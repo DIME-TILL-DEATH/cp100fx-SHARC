@@ -93,7 +93,6 @@
 					</folderInfo>
 					<sourceEntries>
 						<entry excluding="system" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
-						
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="system"/>
 					</sourceEntries>
 				</configuration>
@@ -160,6 +159,7 @@
 									<listOptionValue builtIn="false" value="&quot;${OutDir}/system/startup_ldf&quot;"/>
 								</option>
 								<option id="linker.option.misrachecksrcfiles.544911648" name="-misra-no-cross-module" superClass="linker.option.misrachecksrcfiles" useByScannerDiscovery="false" value="true" valueType="boolean"/>
+								<option id="linker.option.gensymbolmap.759513613" superClass="linker.option.gensymbolmap" value="true" valueType="boolean"/>
 								<inputType id="linker.doj.input.1494947253" name="Object Files" superClass="linker.doj.input"/>
 							</tool>
 							<tool id="sharc.toolchain.archiver.1735757088" name="CrossCore SHARC Archiver" superClass="sharc.toolchain.archiver">
@@ -193,7 +193,6 @@
 					</folderInfo>
 					<sourceEntries>
 						<entry excluding="system" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
-						
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="system"/>
 					</sourceEntries>
 				</configuration>
