@@ -90,7 +90,6 @@ static int run_case(unsigned int taps, unsigned int dilation)
     unsigned int i, frame, position = 0u, expected_position = 0u;
     const unsigned int ring_length = (taps - 1u) * dilation + 1u;
     const unsigned int history_count = ring_length * CHANNELS;
-    const unsigned int pair_count = 4u * (taps * 16u + 2u);
 
     memset(history, 0, sizeof(history));
     memset(expected_history, 0, sizeof(expected_history));
@@ -149,17 +148,65 @@ static int run_case(unsigned int taps, unsigned int dilation)
         }
     }
 
-    /* Last-layer mode must return activation and still update the ring. */
-    for (i = 0u; i < CHANNELS; ++i)
-        input[i] = random_value();
-    if (nam_a2_stream_layer_process8(
-            input, random_value(), output, activation_sum, history,
-            ring_length, &position, pair_conv, conv_bias, input_mixin,
-            0, residual_bias, taps, dilation, 0) != 0) {
-        printf("last-layer mode rejected null residual weights\n");
-        return 6;
+    /* Last-layer mode returns activation and still updates the ring. */
+    {
+        const float sample = random_value();
+        unsigned int column;
+        unsigned int tap;
+        unsigned int input_channel;
+        unsigned int channel;
+        const unsigned int back = (taps - 1u) * dilation;
+
+        for (i = 0u; i < CHANNELS; ++i) {
+            input[i] = random_value();
+            expected_history[expected_position * CHANNELS + i] = input[i];
+        }
+        column = expected_position >= back ? expected_position - back :
+                 expected_position + ring_length - back;
+        for (channel = 0u; channel < CHANNELS; ++channel) {
+            float sum = conv_bias[channel];
+            unsigned int tap_column = column;
+            for (tap = 0u; tap < taps; ++tap) {
+                for (input_channel = 0u; input_channel < CHANNELS;
+                     ++input_channel)
+                    sum += expected_history[tap_column * CHANNELS + input_channel] *
+                           source_conv[(tap * CHANNELS + input_channel) *
+                                       CHANNELS + channel];
+                tap_column += dilation;
+                if (tap_column >= ring_length)
+                    tap_column -= ring_length;
+            }
+            sum += input_mixin[channel] * sample;
+            expected_output[channel] = sum >= 0.0f ? sum : sum * 0.01f;
+            expected_sum[channel] += expected_output[channel];
+        }
+        expected_position = expected_position + 1u == ring_length ?
+                           0u : expected_position + 1u;
+
+        if (nam_a2_stream_layer_process8(
+                input, sample, output, activation_sum, history,
+                ring_length, &position, pair_conv, conv_bias, input_mixin,
+                0, residual_bias, taps, dilation, 0) != 0) {
+            printf("last-layer mode rejected null residual weights\n");
+            return 6;
+        }
+        if (position != expected_position) {
+            printf("last-layer write position mismatch\n");
+            return 7;
+        }
+        for (i = 0u; i < CHANNELS; ++i) {
+            if (!close_enough(output[i], expected_output[i]) ||
+                !close_enough(activation_sum[i], expected_sum[i])) {
+                printf("last-layer activation mismatch: channel=%u\n", i);
+                return 8;
+            }
+        }
+        if (memcmp(history, expected_history,
+                   history_count * sizeof(float)) != 0) {
+            printf("last-layer history mismatch\n");
+            return 9;
+        }
     }
-    (void)pair_count;
     return 0;
 }
 
