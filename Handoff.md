@@ -1,10 +1,10 @@
 # HANDOFF — CP100FX SHARC
 
-> **25.12.2026 — FULL A2-FULL PIPELINE TARGET PASS; isolated memory gate closed.** Next: production SRAM layout, IRQ/ABI, N2P1 loading/STM32 compatibility and audio-path deadline. No repeated work on closed tests or discarded SIMD kernels. PR #5 stays Draft; dev unchanged.
+> **25.12.2026 — FULL A2-FULL PIPELINE TARGET PASS; isolated memory gate closed.** Next: production SRAM layout, IRQ/ABI, N2P1 loading/STM32 compatibility and audio-path deadline. No repeated work on closed tests or discarded SIMD kernels. Validated isolated pipeline is the baseline for production integration on dev; PR #5 covers the kernel milestone.
 
 ## Репозитории и правила
 
-[cp100fx-SHARC](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC), working branch `feature/nam-a2-full-streaming`, [PR #5](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/pull/5), integration base dev. [STM32 pangaea_cp100fx](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx). Shared protocol changes coordinated in both repos. [AGENTS.md](AGENTS.md), [ROADMAP.md](ROADMAP.md), [docs](docs/README.md). Owner runs CCES/target; do not claim new validation or repeat tests without touched code/concrete fault.
+[cp100fx-SHARC](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC), kernel milestone branch `feature/nam-a2-full-streaming`, [PR #5](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/pull/5), integration base dev. [STM32 pangaea_cp100fx](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx). Shared protocol changes coordinated in both repos. [AGENTS.md](AGENTS.md), [ROADMAP.md](ROADMAP.md), [docs](docs/README.md). Owner runs CCES/target; do not claim new validation or repeat tests without touched code/concrete fault.
 
 ## Аппаратная база
 
@@ -35,4 +35,4 @@ map(2): 187 NW kernel + 362 NW ABI words; 198 scratch, 696 MODEL, both hot pools
 1. Inspect production application LDF, map, DMA, stack/heap and state; transplant verified hot reservations, allocate non-overlapping N2P1 staging (12639 words for fixed image) and ABI save. No test fixture or duplicate reference weights/history in production.
 2. Review IRQ/ABI ownership and interrupt dispatch. The isolated bridge masks interrupts, assumes scalar primary-register C entry and is non-reentrant. Do not mask an entire audio block blindly.
 3. Coordinate STM32 transport and word order; validate host topology and complete target image before writing hot memory. Load/reset/activate outside callback, no concurrent mutation; safe bypass/failure handling.
-4. Verify integrated Release map and trained-model parity; measure complete 32-frame callback with ISR/DMA contention in simulator and on DEV_BOARD, no underrun/overrun and measured headroom. PR #5 stays Draft.
+4. Verify integrated Release map and trained-model parity; measure complete 32-frame callback with ISR/DMA contention in simulator and on DEV_BOARD, no underrun/overrun and measured headroom. Production integration is a separate milestone; isolated PASS does not close the production gates.

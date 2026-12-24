@@ -17,7 +17,7 @@ STM32F405 controls device/UI/model transfer, ADSP-21489 real-time DSP, AK4621 st
 1. Inspect production application LDF, map, DMA, stack/heap and state; transplant verified hot reservations, allocate non-overlapping N2P1 staging (12639 words for fixed image) and ABI save. No test fixture or duplicate reference weights/history in production.
 2. Review IRQ/ABI ownership and interrupt dispatch. The isolated bridge masks interrupts, assumes scalar primary-register C entry and is non-reentrant. Do not mask an entire audio block blindly.
 3. Coordinate STM32 transport and word order; validate host topology and complete target image before writing hot memory. Load/reset/activate outside callback, no concurrent mutation; safe bypass/failure handling.
-4. Verify integrated Release map and trained-model parity; measure complete 32-frame callback with ISR/DMA contention in simulator and on DEV_BOARD, no underrun/overrun and measured headroom. PR #5 stays Draft.
+4. Verify integrated Release map and trained-model parity; measure complete 32-frame callback with ISR/DMA contention in simulator and on DEV_BOARD, no underrun/overrun and measured headroom. Production integration is a separate milestone; isolated PASS does not close the production gates.
 
 ## Later
 
