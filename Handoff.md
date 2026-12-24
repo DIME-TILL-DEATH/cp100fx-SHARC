@@ -37,7 +37,7 @@
 - Приоритет — максимально быстрая inference реализация: общий A2 reference → converter → A2-Full two-PE/SIMD → A2-Lite → A1.
 - Независимый A2 reference поддерживает 3- и 8-канальные конфигурации; первым оптимизируется A2-Full (8 каналов). Код hx-stomp-nam не копируется.
 - Scalar backend (prepacked traversal-order weights, segmented rings, block API до 32 frames) остаётся correctness baseline: host tests Lite/Full и CCES Debug/Release проходили; A2-Full в simulator совпадал с reference бит в бит. Release: 52,933 cycles/sample (1,693,883 на блок) при бюджете 9,216 — в 5.7 раза больше. С тремя копиями весов линковка зависит от порядка объектов; подробности в [docs/nam/a2-full-sharc-plan.md](docs/nam/a2-full-sharc-plan.md). На плате не запускался.
-- Собственные SHARC kernels используют идеи SIMD, pairwise weight layout и memory scheduling из [nocaseguy/hx-stomp-nam](https://github.com/nocaseguy/hx-stomp-nam); автор и проект указываются в NAM documentation. Ветка `feature/nam-a2-simd` содержит изолированные эксперименты, не интегрированные в streaming/audio path.
+- Собственные SHARC kernels используют идеи SIMD, pairwise weight layout и memory scheduling из [nocaseguy/hx-stomp-nam](https://github.com/nocaseguy/hx-stomp-nam); автор и проект указываются в NAM documentation. Paired-ASM подтверждён harness v5, но пока не интегрирован в streaming/audio path; актуальная работа ведётся в `feature/nam-a2-full-streaming`.
 - NAM вызывается из существующего audio block callback; SPORT/DMA/SRU architecture не меняется.
 - Подробности и критерии: [docs/nam-sharc-porting.md](docs/nam-sharc-porting.md).
 
