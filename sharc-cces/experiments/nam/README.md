@@ -53,22 +53,53 @@ N2 receive buffer is allocated at this stage; future staging must not
 overlap the hot pools, scratch, or MODEL. The existing N2 v1 runtime does
 not consume N2P1 yet.
 
-## Validation boundary
+## Full-pipeline target harness (next owner run)
 
-Default application and streaming-layer CCES Debug/Release builds exclude
-`experiments/`. The dedicated project remains an idle probe and does not
-load model words or call the ASM. The owner supplied an updated Release map
-(`nam_a2_full_pipeline.map(1).xml`) confirming this layout: 187 NW code
-words, both 32,768-word NO_INIT pools, 696 MODEL words, 198 scratch words,
-X=0xC0004, AL=0xC000C, stack 0xBA068..0xBBFFE and heap
-0xBC000..0xBDFFE. Block 2 remainder is empty (31,816 words). No external
-memory is occupied. The isolated reservation/alignment gate is closed.
+The idle Release map has confirmed both hot reservations, MODEL and
+scratch alignment. The layout is unchanged; only the previously empty
+Block 2 remainder now also contains fixture and ABI-save input sections.
 
-1. Connect the N2P1 data supply and full pipeline target harness; inspect
-   generated listing, reset, address initialization, numerical parity,
-   long-wrap and MODE1 behavior.
-2. Measure full pipeline cycles/sample and validate production SRAM and
-   deadline separately. No production integration before those gates.
+From the repository root, generate the deterministic fixture once before
+building the isolated project:
 
-The new isolated Release map confirms linker reservations, not populated
-model data, numerical parity, execution or production memory fit.
+```powershell
+py -3 sharc-cces/experiments/nam/generate_pipeline_fixture.py
+```
+
+The generated header is ignored by Git. It uses the actual existing
+`nam_a2_full_pack.py::place/encode_image` to produce a full N2P1 image
+with 25 load segments and 25 ring descriptors. The separate chronological
+Core-order oracle generates 1280 expected outputs and snapshots of all 184
+layer activations every 32 frames; it does not use HX ring permutations or
+paired coefficients. No real model file or third-party Python package is
+needed. The C loader validates N2P1 header/CRC, bounds, exact topology,
+descriptors, bank separation and non-overlap before writing any hot data.
+It poisons all rings before reset so zeroing is actually tested.
+
+The separate CCES wrapper uses asm_sprt.h leaf entry/exit around hardware
+CALL/RTS, preserving the raw kernel's primary data/DAG registers and MODE1.
+It runs with interrupts masked; this is a non-reentrant isolated simulator
+bridge, not the production audio ABI. The original kernel loops remain
+unchanged.
+
+Build only Release of nam_a2_full_pipeline and run it in ADSP-21489 Cycle
+Accurate Simulator. Enable PrimIO console output as in prior target tests.
+The debugger result is `g_nam_a2_full_pipeline_results`.
+
+- build_id=0x46554c31, magic=0x4e414d46 when finished;
+- status=2 / stage=6 means complete pass; status=3 means failure;
+- stage 1 loader, 2 reset, 3 long run at 32 frames, 4 reset again,
+  5 replay in 1+7+24-frame calls, 6 done;
+- codes 101..108 loader validation, 20 MODE1, 31..33 reset,
+  40 output, 41 activation (zero-based layer/channel);
+- cycles are raw 32-frame call min/avg/max including ABI bridge and
+  EMUCLK read overhead, no reset, load, comparisons or printf;
+- numerical tolerance 2e-5*(1+abs(expected)); 1280 frames exceed the
+  largest 1196-column ring length. Each pass checks every output and all
+  layer activations at every block boundary.
+
+Send console output; if the build fails send the first diagnostic. A fresh
+Release map is useful with this run because the fixture and wrapper add
+sections, but do not rerun the previous idle probe or closed tests.
+No target build, parity, cycle result, or production memory fit is claimed
+for this revision until owner validation.

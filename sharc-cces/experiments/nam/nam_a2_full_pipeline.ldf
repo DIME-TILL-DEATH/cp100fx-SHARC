@@ -558,6 +558,12 @@ PROCESSOR p0
       /*$VDSG<insert-new-sections-at-the-end>                   */
       
 
+      /* Test fixture and ABI save area use only previously free Block 2. */
+      nam_pipeline_fixture_data
+      {
+         INPUT_SECTIONS( $OBJECTS(nam_fixture namabi) )
+      } > mem_block2_pm32_rest
+
       /* Dedicated HX-style A2-Full experimental sections. */
       nam_pipeline_code PM
       {

@@ -10,3 +10,6 @@ sharc-cces/Release/
 # Experimental NAM full-pipeline CCES build output
 sharc-cces/experiments/nam/Debug/
 sharc-cces/experiments/nam/Release/
+
+# Generated deterministic N2P1 target fixture
+sharc-cces/experiments/nam/nam_pipeline_fixture.generated.h
