@@ -89,20 +89,21 @@ class FullPipelinePackTests(unittest.TestCase):
             weight_pool = 0 if packer.BLOCK3[0] <= weight_base < packer.BLOCK3[1] else 1
             self.assertNotEqual(ring_pool, weight_pool, layer)
 
-    def test_experimental_pipeline_is_excluded_from_default_cces_builds(self):
+    def test_pending_pipeline_is_excluded_from_default_cces_builds(self):
         project_file = pathlib.Path(__file__).resolve().parents[2] / ".cproject"
         root = ET.parse(project_file).getroot()
         root_entries = root.findall(
-            ".//sourceEntries/entry[@kind='sourcePath'][@name='']"
+            ".//sourceEntries/entry[@kind='sourcePath'][@name='source']"
         )
         self.assertEqual(len(root_entries), 2)  # Debug and Release
         for entry in root_entries:
             excluded = set(entry.attrib.get("excluding", "").split("|"))
-            self.assertIn("experiments", excluded)
-    def test_cces_pipeline_project_and_memory_reservations(self):
-        project = pathlib.Path(__file__).resolve().parents[2] / "experiments" / "nam"
+            self.assertIn("nam/pipeline", excluded)
+
+    def test_pipeline_reference_memory_reservations(self):
+        project = pathlib.Path(__file__).resolve().parents[2] / "source" / "nam" / "pipeline"
         asm = (project / "nam_a2_full_pipeline.asm").read_text()
-        ldf = (project / "nam_a2_full_pipeline.ldf").read_text()
+        ldf = (project / "nam_a2_full_layout.ldf").read_text()
         self.assertIn(".SECTION/DM namscr;", asm)
         self.assertIn(".SECTION/PM/NW namcode;", asm)
         self.assertNotIn(".equ", asm.lower())
@@ -132,9 +133,9 @@ class FullPipelinePackTests(unittest.TestCase):
                              if packer.BLOCK1[0] <= a < packer.BLOCK1[1]), 30218)
         self.assertEqual(sum(n for a, n in hot_ranges
                              if packer.BLOCK3[0] <= a < packer.BLOCK3[1]), 32586)
-        self.assertTrue((project / ".project").is_file())
-        self.assertTrue((project / ".cproject").is_file())
-        self.assertTrue((project / "main.c").is_file())
+        self.assertTrue((project / "nam_pipeline_abi.asm").is_file())
+        self.assertTrue((project / "nam_pipeline_loader.c").is_file())
+        self.assertEqual(len(packer.encode_image(segments, rings)), 50556)
 
     def test_n2p1_header_and_crc(self):
         segments, rings = packer.place(synthetic_weights(), 8, packer.MODEL_BASE)

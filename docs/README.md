@@ -4,11 +4,13 @@
 
 | Документ | Назначение |
 |---|---|
-| [AGENTS.md](AGENTS.md) | Инженерные принципы, границы ответственности и карта исходников |
+| [AGENTS.md](../AGENTS.md) | Инженерные принципы, границы ответственности и карта исходников |
 | [board-pinout.md](board-pinout.md) | DEV_BOARD PN_EB_V1A: pin map и перемычки |
 | [sharc-electrical-and-firmware-guide.md](sharc-electrical-and-firmware-guide.md) | Электрическая архитектура, питание, codec/clock ownership и firmware |
 | [sharc-dsp.md](sharc-dsp.md) | STM32 ↔ SHARC SPI protocol, пакеты и runtime параметры |
-| [nam-sharc-porting.md](nam-sharc-porting.md) | NAM C reference, binary model loading, SHARC optimization, A2/A1 roadmap и hx-stomp-nam reference |
+| [nam-sharc-porting.md](nam-sharc-porting.md) | Текущая NAM architecture, N2/N2P1, ограничения и production integration |
+| [nam/a2-full-sharc-plan.md](nam/a2-full-sharc-plan.md) | Проверенный A2-Full pipeline, PASS, SRAM map и открытые production gates |
+| [nam/a2-full-n2p1-format.md](nam/a2-full-n2p1-format.md) | N2P1 image format, фиксированные адреса, проверка и загрузка |
 | [nam/a2-binary-format-v1.md](nam/a2-binary-format-v1.md) | N2 v1: 40-byte 32-bit header, A2 shape validation, CRC and target-side loader |
 | [nam/a2-lite-math-mapping.md](nam/a2-lite-math-mapping.md) | A2-Lite math graph, Core weight contract, memory sizing and SHARC optimization questions |
 | [PN_FXS_V3A-circuit.PDF](PN_FXS_V3A-circuit.PDF) | Схема серийной платы Rev. 3A; не является схемой DEV_BOARD |
@@ -39,4 +41,5 @@
 
 - [NAM porting plan](nam-sharc-porting.md)
 - [A2-Lite math mapping](nam/a2-lite-math-mapping.md)
-- [A2-Full SHARC plan](nam/a2-full-sharc-plan.md)
+- [A2-Full SHARC: validated pipeline](nam/a2-full-sharc-plan.md)
+- [N2P1 segmented format](nam/a2-full-n2p1-format.md)

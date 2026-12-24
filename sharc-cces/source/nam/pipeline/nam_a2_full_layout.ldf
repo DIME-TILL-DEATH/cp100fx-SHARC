@@ -1,3 +1,7 @@
+/* Integration reference only: derived from passing isolated Release LDF.
+** Test fixture section removed; no longer an active CCES project LDF.
+** Do not substitute for system/startup_ldf/app.ldf without production review.
+*/
 /*
 ** ADSP-21489 linker description file generated on Nov 27, 2026 at 11:13:06.
 */
@@ -558,10 +562,10 @@ PROCESSOR p0
       /*$VDSG<insert-new-sections-at-the-end>                   */
       
 
-      /* Test fixture and ABI save area use only previously free Block 2. */
-      nam_pipeline_fixture_data
+      /* ABI save area in Block 2, outside MODEL and scratch. */
+      nam_pipeline_abi_data
       {
-         INPUT_SECTIONS( $OBJECTS(nam_fixture namabi) )
+         INPUT_SECTIONS( $OBJECTS(namabi) )
       } > mem_block2_pm32_rest
 
       /* Dedicated HX-style A2-Full experimental sections. */

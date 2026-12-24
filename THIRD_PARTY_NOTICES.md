@@ -10,7 +10,7 @@ adapted from the following GPL-3.0 project:
   - `src/sharc/nam_a2_simd.asm`
   - `tools/sharc/nam_pack.py`
 - Adapted CP100FX files:
-  - `sharc-cces/experiments/nam/nam_a2_full_pipeline.asm`
+  - `sharc-cces/source/nam/pipeline/nam_a2_full_pipeline.asm`
   - `sharc-cces/source/nam/tools/nam_a2_full_pack.py`
 
 The adaptation retains the upstream special dilated-ring layout, PEx/PEy

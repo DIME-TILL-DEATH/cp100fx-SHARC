@@ -1,4 +1,8 @@
-/* Isolated N2P1 word-addressed loader. Not a production SPI loader. */
+/* N2P1 word-addressed loader derived from the validated isolated harness.
+ * Requires reserved hot pools and a separate, non-overlapping image buffer.
+ * Caller must prevent inference during load and call nam_reset_c() before use.
+ * Not yet connected to production SPI or the audio callback.
+ */
 #include "nam_pipeline_loader.h"
 
 #define MODEL 0xC0100ul
@@ -97,25 +101,6 @@ int nam_pipeline_load(const unsigned long dm *image, unsigned long words)
         volatile unsigned long dm *dst=(volatile unsigned long dm *)ranges[i].base;
         for (j=0;j<ranges[i].count;++j) dst[j]=image[ranges[i].offset+j];
     }
-    /* Poison rings so the reset test actually proves clearing. */
-    for (i=SEGMENTS;i<SEGMENTS+RINGS;++i) {
-        volatile unsigned long dm *dst=(volatile unsigned long dm *)ranges[i].base;
-        for (j=0;j<ranges[i].count;++j) dst[j]=0x3f800000ul;
-    }
-    return 0;
-}
-
-int nam_pipeline_check_reset(void)
-{
-    unsigned long i,j;
-    const volatile unsigned long dm *model=(const volatile unsigned long dm *)MODEL;
-    if (model[8]!=HEAD) return 1;
-    for (i=0;i<24ul;++i)
-        if (model[11ul+24ul*i+3ul]!=ranges[SEGMENTS+1ul+i].base)
-            return 2;
-    for (i=SEGMENTS;i<SEGMENTS+RINGS;++i) {
-        const volatile unsigned long dm *p=(const volatile unsigned long dm *)ranges[i].base;
-        for (j=0;j<ranges[i].count;++j) if (p[j]!=0ul) return 3;
-    }
+    /* Ring initialization belongs to nam_reset_c(), before inference. */
     return 0;
 }

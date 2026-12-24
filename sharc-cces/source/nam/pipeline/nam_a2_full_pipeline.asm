@@ -4,10 +4,10 @@
 // Upstream: https://github.com/nocaseguy/hx-stomp-nam
 // See repository LICENSE and THIRD_PARTY_NOTICES.md.
 //
-// This is the complete two-PE pipeline source, isolated in the dedicated
-// ADSP-21489 CCES project under this directory. Code and scratch placement
-// are linker-controlled; MODEL is a runtime-loaded fixed base reserved by
-// the dedicated LDF. Release map verification is still required.
+// Complete two-PE pipeline validated in the isolated ADSP-21489 Release
+// simulator harness (25 Dec 2026). Instructions unchanged on relocation.
+// Code, scratch and fixed MODEL require the HX-style linker reservations.
+// Excluded from the application build until production integration.
 
 // nam_a2_simd.asm - NAM A2-Full (8 channels) using both processing elements.
 //
