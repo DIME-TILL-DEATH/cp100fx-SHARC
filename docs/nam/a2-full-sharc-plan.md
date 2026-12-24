@@ -477,3 +477,28 @@ marker shows that execution has entered the scalar timing workload; its DONE
 marker confirms completion. Each report still performs 9 samples × 4,096
 kernel calls, so simulator execution can take noticeably longer than the
 correctness phase. No progress output is emitted from inside timed loops.
+
+
+## Short simulator harness profile (24.12.2026)
+
+The previous version-4 harness used 256 repeated conv8 correctness calls per tap
+count and measured every method with 9 samples × 4,096 calls. That workload is
+unnecessarily expensive in the ADSP-21489 Cycle Accurate Simulator (the owner
+reported roughly an hour in Release and substantially longer in Debug).
+
+Harness version 5 / build ID `0x53494d35` keeps the same isolated single-product,
+four direct-pair and full eight-channel numerical checks, but repeats the conv8
+wrapper only 4 times per tap count to exercise MODE1 save/restore and repeatability.
+The benchmark now uses 3 samples × 32 calls per method. Min/average/max are
+reported as cycles per call using those 32-call batches. This reduces timed
+kernel invocations from 294,912 to 768 across both tap counts and all four
+methods (384× fewer), while keeping measurement batches long enough to amortize
+the EMUCLK read overhead. The expected correctness counter is now 18 grouped
+checks: 9 for each tap count (1 single-product, 4 direct-pair, 4 conv8 calls).
+
+Console output remains phase-based: one PASS line for single-MAC, one for all
+four direct pairs, and one for the four conv8 repeats per tap count. Benchmark
+START/DONE markers remain around each measured method. No output is emitted
+inside timed loops. This is a fast diagnostic profile, not a high-confidence
+statistical characterization; if measurements are noisy, increase the sample
+or iteration macros locally for a dedicated performance run.

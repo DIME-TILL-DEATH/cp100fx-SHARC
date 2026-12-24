@@ -200,3 +200,16 @@ count. Each benchmark report still runs 9 × 4,096 calls; a START marker with
 no corresponding DONE means the simulator is still inside that method's
 measurement/report routine. No kernel workload or version-4 result layout
 was changed.
+
+
+## Short simulator harness profile (24.12.2026)
+
+The paired-ASM target harness was reduced to a fast diagnostic profile after
+the owner reported that the previous 9 × 4,096-call benchmark took about an
+hour in Release and several hours in Debug. Harness version 5 / build ID
+`0x53494d35` performs 4 conv8 correctness repeats per tap count and measures
+each method with 3 samples × 32 calls. The expected result is
+`checks_completed == 18` (9 grouped checks for each of 6 and 15 taps).
+This cuts timed calls by 384× versus version 4. The reported cycle statistics
+are useful for an initial comparison, but this short profile is not intended
+as a definitive low-noise performance characterization.

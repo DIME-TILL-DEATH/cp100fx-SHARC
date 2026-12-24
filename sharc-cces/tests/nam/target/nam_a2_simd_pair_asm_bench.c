@@ -25,8 +25,13 @@ static float dm output8[8];
 #define NAM_A2_SIMD_BENCH_RUNNING 1ul
 #define NAM_A2_SIMD_BENCH_PASS 2ul
 #define NAM_A2_SIMD_BENCH_FAIL 3ul
-#define NAM_A2_SIMD_BENCH_VERSION 4ul
-#define NAM_A2_SIMD_BENCH_BUILD_ID 0x53494d34ul
+
+/* Short profile for the Cycle Accurate Simulator. */
+#define NAM_A2_SIMD_CORRECTNESS_REPEATS 4u
+#define NAM_A2_SIMD_MEASURE_ITERATIONS 32u
+#define NAM_A2_SIMD_MEASURE_SAMPLES 3u
+#define NAM_A2_SIMD_BENCH_VERSION 5ul
+#define NAM_A2_SIMD_BENCH_BUILD_ID 0x53494d35ul
 
 typedef struct {
     unsigned long magic, version, build_id, status;
@@ -171,14 +176,14 @@ static int check_conv8(unsigned int taps)
 static unsigned long measure_asm8(unsigned int taps)
 {
     unsigned int i; unsigned long start = __builtin_emuclk();
-    for (i = 0u; i < 4096u; ++i)
+    for (i = 0u; i < NAM_A2_SIMD_MEASURE_ITERATIONS; ++i)
         nam_a2_simd_pair_asm_conv8(history, pair_weights, bias8, output8, taps);
     return __builtin_emuclk() - start;
 }
 static unsigned long measure_scalar8(unsigned int taps)
 {
     unsigned int i; float result[8]; unsigned long start = __builtin_emuclk();
-    for (i = 0u; i < 4096u; ++i) scalar_conv8(taps, result);
+    for (i = 0u; i < NAM_A2_SIMD_MEASURE_ITERATIONS; ++i) scalar_conv8(taps, result);
     return __builtin_emuclk() - start;
 }
 static unsigned long measure_asm2(unsigned int taps)
@@ -186,14 +191,14 @@ static unsigned long measure_asm2(unsigned int taps)
     unsigned int i; unsigned long start;
     bias_pair[0] = bias8[0]; bias_pair[1] = bias8[1];
     start = __builtin_emuclk();
-    for (i = 0u; i < 4096u; ++i)
+    for (i = 0u; i < NAM_A2_SIMD_MEASURE_ITERATIONS; ++i)
         nam_a2_simd_pair_asm_conv2(history, pair_weights, bias_pair, output_pair, taps);
     return __builtin_emuclk() - start;
 }
 static unsigned long measure_scalar2(unsigned int taps)
 {
     unsigned int i; float result[2]; unsigned long start = __builtin_emuclk();
-    for (i = 0u; i < 4096u; ++i) scalar_pair(0u, taps, result);
+    for (i = 0u; i < NAM_A2_SIMD_MEASURE_ITERATIONS; ++i) scalar_pair(0u, taps, result);
     return __builtin_emuclk() - start;
 }
 typedef unsigned long (*measure_fn)(unsigned int);
@@ -201,15 +206,15 @@ static void report(unsigned int ti, unsigned int mi, unsigned int taps,
                    measure_fn measure, unsigned long overhead)
 {
     unsigned int i; unsigned long v, min = 0xfffffffful, max = 0ul, sum = 0ul;
-    for (i = 0u; i < 9u; ++i) {
+    for (i = 0u; i < NAM_A2_SIMD_MEASURE_SAMPLES; ++i) {
         v = measure(taps); v = v > overhead ? v - overhead : 0ul;
         if (v < min) min = v;
         if (v > max) max = v;
         sum += v;
     }
-    g_nam_a2_simd_bench_results.cycles[ti][mi][0] = min / 4096ul;
-    g_nam_a2_simd_bench_results.cycles[ti][mi][1] = sum / (9ul * 4096ul);
-    g_nam_a2_simd_bench_results.cycles[ti][mi][2] = max / 4096ul;
+    g_nam_a2_simd_bench_results.cycles[ti][mi][0] = min / NAM_A2_SIMD_MEASURE_ITERATIONS;
+    g_nam_a2_simd_bench_results.cycles[ti][mi][1] = sum / (NAM_A2_SIMD_MEASURE_SAMPLES * NAM_A2_SIMD_MEASURE_ITERATIONS);
+    g_nam_a2_simd_bench_results.cycles[ti][mi][2] = max / NAM_A2_SIMD_MEASURE_ITERATIONS;
 }
 static void print_results(void)
 {
@@ -268,14 +273,14 @@ int main(void)
             ++g_nam_a2_simd_bench_results.checks_completed;
         }
         printf("CHECK direct_pair taps=%u PASS (4 pairs, 8 lanes)\n", taps);
-        for (i = 0u; i < 256u; ++i) {
+        for (i = 0u; i < NAM_A2_SIMD_CORRECTNESS_REPEATS; ++i) {
             if (check_conv8(taps) != 0) goto failed;
             ++g_nam_a2_simd_bench_results.checks_completed;
         }
-        printf("CHECK conv8 taps=%u PASS (256 iterations, 2048 channel comparisons)\n", taps);
+        printf("CHECK conv8 taps=%u PASS (4 iterations, 32 channel comparisons)\n", taps);
         fflush(stdout);
         start = __builtin_emuclk();
-        for (j = 0u; j < 4096u; ++j) { }
+        for (j = 0u; j < NAM_A2_SIMD_MEASURE_ITERATIONS; ++j) { }
         overhead = __builtin_emuclk() - start;
         printf("BENCH scalar_pair taps=%u START\n", taps); fflush(stdout);
         report(ti,0u,taps,measure_scalar2,overhead);
