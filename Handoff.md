@@ -58,7 +58,9 @@ CCES Cycle Accurate Simulator используется для ранней оц�
 
 ## Текущая задача
 
-Scalar backend и portable reference остаются независимыми correctness oracle. Paired ASM `nam_a2_simd_pair_asm_conv2()` / `nam_a2_simd_pair_asm_conv8()` подтверждены harness v5 в Cycle Accurate Simulator (18/18 grouped checks); измерения и real-time расчёт находятся в `docs/nam/a2-full-sharc-plan.md`. Conv8 — только одна convolution position, не полный слой. На ветке `feature/nam-a2-full-streaming` начат первый complete-layer baseline: `nam_a2_stream_layer_process8()` напрямую читает dilation-aware circular ring, выполняет convolution → input mixin → LeakyReLU → activation sum → residual transform и выдаёт следующий сигнал. Это C pair-major реализация, не ASM/SIMD kernel. Добавлен host regression test с независимым oracle для 6/15 taps и ring wrap; тест ещё не запускался. Следующий обязательный gate — `make clean test`, `make sanitize-ubsan`, затем CCES Debug/Release и отдельный target harness. После этого — strided PEx/PEy kernel, memory map и полный 23-layer backend. Не подключать к audio callback; SPORT/DMA/SRU и 32-frame block не менять до полной проверки модели и worst-case deadline.
+Scalar backend и portable reference остаются независимыми correctness oracle. Paired ASM `nam_a2_simd_pair_asm_conv2()` / `nam_a2_simd_pair_asm_conv8()` подтверждены harness v5 в Cycle Accurate Simulator (18/18 grouped checks); это только convolution position. Первый complete-layer C baseline `nam_a2_stream_layer_process8()` напрямую читает dilation-aware circular ring и выполняет convolution → input mixin → LeakyReLU → activation sum → residual transform. Владелец подтвердил его в Cycle Accurate Simulator: 6 taps/dilation 3 (60 frames), 15 taps/dilation 13 (561 frames), 5,589 checks, 1,075/2,089 cycles/sample. Это не физическая аппаратная проверка; host/UBSan статус отдельно не подтверждён.
+
+Следующий backend-кандидат подготовлен, но пока не проверен: `nam_a2_simd_pair_asm_ring_conv8()` обходит ring с dilation/wrap в C и использует PEx/PEy MAC на каждом восьмиканальном tap-столбце. Target harness v2 / build ID `0x53545232` сравнивает raw convolution с независимым scalar oracle на каждом кадре 6/3 и 15/13, включая ring wrap, и отдельно профилирует ring kernel. Обязательный gate: запустить обновлённый `run-nam-tests.ps1`, проверить CCES Debug/Release и Release listing, затем вручную запустить DXE в Cycle Accurate Simulator. Проверить parity, MODE1 restoration и timing; ожидается 11,178 сравнений при полном проходе. До этого не подключать ASM к C layer или audio callback. SPORT/DMA/SRU и 32-frame block не менять.
 
 ## Репозитории
 
@@ -305,3 +307,28 @@ For 21 × 6-tap + 2 × 15-tap layers, isolated layer-only projection:
 \`21*1075 + 2*2089 = 26,753 cycles/sample\`, approximately 2.90× the 9,216-cycle raw sample budget. This excludes head and audio callback/I/O costs and is not a full-model measurement. The C implementation is a validated correctness baseline, not real-time ready.
 
 Next task: implement a direct-ring, dilation-aware PEx/PEy pair convolution kernel. It must process 8 contiguous input channels per tap and advance between tap columns by dilation with ring wrap, without a gathered history buffer. Keep the C path as fallback. Extend target tests for C-vs-ASM numerical parity, activation sums, history/write position, MODE1 restoration and cycles/sample. Do not change audio callback, SPORT/DMA/SRU or block size.
+
+
+## Dilation-aware ring SIMD kernel preparation (24.12.2026)
+
+The current branch now contains `nam_a2_simd_pair_asm_ring_conv8()`, a
+separate PEx/PEy convolution backend for dilation-aware circular history.
+The outer C loop advances the ring column by dilation with wrap; each inner
+pair MAC consumes exactly eight input channels and drains its final product
+without a ninth speculative history/weight read. It uses pair-major PM weights
+and DM bias/output. The existing complete C layer remains unchanged and is
+still the fallback.
+
+Target harness build ID is `0x53545232` (result structure version 2). It
+compares the ring kernel's raw convolution output against the independent
+scalar oracle on every frame of the 6/3 and 15/13 cases, in addition to the
+existing C-layer output, activation-sum, history and write-position checks.
+It reports ring-kernel cycles/call separately from C-layer cycles/sample.
+
+**Pending owner validation:** run the updated `run-nam-tests.ps1`, inspect
+CCES Debug/Release build output and the generated Release listing, then run
+the new Release DXE in the ADSP-21489 Cycle Accurate Simulator. In particular,
+verify the 8-lane numerical parity, final-column wrap, MODE1 restoration and
+cycle profile. No CCES build or simulator run is claimed here. Do not integrate
+this backend into the production layer or audio callback until the target
+parity gate passes.

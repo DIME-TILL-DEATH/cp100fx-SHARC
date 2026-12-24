@@ -640,4 +640,32 @@ This validates the C streaming-layer path and target harness in the cycle-accura
 For the known 21 × 6-tap + 2 × 15-tap topology, the isolated layer-only projection is
 \`21*1075 + 2*2089 = 26,753 cycles/sample\`. Against the 9,216-cycle raw sample budget this is approximately 2.90× over budget, even before head, callback, dispatch and audio I/O costs. Therefore the C baseline is a correctness milestone, not a real-time implementation.
 
-Next kernel must be dilation-aware and operate directly on the circular ring: for each output pair, traverse 8 contiguous input channels per tap, then advance by dilation with correct wrap. Preserve the current C function as fallback. Target tests must compare C and ASM outputs, activation sums and ring state, and check MODE1 restoration; report cycles/sample for both 6/15-tap cases. The previous contiguous-history paired-ASM harness result is not sufficient evidence for this ring kernel.
+Next kernel must be dilation-aware and operate directly on the circular ring: for each output pair, traverse 8 contiguous input channels per tap, then advance by dilation with correct wrap. Preserve the current C function as fallback. Target tests compare C-layer outputs, activation sums and ring state with the scalar oracle; ring SIMD raw convolution is compared on every frame, and MODE1 is sampled before/after every ring-kernel call. Report C-layer cycles/sample and ring-kernel cycles/call for both 6/15-tap cases. The previous contiguous-history paired-ASM harness result is not sufficient evidence for this ring kernel.
+
+
+## Dilation-aware ring SIMD convolution (24.12.2026)
+
+A first PEx/PEy ring convolution entry point has been added:
+`nam_a2_simd_pair_asm_ring_conv8()`. It consumes the existing pair-major
+weights and traverses the layer history ring directly. The C outer loop owns
+tap-to-tap dilation and wrap; the inner assembly MAC processes one 8-channel
+column for one adjacent output pair. It intentionally drains the eighth MAC
+without a ninth speculative load, because the final ring column has no
+readable guard column.
+
+The target harness has been extended to compare the ring SIMD convolution
+against the independent scalar convolution oracle on every frame of the
+existing 6-tap/dilation-3 and 15-tap/dilation-13 wrap tests. It also reports
+an isolated ring-kernel cycle profile separately from the complete C layer.
+The harness build ID is now `0x53545232`.
+
+**Not yet validated:** CCES compilation, generated assembly/listing, simulator
+numerical parity, the harness's MODE1 preservation check and timing. The new ring kernel is not
+wired into the production layer path. The current C layer remains unchanged
+and is still the fallback. Do not treat the prior v5 contiguous-history ASM
+measurements as validation of this ring implementation.
+
+
+The updated v2 harness also reads MODE1 immediately before and after each
+ring-SIMD invocation and fails with `failure_code=9` if the value changes.
+With this check, a complete pass is expected to report 11,178 comparisons.

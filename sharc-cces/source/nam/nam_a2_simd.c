@@ -187,3 +187,90 @@ int nam_a2_simd_pair_asm_conv8(const float NAM_A2_DM *history,
     }
     return 0;
 }
+
+
+/* Ring-aware PE-pair MAC: exactly eight DM/PM reads, no look-ahead. */
+
+static void nam_a2_simd_pair_asm_ring_mac8(
+    const float NAM_A2_DM *history_column,
+    const float NAM_A2_PM *pair_weights,
+    float NAM_A2_DM *accumulator)
+{
+#if defined(NAM_A2_SIMD_HOST_TEST)
+    unsigned int i;
+    for (i = 0u; i < 8u; ++i) {
+        const float h = history_column[i];
+        accumulator[0] += h * pair_weights[i * 2u];
+        accumulator[1] += h * pair_weights[i * 2u + 1u];
+    }
+#else
+    {
+        unsigned int count = 7u;
+        /*
+         * Prime one value, then run seven pipelined iterations. The final
+         * product is drained outside DO, preventing a ninth speculative
+         * read beyond the current eight-word ring column.
+         */
+        asm("#include <def21489.h>");
+        asm volatile (
+            "R2 = MODE1;\n"
+            "M1 = 1; M4 = 2; M14 = 2;\n"
+            "BIT SET MODE1 PEYEN | BDCST1;\n"
+            "NOP;\n"
+            "F8 = DM(I4,M4);\n"
+            "F0 = DM(I1,M1), F4 = PM(I13,M14);\n"
+            "F12 = F0 - F0;\n"
+            "LCNTR = R1, DO .Lnam_ring_mac8 UNTIL LCE;\n"
+            ".Lnam_ring_mac8: F12 = F0 * F4, F8 = F8 + F12, "
+                "F0 = DM(I1,M1), F4 = PM(I13,M14);\n"
+            "F8 = F8 + F12;\n"
+            "F12 = F0 * F4;\n"
+            "F8 = F8 + F12;\n"
+            "DM(I0,M4) = F8;\n"
+            "MODE1 = R2;\n"
+            "NOP;\n"
+            :
+            : "#i1"(history_column), "#i13"(pair_weights),
+              "#i4"(accumulator), "#i0"(accumulator), "#r1"(count)
+            : "r2", "f0", "f4", "f8", "f12",
+              "s0", "s4", "s8", "s12",
+              "m1", "m4", "m14", "lcntr", "astat", "memory"
+        );
+    }
+#endif
+}
+
+int nam_a2_simd_pair_asm_ring_conv8(
+    const float NAM_A2_DM *history,
+    unsigned int history_length,
+    unsigned int start_column,
+    unsigned int dilation,
+    const float NAM_A2_PM *pair_weights,
+    const float NAM_A2_DM *bias,
+    float NAM_A2_DM *output,
+    unsigned int taps)
+{
+    unsigned int pair, tap, column;
+    const unsigned int pair_stride = taps * 16u + 2u;
+    if (history == 0 || pair_weights == 0 || bias == 0 || output == 0 ||
+        (taps != 6u && taps != 15u) || dilation == 0u ||
+        history_length == 0u || start_column >= history_length ||
+        history_length <= (taps - 1u) * dilation)
+        return -1;
+
+    for (pair = 0u; pair < 4u; ++pair) {
+        float NAM_A2_DM *accumulator = output + pair * 2u;
+        accumulator[0] = bias[pair * 2u];
+        accumulator[1] = bias[pair * 2u + 1u];
+        column = start_column;
+        for (tap = 0u; tap < taps; ++tap) {
+            nam_a2_simd_pair_asm_ring_mac8(
+                history + column * 8u,
+                pair_weights + pair * pair_stride + tap * 16u,
+                accumulator);
+            column += dilation;
+            if (column >= history_length) column -= history_length;
+        }
+    }
+    return 0;
+}

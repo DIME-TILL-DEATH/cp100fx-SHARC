@@ -58,6 +58,21 @@ int nam_a2_simd_pair_asm_conv2(const float NAM_A2_DM *history,
                                float NAM_A2_DM *output,
                                unsigned int taps);
 
+/*
+ * Dilation-aware circular-ring convolution. History is [column][8] in DM;
+ * start_column identifies tap zero. Each tap advances by dilation columns
+ * with wrap. Pair weights are PM; bias and output are DM.
+ */
+int nam_a2_simd_pair_asm_ring_conv8(
+    const float NAM_A2_DM *history,
+    unsigned int history_length,
+    unsigned int start_column,
+    unsigned int dilation,
+    const float NAM_A2_PM *pair_weights,
+    const float NAM_A2_DM *bias,
+    float NAM_A2_DM *output,
+    unsigned int taps);
+
 /* Four sequential SIMD pairs = one complete 8-channel convolution position. */
 int nam_a2_simd_pair_asm_conv8(const float NAM_A2_DM *history,
                                const float NAM_A2_PM *pair_weights,
