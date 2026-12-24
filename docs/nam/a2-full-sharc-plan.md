@@ -777,3 +777,42 @@ application and streaming harness build in both configurations with the
 experimental `experiments/` tree excluded. It does not validate the experimental
 full-pipeline ASM, full-model numerical parity, Release linker memory fit or
 cycles/sample. Do not infer a simulator pass from DXE creation.
+
+
+## Owner-run streaming-layer simulator v2 result (25.12.2026)
+
+The owner ran the Release standalone streaming-layer DXE from run
+`20261225_003942` in the ADSP-21489 Cycle Accurate Simulator. The fresh
+harness reports:
+
+```text
+CHECK streaming_layer taps=6 dilation=3 PASS frames=60 (C layer + ring SIMD parity, wrap)
+CHECK streaming_layer taps=15 dilation=13 PASS frames=561 (C layer + ring SIMD parity, wrap)
+magic=0x4e415354 build_id=0x53545232 version=2 status=2 checks=11178
+failure_taps=0 dilation=0 code=0 frame=0 channel=0 expected=0 actual=0
+cycles C-layer taps=6 min=1075 avg=1075 max=1075 cycles/sample
+cycles C-layer taps=15 min=2089 avg=2089 max=2089 cycles/sample
+cycles ring-SIMD taps=6 min=1482 avg=1482 max=1482 cycles/call
+cycles ring-SIMD taps=15 min=3508 avg=3508 max=3508 cycles/call
+checksum=0.852568375
+A2 streaming-layer target tests: PASS
+```
+
+This supersedes the earlier v1-only target-harness status: v2 numerical
+validation and ring-wrap parity passed, including 11,178 checks and the
+MODE1-preservation guard. The C complete-layer measurements remain 1,075 and
+2,089 cycles/sample for the 6/3 and 15/13 cases.
+
+The ring-SIMD numbers are isolated convolution-call measurements, not
+like-for-like complete-layer measurements. Even so, the convolution call
+alone costs 1,482 / 3,508 cycles, exceeding the corresponding complete C
+layer at 1,075 / 2,089 cycles. The per-tap ring-SIMD implementation is
+therefore rejected as a production optimization and must not be integrated
+into the layer or audio path. Retain the C layer as the correctness baseline.
+
+This result does not validate the separate HX-style continuous full-pipeline
+ASM, a complete 23-layer model, Release linker memory fit, physical-hardware
+timing or the 9,216-cycle/sample deadline. The C-only topology projection
+remains 26,753 cycles/sample before head/dispatch/audio overhead. Continue
+with the isolated ADSP-21489 CCES/LDF port of the continuous pipeline and
+require full-model numerical, memory-map and deadline gates before integration.
