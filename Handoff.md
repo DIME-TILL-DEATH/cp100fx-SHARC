@@ -110,3 +110,17 @@ routes stdout through PrimIO: the simulator debug session must service the
 `__primIO` breakpoint. The user-facing runtime output is in the CCES Console
 view. A missing PrimIO breakpoint/output does not invalidate the memory result
 block.
+
+
+## Paired-ASM numerical failure and loop-count correction (24.12.2026)
+
+The first Release simulator run reached the harness failure path and PrimIO
+reported `status=3`, `failure_taps=6`, `failure_code=2`, `checks_completed=0`. The
+8-output ASM wrapper disagreed with its scalar oracle before benchmarking;
+zero cycle fields are expected. Source inspection found that the pipelined
+SHARC DO loop had `R1 = R1 - 1` before loading LCNTR. The HX reference uses
+`LCNTR=N` for N dot-product terms: the DO body handles N-1 terms and the
+post-loop MAC consumes the final prefetched term. The decrement was removed,
+so LCNTR receives `taps * 8` directly. This correction still requires a fresh
+CCES Release build and Cycle Accurate Simulator run; do not treat it as
+numerically verified until both 6- and 15-tap cases pass.
