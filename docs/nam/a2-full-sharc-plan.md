@@ -816,3 +816,37 @@ timing or the 9,216-cycle/sample deadline. The C-only topology projection
 remains 26,753 cycles/sample before head/dispatch/audio overhead. Continue
 with the isolated ADSP-21489 CCES/LDF port of the continuous pipeline and
 require full-model numerical, memory-map and deadline gates before integration.
+
+
+## CCES 2.12.1 assembler port — first isolated project
+
+The first syntax-port iteration is isolated under
+`sharc-cces/experiments/nam/` as the `nam_a2_full_pipeline` CCES project.
+The canonical assembly source remains
+`nam_a2_full_pipeline.asm`; the normal application project continues to
+exclude the whole `experiments/` tree.
+
+The source no longer uses the upstream `.equ`, absolute
+`.section <space> <address>` or `.space` forms. It uses CCES SHARC
+directives: `#define` for assembly-time constants,
+`.SECTION/DM namscr;` and `.VAR` for scratch, and
+`.SECTION/PM/NW namcode;` for normal-word executable code. Exported symbols
+use the SHARC C ABI underscore prefix. MODE1 bit operations pass numeric
+masks rather than symbolic OR expressions.
+
+The DO/UNTIL instructions retain the documented SHARC hardware-loop form
+with an end-of-loop label. If CCES 2.12.1 still rejects one, use the exact
+assembler diagnostic before changing the control flow or loop endpoint.
+
+The dedicated LDF maps code at `0x8C200`, scratch at
+`0xC0000..0xC00FF`, and reserves the 420-word runtime model
+metadata/head-ring window at `0xC0100..0xC02A3`. The scratch bank is
+separate from the two block-1/block-3 model pools. The model image remains
+runtime-loaded; the linker reservation is not initialized content.
+
+The project includes a minimal idle `main()` solely to permit a standalone
+DXE/linker-map build. It does not call `_nam_reset` or `_nam_process`.
+Therefore a successful Debug/Release build and listing are only the syntax
+and link-placement gate. The owner must provide the first CCES 2.12.1 build
+diagnostics and Release map before numerical harness work begins. No CCES
+build or simulator result is claimed by this source change.

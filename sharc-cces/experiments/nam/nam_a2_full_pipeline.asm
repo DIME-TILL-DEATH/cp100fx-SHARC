@@ -4,10 +4,10 @@
 // Upstream: https://github.com/nocaseguy/hx-stomp-nam
 // See repository LICENSE and THIRD_PARTY_NOTICES.md.
 //
-// This is the complete two-PE pipeline source, not yet linked into the
-// production CCES project. MODEL/scratch/code addresses below retain the HX
-// layout as an explicit porting baseline. They MUST be reconciled with the
-// CP100FX ADSP-21489 LDF and verified in a Release map before execution.
+// This is the complete two-PE pipeline source, isolated in the dedicated
+// ADSP-21489 CCES project under this directory. Code and scratch placement
+// are linker-controlled; MODEL is a runtime-loaded fixed base reserved by
+// the dedicated LDF. Release map verification is still required.
 
 // nam_a2_simd.asm - NAM A2-Full (8 channels) using both processing elements.
 //
@@ -63,9 +63,9 @@
 //   layer weights: C/2 rows of pairs {w[tap][ch].., a spare pair},
 //                  then C/2 rows of C+1 pairs {w[ch].., bias}
 //
-// nam_reset: clears every ring and rewinds its pointer; call it once after
+// _nam_reset: clears every ring and rewinds its pointer; call it once after
 // the model is loaded (the rings are not part of what is loaded).
-// nam_process: NAM_IN -> input floats, NAM_OUT -> output floats, NAM_N samples.
+// _nam_process: _NAM_IN -> input pointer, _NAM_OUT -> output pointer, _NAM_N samples.
 // Needs MODE1 with RND32 and circular buffering on; returns with SIMD and
 // broadcast off and L0, L1, L13 zero. In the SIMD part data registers are
 // moved only through index registers, where the pairing rule is simple.
@@ -73,33 +73,37 @@
 // loaded through DAG1 with post-modify or stored through it: that does not
 // work on the processor (sasm refuses it).
 
-.equ MODEL,     0xc0100          // the model block follows the scratch area
-.equ H_C,       0
-.equ H_LAYERS,  1
-.equ H_TABLE,   2
-.equ H_RECH,    3
-.equ H_HEAD,    4
-.equ H_SCALE,   5
-.equ H_HBASE,   6
-.equ H_HLEN,    7
-.equ H_HWP,     8
-.equ H_HBIAS,   10
-.equ MAXCH,     8
-.equ MAXTAPS,   15
-.equ MAXLAYERS, 23
-.equ PEYEN,     0x200000         // MODE1: second processing element on
-.equ BDCST1,    0x800000         // MODE1: loads through I1 go to both elements
+#define MODEL       0x000C0100
+#define H_C         0
+#define H_LAYERS    1
+#define H_TABLE     2
+#define H_RECH      3
+#define H_HEAD      4
+#define H_SCALE     5
+#define H_HBASE     6
+#define H_HLEN      7
+#define H_HWP       8
+#define H_HBIAS     10
+#define MAXCH       8
+#define MAXTAPS     15
+#define MAXLAYERS   23
+#define PEYEN       0x00200000
+#define BDCST1      0x00800000
+#define MODE1_SIMD_BROADCAST 0x00A00000
 
-.section dm 0xc0000
-NAM_IN:   .space 1
-NAM_OUT:  .space 1
-NAM_N:    .space 1
-          .space 1                      // keeps X on an even address
-X:        .space MAXCH                  // the signal between layers
-AL:       .space MAXLAYERS*MAXCH + 2    // every layer's activations (then 1.0 after the current one)
 
-.section pm 0x8c200
-nam_process:
+.SECTION/DM namscr;
+.VAR _NAM_IN;
+.VAR _NAM_OUT;
+.VAR _NAM_N;
+.VAR scratch_pad;                       // keeps X on an even address
+.VAR X[MAXCH];                          // the signal between layers
+.VAR AL[MAXLAYERS*MAXCH + 2];           // activations and the 1.0 residual term
+.GLOBAL _NAM_IN, _NAM_OUT, _NAM_N;
+
+.SECTION/PM/NW namcode;
+.GLOBAL _nam_process, _nam_reset;
+_nam_process:
         L0 = 0; L1 = 0; L2 = 0; L3 = 0; L4 = 0; L5 = 0; L6 = 0; L7 = 0;
         L8 = 0; L13 = 0;
         M0 = 0; M1 = 1; M3 = 2; M9 = 1; M10 = -2; M11 = 2;
@@ -114,9 +118,9 @@ nam_process:
         R10 = DM(MODEL + H_HLEN);
         R10 = LSHIFT R10 BY -1;             // 16*C/2
         R1 = DM(MODEL + H_LAYERS);
-        I6 = DM(NAM_IN);
-        I7 = DM(NAM_OUT);
-        R0 = DM(NAM_N);
+        I6 = DM(_NAM_IN);
+        I7 = DM(_NAM_OUT);
+        R0 = DM(_NAM_N);
         LCNTR = R0, DO sample UNTIL LCE;
           F15 = DM(I6, M1);
           S15 = R15;                        // the input sample, in both elements
@@ -128,7 +132,7 @@ nam_process:
 rech:       DM(I5, M1) = F8;
           I4 = DM(MODEL + H_TABLE);
           I2 = AL;
-          BIT SET MODE1 PEYEN | BDCST1;
+          BIT SET MODE1 MODE1_SIMD_BROADCAST;
           NOP;                              // the mode change takes a cycle
           B13 = DM(I4, M1);                 // first layer: x into its ring
           L13 = DM(I4, M1);
@@ -226,7 +230,7 @@ res3:         F14 = F0 * F4, F9 = F9 + F14, F0 = DM(I1, M1), F4 = PM(I8, M11);
             DM(I0, M3) = F9, PM(I13, M12) = F9; // and on to where the next sample goes
 layer:      DM(I4, M3) = I13;               // the next ring's pointer, now at its oldest tap
 
-          BIT CLR MODE1 BDCST1;
+          BIT CLR MODE1 0x00800000;
           NOP;
           B0 = DM(MODEL + H_HBASE);
           L0 = DM(MODEL + H_HLEN);
@@ -250,7 +254,7 @@ hdot:       F12 = F0 * F4, F8 = F8 + F12, F0 = DM(I0, M3), F4 = PM(I8, M11);
           L0 = 0;
           L1 = 0;
           L13 = 0;
-          BIT CLR MODE1 PEYEN;
+          BIT CLR MODE1 0x00200000;
           NOP;
           R0 = S8;                          // add the two elements' halves
           F8 = F8 + F0;
@@ -261,7 +265,7 @@ hdot:       F12 = F0 * F4, F8 = F8 + F12, F0 = DM(I0, M3), F4 = PM(I8, M11);
 sample:   DM(I7, M1) = F8;
         RTS;
 
-nam_reset:
+_nam_reset:
         L0 = 0; L4 = 0; L9 = 0;
         M1 = 1; M2 = 5; M3 = 16; M9 = 1;
         R0 = 0;

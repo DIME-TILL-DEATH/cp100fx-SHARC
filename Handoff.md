@@ -1,6 +1,6 @@
 # HANDOFF — CP100FX SHARC
 
-> **Актуальный handoff (25.12.2026): продолжать порт уже подготовленного HX-style continuous full-pipeline ASM.** Архитектура выбрана; ring-SIMD и проверки streaming-layer/host/CCES harness завершены. Не возвращаться к ним и не повторять закрытые проверки без конкретного изменения кода. Подробный текущий статус и следующий шаг — в разделе «Текущая задача».
+> **Актуальный handoff (25.12.2026): первый CCES syntax-port и отдельный ADSP-21489 project/LDF подготовлены для owner build.** Архитектура выбрана; ring-SIMD и проверки streaming-layer/host/CCES harness завершены. Не возвращаться к ним и не повторять закрытые проверки без конкретного изменения кода. Новый ASM project ещё не собирался владельцем; следующий шаг — CCES 2.12.1 Debug/Release build, listing и Release map.
 
 Краткий постоянный контекст проекта. Правила разработки и навигация: [docs/AGENTS.md](docs/AGENTS.md). Архитектура и аппаратная база: [docs/](docs/README.md).
 
@@ -73,15 +73,13 @@ CCES Cycle Accurate Simulator используется для ранней оц�
 
 ### Единственная текущая инженерная задача
 
-Продолжить **портирование уже существующего** `nam_a2_full_pipeline.asm` на синтаксис CCES assembler и подготовить для него отдельный ADSP-21489 CCES project + LDF. Не начинать новый pipeline с нуля и не повторять исследование HX-архитектуры.
+Продолжить **портирование уже существующего** `nam_a2_full_pipeline.asm` на синтаксис CCES assembler. Первый проход синтаксиса и отдельный ADSP-21489 CCES project + LDF подготовлены в `sharc-cces/experiments/nam/`. Не начинать новый pipeline с нуля и не повторять исследование HX-архитектуры.
 
-Первая неудачная сборка CCES 2.12.1 показала конкретные несовместимости в исходном ASM:
-- `MODEL` — invalid directive;
-- отсутствует корректное объявление секции перед кодом;
-- symbolic expressions в bit instructions не принимаются;
-- `UNTIL` с label в текущем виде не принимается.
+Первый проход устранил известные несовместимости исходного HX syntax: `.equ` заменён на `#define`, абсолютные `.section`/`.space` — на CCES `.SECTION`/`.VAR`, bit-operation masks передаются числовыми константами. Для DO/UNTIL сохранена документированная форма SHARC с end-label; если assembler её отклонит, нужен точный свежий diagnostic, а не предположительная смена loop control.
 
-Исправлять эти места в рамках отдельного ASM port. Затем собрать только dedicated experimental project, проверить listing и фактический Release linker map (code, PM/DM banks, scratch, model data, stack/heap, DMA, alignment/fragmentation). Не включать экспериментальный ASM обратно в обычный application project.
+Создан отдельный проект `sharc-cces/experiments/nam/` с собственным `nam_a2_full_pipeline.ldf` и минимальным idle `main()`. LDF задаёт code `0x8C200..0x93FFF`, scratch `0xC0000..0xC00FF` и runtime model metadata/head-ring reservation `0xC0100..0xC02A3` (420 words). Это предварительная раскладка; подтвердить её может только фактический Release linker map.
+
+Следующий шаг: собрать только новый `nam_a2_full_pipeline` project в CCES 2.12.1 Debug/Release, сохранить assembler listing и проверить Release map (code, PM/DM banks, scratch, model data, stack/heap, DMA, alignment/fragmentation). Не включать экспериментальный ASM обратно в обычный application project.
 
 После успешной сборки двигаться непосредственно к full-pipeline target harness: сначала проверить адресацию/инициализацию и numerical parity полного 23-layer pipeline с независимым A2 reference, затем cycles/sample и memory fit. N2P1 loader/repacker решать как часть обеспечения данных для этого pipeline, не подменяя им работу над ASM.
 

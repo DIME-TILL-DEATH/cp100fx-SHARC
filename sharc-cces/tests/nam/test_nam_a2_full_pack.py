@@ -99,6 +99,21 @@ class FullPipelinePackTests(unittest.TestCase):
         for entry in root_entries:
             excluded = set(entry.attrib.get("excluding", "").split("|"))
             self.assertIn("experiments", excluded)
+    def test_cces_pipeline_project_and_memory_reservations(self):
+        project = pathlib.Path(__file__).resolve().parents[2] / "experiments" / "nam"
+        asm = (project / "nam_a2_full_pipeline.asm").read_text()
+        ldf = (project / "nam_a2_full_pipeline.ldf").read_text()
+        self.assertIn(".SECTION/DM namscr;", asm)
+        self.assertIn(".SECTION/PM/NW namcode;", asm)
+        self.assertNotIn(".equ", asm.lower())
+        self.assertNotIn(".space", asm.lower())
+        self.assertIn("START(0x0008C200) END(0x00093FFF)", ldf)
+        self.assertIn("START(0x000C0000) END(0x000C00FF)", ldf)
+        self.assertIn("START(0x000C0100) END(0x000C02A3)", ldf)
+        self.assertTrue((project / ".project").is_file())
+        self.assertTrue((project / ".cproject").is_file())
+        self.assertTrue((project / "main.c").is_file())
+
     def test_n2p1_header_and_crc(self):
         segments, rings = packer.place(synthetic_weights(), 8, packer.MODEL_BASE)
         image = packer.encode_image(segments, rings, packer.MODEL_BASE)
