@@ -394,3 +394,27 @@ validate or fix the ASM source. The next ASM milestone must use a dedicated
 CCES project and ADSP-21489 LDF, port the assembler syntax, inspect the
 listing and Release map, then run its own target parity harness. Do not
 re-enable the source in the default project before those gates pass.
+
+## Owner-run host validation follow-up (25.12.2026)
+
+The owner ran `run-nam-tests.ps1` on the current branch. All five compiled C host
+test executables passed: reference, N2 loader, scalar, SIMD and streaming-layer.
+The Python suite ran 16 tests; 15 passed and
+`test_pair_packing_order_and_padding` errored while unpacking
+`nam_a2_full_pack._layers(..., simd=True)`. The packer returns four values:
+`((blocks, pres), head, head_bias, scale)`; the test incorrectly expected five
+top-level values. The same Python error caused both Host clean test and Host
+UBSan targets to exit non-zero. The C executables in the UBSan target completed
+successfully before the Python suite failed, but the complete UBSan target is
+not a pass.
+
+The test now unpacks the four-value structure, and the packer docstring
+explicitly describes the SIMD return shape. This is a test/API contract
+correction; the packing algorithm and model layout are unchanged. The corrected
+host suite and UBSan run still require a fresh owner-run.
+
+The supplied report confirms the application Debug DXE was created
+successfully. CCES emitted two non-fatal `ea2547` warnings for the MODE1
+register-write latency anomaly in generated assembly from `nam_a2_simd.c`.
+The supplied text ends at the start of the application Release build, so no
+Release or streaming-harness build result is inferred from this report.

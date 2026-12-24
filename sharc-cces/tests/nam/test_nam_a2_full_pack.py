@@ -39,7 +39,7 @@ class FullPipelinePackTests(unittest.TestCase):
 
     def test_pair_packing_order_and_padding(self):
         weights = synthetic_weights()
-        blocks, pres, head, head_bias, scale = packer._layers(weights, 8, True)
+        (blocks, pres), head, head_bias, scale = packer._layers(weights, 8, True)
         self.assertEqual(len(blocks), 23)
         self.assertEqual(len(pres), 23)
         self.assertEqual(len(head), 128)

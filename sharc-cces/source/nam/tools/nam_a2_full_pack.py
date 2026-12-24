@@ -37,7 +37,7 @@ def load(path, channels=3):
 
 
 def _layers(w, c, simd):
-    """Weight stream -> (per-layer blocks in the kernel's order, head, head bias, scale)."""
+    """Decode weights. SIMD mode returns ((blocks, pres), head, head bias, scale)."""
     expect = c + sum(c * c * k + c + c + c * c + c for k in KERNEL) + c * HEAD_TAPS + 2
     if len(w) != expect:
         raise SystemExit(f"{len(w)} weights, an A2 model with {c} channels has {expect}")
