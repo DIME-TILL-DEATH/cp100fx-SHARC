@@ -30,7 +30,7 @@ static float dm output8[8];
 #define NAM_A2_SIMD_BENCH_RUNNING 1ul
 #define NAM_A2_SIMD_BENCH_PASS 2ul
 #define NAM_A2_SIMD_BENCH_FAIL 3ul
-#define NAM_A2_SIMD_BENCH_VERSION 1ul
+#define NAM_A2_SIMD_BENCH_VERSION 2ul
 
 typedef struct {
     unsigned long magic;
@@ -39,6 +39,9 @@ typedef struct {
     unsigned long failure_taps;
     unsigned long failure_code;
     unsigned long checks_completed;
+    unsigned long failure_index; /* output channel for code 2; pair index for code 5 */
+    float failure_expected;
+    float failure_actual;
     float checksum;
     /* [tap case: 0=6, 1=15][metric: 0=scalar pair, 1=ASM pair,
        2=scalar conv8, 3=ASM conv8][0=min, 1=average, 2=max] cycles/call */
@@ -101,8 +104,12 @@ static int check(unsigned int taps)
     for (n = 0u; n < 8u; ++n)
         if (output8[n] != output8[n] ||
             fabsf(output8[n] - ref[n]) >
-                1.0e-5f * (1.0f + fabsf(ref[n])))
+                1.0e-5f * (1.0f + fabsf(ref[n]))) {
+            g_nam_a2_simd_bench_results.failure_index = n;
+            g_nam_a2_simd_bench_results.failure_expected = ref[n];
+            g_nam_a2_simd_bench_results.failure_actual = output8[n];
             return -2;
+        }
     bias_pair[0] = bias8[0];
     bias_pair[1] = bias8[1];
     if (nam_a2_simd_pair_asm_conv2(history, pair_weights,
@@ -212,6 +219,9 @@ int main(void)
     g_nam_a2_simd_bench_results.failure_taps = 0ul;
     g_nam_a2_simd_bench_results.failure_code = 0ul;
     g_nam_a2_simd_bench_results.checks_completed = 0ul;
+    g_nam_a2_simd_bench_results.failure_index = 0ul;
+    g_nam_a2_simd_bench_results.failure_expected = 0.0f;
+    g_nam_a2_simd_bench_results.failure_actual = 0.0f;
     g_nam_a2_simd_bench_results.checksum = 0.0f;
 
     for (i = 0u; i < 2u; ++i) {
