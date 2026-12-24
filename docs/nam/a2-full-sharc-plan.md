@@ -396,3 +396,10 @@ and printed through PrimIO. Use them to distinguish a PEx-vs-PEy lane problem,
 a pair-offset/addressing problem, and a broader accumulation problem before
 changing the instruction schedule again. No SIMD correctness or performance
 claim is valid until the target numerical checks pass.
+
+
+### Paired-ASM follow-up: first lane-localized mismatch (24.12.2026)
+
+The owner ran result-version-2 Release DXE in the ADSP-21489 Cycle Accurate Simulator. It reports `status=3`, `failure_taps=6`, `failure_code=2`, `checks_completed=0`. The first mismatch is output channel 3 (pair 1, PEy lane): scalar expected `-0.614656`, ASM actual `-0.560906`. No cycle data was collected.
+
+The pair-kernel tail was compared instruction-by-instruction with the pinned HX reference. HX drains the pipelined multiplier result with a standalone `F8 = F8 + F12`; the candidate had instead issued another `F12 = F0 * F4` in that final instruction. The tail has now been changed to the standalone drain and its source comment corrected. This is a targeted schedule-alignment change, not a confirmed root-cause fix. Rebuild the Release harness and rerun the simulator. Do not interpret cycles until the 6- and 15-tap numerical checks pass.

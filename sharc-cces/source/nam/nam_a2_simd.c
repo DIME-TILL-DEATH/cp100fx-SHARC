@@ -122,8 +122,9 @@ int nam_a2_simd_pair_asm_conv2(const float NAM_A2_DM *history,
          * I1 + BDCST1 broadcasts each history word to both PEs.
          * I13 reads interleaved PEx/PEy coefficients from PM.
          * I4 loads the adjacent DM bias pair; I0 stores the output pair.
-         * The pipelined loop prefetches one pair, so it runs count-1 times
-         * and the final MAC consumes the last valid pair without over-read.
+         * The pipelined loop follows the HX schedule: each DO iteration
+         * issues a product and accumulates the previous product; a standalone
+         * add after DO drains the final product without another speculative load.
          */
         /* PEYEN/BDCST1 symbols are defined by the ADSP-21489 device header. */
         asm("#include <def21489.h>");
@@ -137,7 +138,7 @@ int nam_a2_simd_pair_asm_conv2(const float NAM_A2_DM *history,
             "LCNTR = R1, DO .Lnam_pair_asm_mac UNTIL LCE;\n"
             ".Lnam_pair_asm_mac: F12 = F0 * F4, F8 = F8 + F12, "
                 "F0 = DM(I1,M1), F4 = PM(I13,M14);\n"
-            "F12 = F0 * F4, F8 = F8 + F12;\n"
+            "F8 = F8 + F12;\n"
             "DM(I0,M4) = F8;\n"
             "MODE1 = R2;\n"
             "NOP;\n"

@@ -135,3 +135,10 @@ Harness result version 2 adds `failure_index`, `failure_expected` and
 `failure_actual`. For code 2, the output pair is index / 2 and the lane is
 index % 2. Rebuild and use these values to localize the first mismatch before
 further assembly changes. The candidate remains numerically unverified.
+
+
+## Paired-ASM lane diagnostic update (24.12.2026)
+
+The owner ran result-version-2 Release DXE in the ADSP-21489 Cycle Accurate Simulator. It reports `status=3`, `failure_taps=6`, `failure_code=2`, `checks_completed=0`. The first mismatch is output channel 3: pair 1, PEy lane; expected `-0.614656`, actual `-0.560906`. The candidate remains numerically unverified and no cycles were measured.
+
+Inspection against the pinned HX assembly found that HX ends its pipelined dot product with a standalone `F8 = F8 + F12` drain. The candidate's final instruction also issued a new multiply. The tail is now aligned with the HX drain instruction. This is an evidence-based scheduling adjustment, not yet a proven fix. Rebuild the Release harness and rerun both 6- and 15-tap numerical checks before considering performance.
