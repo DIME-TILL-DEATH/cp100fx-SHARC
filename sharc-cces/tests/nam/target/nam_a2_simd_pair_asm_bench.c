@@ -67,7 +67,7 @@ static void fill_random_inputs(unsigned int taps)
     for (i = 0u; i < taps * 8u; ++i) history[i] = rnd();
     history[taps * 8u] = 0.0f;
     for (pair = 0u; pair < 4u; ++pair) {
-        float *w = pair_weights + pair * pair_stride(taps);
+        float NAM_A2_PM *w = pair_weights + pair * pair_stride(taps);
         for (n = 0u; n < taps * 8u; ++n) {
             w[n * 2u] = rnd();
             w[n * 2u + 1u] = rnd();
@@ -106,7 +106,7 @@ static int check_single_product(unsigned int taps)
 static void scalar_pair(unsigned int pair, unsigned int taps, float result[2])
 {
     unsigned int n;
-    const float *w = pair_weights + pair * pair_stride(taps);
+    const float NAM_A2_PM *w = pair_weights + pair * pair_stride(taps);
     float even = bias8[pair * 2u], odd = bias8[pair * 2u + 1u];
     for (n = 0u; n < taps * 8u; ++n) {
         even += history[n] * w[n * 2u];
@@ -127,7 +127,7 @@ static int check_direct_pair(unsigned int taps, unsigned int pair)
     unsigned int lane;
     float expected[2];
     const unsigned int ch = pair * 2u;
-    const float *w = pair_weights + pair * pair_stride(taps);
+    const float NAM_A2_PM *w = pair_weights + pair * pair_stride(taps);
     scalar_pair(pair, taps, expected);
     bias_pair[0] = bias8[ch]; bias_pair[1] = bias8[ch + 1u];
     if (nam_a2_simd_pair_asm_conv2(history, w, bias_pair, output_pair, taps) != 0) {

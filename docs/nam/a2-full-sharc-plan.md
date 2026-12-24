@@ -445,3 +445,17 @@ after all numerical checks pass.
 No simulator or CCES result is claimed by this source change. Rebuild and run
 the isolated Release harness; require version 4 / build ID `0x53494d34`,
 status PASS, 522 checks and nonzero cycle measurements.
+
+
+## Target harness PM pointer qualifiers (24.12.2026)
+
+The first Release harness build after the version-4 diagnostics update stopped
+at `nam_a2_simd_pair_asm_bench.c:133`: `check_direct_pair()` kept the selected
+pair-weight address in a generic `const float *`, but
+`nam_a2_simd_pair_asm_conv2()` explicitly requires `const float pm *`.
+The target harness now preserves the PM address-space qualifier in all three
+local pair-weight pointers (input initialization, scalar oracle and direct
+pair call). This is a target C address-space type correction; it does not
+change the packed data layout, assembly kernel, test sequence or benchmark
+build ID. A fresh CCES Release harness build is required before simulator
+testing. The `ea2547` MODE1 warning is separate from this compile error.

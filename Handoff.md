@@ -84,7 +84,7 @@ rerun the isolated Release harness. At completion:
 - `magic == 0x4e414d42` marks a complete result block;
 - `status == 2` means numerical checks passed; `status == 3` means failure;
 - `failure_taps` / `failure_code` identify a failed numerical case;
-- `checks_completed` counts passed comparisons (512 expected);
+- `checks_completed` counts passed comparisons (522 expected for harness version 4);
 - `cycles[tap_case][kernel][stat]` stores min/average/max cycles per call;
 - `checksum` stores the final output checksum.
 
@@ -173,3 +173,17 @@ all 256 wrapper iterations per tap case print a PASS line, with channel-level
 values printed on the first iteration. Expected successful count: 522 grouped
 checks. Cycle measurements remain after all correctness checks and outside
 the printf/PrimIO output path.
+
+
+## Target harness PM pointer qualifier correction (24.12.2026)
+
+The first CCES Release harness build for version 4 exposed a C address-space
+type mismatch in `check_direct_pair()`: a pair-weight pointer was declared as
+generic `const float *`, but the ASM kernel API requires `const float pm *`.
+The harness now retains the PM qualifier in its local pair-weight pointers,
+including the scalar oracle and initialization helper. This is a compile-time
+type correction only; no kernel instructions or benchmark layout changed.
+The build stopped before producing the harness DXE, so no simulator result
+exists yet. The separate `ea2547` MODE1 anomaly warning is not the cause.
+Version 4 / build ID `0x53494d34` and 522 expected grouped checks remain
+unchanged.
