@@ -6,7 +6,7 @@
 **Связанный репозиторий:** [pangaea_cp100fx](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx)  
 **Основная интеграционная ветка:** `dev`  
 **База NAM:** `feature/nam-a2`  
-**Рабочая ветка scalar kernel:** `feature/nam-a2-scalar`
+**Рабочая ветка текущего A2-Full этапа:** `feature/nam-a2-full-streaming` (от `dev`)
 
 ## Назначение и архитектура
 
@@ -58,7 +58,7 @@ CCES Cycle Accurate Simulator используется для ранней оц�
 
 ## Текущая задача
 
-Scalar baseline и C microkernel варианты сохранены как контрольные реализации. На `feature/nam-a2-simd` реализованы `nam_a2_simd_pair_asm_conv2()` и wrapper `nam_a2_simd_pair_asm_conv8()`: одна пара соседних выходных каналов и четыре последовательные пары для полного 8-канального convolution position. Ядро использует broadcast history, interleaved pair weights и PEx/PEy SIMD. Первый CCES build выявил две ошибки ASM: не был подключён `def21489.h` (символы PEYEN/BDCST1 не определялись), а Y-операнд multiplier был задан как F1 вместо допустимого F4–F7. Исправления внесены: device header подключён, коэффициентный lane использует F4/S4. Владелец подтвердил успешные Debug и Release сборки приложения; Release сообщает одну silicon-anomaly warning для записи MODE1 и две не связанные с SIMD Code Analysis warnings "No return". Ассемблерный блок принят CCES, но численная корректность и фактическое dual-PE исполнение ещё не подтверждены симулятором. Ядро пока не является полным A2 layer/model. Inline-ASM operand constraints используют `#`-входы для фиксированных регистров по CCES compiler manual. Следующий этап после локального gate — полный streaming backend с dilation-aware circular rings, bank-aware PM/DM layout и fused residual/ring writes по идеологии hx-stomp-nam. Audio callback, SPORT/DMA и block size не менять до подтверждения полного backend. Аппаратный bring-up завершён для базового проходного тракта.
+Scalar backend и portable reference остаются независимыми correctness oracle. Paired ASM `nam_a2_simd_pair_asm_conv2()` / `nam_a2_simd_pair_asm_conv8()` подтверждены harness v5 в Cycle Accurate Simulator (18/18 grouped checks); измерения и real-time расчёт находятся в `docs/nam/a2-full-sharc-plan.md`. Conv8 — только одна convolution position, не полный слой. На ветке `feature/nam-a2-full-streaming` начат первый complete-layer baseline: `nam_a2_stream_layer_process8()` напрямую читает dilation-aware circular ring, выполняет convolution → input mixin → LeakyReLU → activation sum → residual transform и выдаёт следующий сигнал. Это C pair-major реализация, не ASM/SIMD kernel. Добавлен host regression test с независимым oracle для 6/15 taps и ring wrap; тест ещё не запускался. Следующий обязательный gate — `make clean test`, `make sanitize-ubsan`, затем CCES Debug/Release и отдельный target harness. После этого — strided PEx/PEy kernel, memory map и полный 23-layer backend. Не подключать к audio callback; SPORT/DMA/SRU и 32-frame block не менять до полной проверки модели и worst-case deadline.
 
 ## Репозитории
 
@@ -250,3 +250,13 @@ then measure the complete 32-frame callback under DMA load. Do not integrate
 the current isolated conv8 wrapper directly into the audio callback. Keep
 SPORT/DMA/SRU and block size unchanged until full-model correctness and
 worst-case timing pass.
+
+
+## A2-Full streaming layer handoff (24.12.2026)
+
+- Active branch: `feature/nam-a2-full-streaming`, created from the published `dev` baseline. The previously discussed `feature/nam-a2-simd` name was not present as a published remote branch when this work started.
+- Added `nam_a2_stream_layer_process8()` and host test `test_a2_stream_layer.c`; Makefile includes the new test target. It is a C pair-major baseline with direct dilation-aware ring reads, not yet a PEx/PEy kernel.
+- The new test covers 6 taps/dilation 3 and 15 taps/dilation 13, repeated ring wraps, residual output, activation sum and final-layer no-residual mode. **Not run yet**: no host/UBSan, CCES, simulator or board result is claimed.
+- Immediate next action: run host suite and UBSan, fix any issues, then add a dedicated CCES target harness and inspect Release map/listing. Only after these gates should the strided SIMD kernel and multi-layer integration proceed.
+- Confirmed independent baseline: paired ASM harness v5 passed 18/18 grouped checks in the simulator; Release conv8 measured 499/808 cycles for 6/15 taps. The extrapolated convolution-only A2-Full cost remains 12,095 cycles/sample (131.2% of raw 9,216-cycle budget), so real-time closure is not achieved.
+- The complete layer is not integrated into `nam_a2_scalar_process_block()`, the 23-layer production path or the audio callback. Existing SPORT/DMA/SRU and 32-frame audio architecture remain unchanged.
