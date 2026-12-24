@@ -13,7 +13,7 @@
 			<storageModule moduleId="cdtBuildSystem" version="4.0.0">
 				<configuration artifactName="${ProjName}" buildArtefactType="org.eclipse.cdt.build.core.buildArtefactType.exe" buildProperties="org.eclipse.cdt.build.core.buildArtefactType=org.eclipse.cdt.build.core.buildArtefactType.exe,com.analog.crosscore.managedbuilder.buildType=com.analog.crosscore.managedbuilder.buildType.debug" cleanCommand="clean" description="" id="sharc.toolchain.configuration.debug.858899075" name="Debug" parent="sharc.toolchain.configuration.debug" postannouncebuildStep="Generating SPI boot stream (.ldr)" postbuildStep="elfloader -proc ADSP-21489 -si-revision any -bspi -fbinary -HostWidth8 -o &quot;${ProjName}.ldr&quot; &quot;${ProjName}.dxe&quot;">
 					<folderInfo id="sharc.toolchain.configuration.debug.858899075." name="/" resourcePath="">
-						<toolChain id="sharc.toolchain.debug.1438098992" isAbstract="false" name="CrossCore SHARC Toolchain" superClass="sharc.toolchain">
+						<toolChain id="sharc.toolchain.debug.1438098992" isAbstract="false" name="CrossCore SHARC Toolchain" superClass="sharc.toolchain" targetTool="sharc.toolchain.linker">
 							<targetPlatform archList="all" binaryParser="org.eclipse.cdt.core.ELF" id="sharc.platform.860112353" name="CrossCore SHARC Target Platform" osList="all" superClass="sharc.platform"/>
 							<builder buildPath="${workspace_loc:/cp100fx_sharc}/Debug" id="sharc.toolchain.builder.936833429" keepEnvironmentInBuildfile="false" name="CrossCore SHARC Builder" superClass="sharc.toolchain.builder"/>
 							<tool id="sharc.toolchain.assembler.501282591" name="CrossCore SHARC Assembler" superClass="sharc.toolchain.assembler">
@@ -42,7 +42,7 @@
 								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="compiler.option.additionaldirectories.1841573412" name="Additional include directories (-I):" superClass="compiler.option.additionaldirectories" valueType="includePath">
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/system}&quot;"/>
 								</option>
-								<option id="compiler.option.compilerswitch.901152734" superClass="compiler.option.compilerswitch" value="false" valueType="boolean"/>
+								<option id="compiler.option.compilerswitch.901152734" name="Compiler Switch" superClass="compiler.option.compilerswitch" value="false" valueType="boolean"/>
 								<inputType id="compiler.inputType.100356344" name="C/C++ Source" superClass="compiler.inputType"/>
 							</tool>
 							<tool id="sharc.toolchain.linker.1250738360" name="CrossCore SHARC Linker" superClass="sharc.toolchain.linker">
@@ -59,6 +59,7 @@
 								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="linker.option.srchdir.370583357" name="Library search directories (-L):" superClass="linker.option.srchdir" valueType="libPaths">
 									<listOptionValue builtIn="false" value="&quot;${OutDir}/system/startup_ldf&quot;"/>
 								</option>
+								<option id="linker.option.misrachecksrcfiles.975138561" name="-misra-no-cross-module" superClass="linker.option.misrachecksrcfiles" value="true" valueType="boolean"/>
 								<inputType id="linker.doj.input.1400168975" name="Object Files" superClass="linker.doj.input"/>
 							</tool>
 							<tool id="sharc.toolchain.archiver.907345214" name="CrossCore SHARC Archiver" superClass="sharc.toolchain.archiver">
@@ -68,15 +69,31 @@
 							<tool id="sharc.toolchain.loader.307343400" name="CrossCore SHARC Loader" superClass="sharc.toolchain.loader">
 								<option id="loader.option.proc.308930780" name="-proc" superClass="loader.option.proc" value=" ADSP-21489" valueType="string"/>
 								<option id="loader.option.sirevision.1245832000" name="-si-revision" superClass="loader.option.sirevision" value=" any" valueType="string"/>
+								<option id="sharc.loader.option.kernelfile.1877625804" name="Kernel file (-l)" superClass="sharc.loader.option.kernelfile" value="D:\CrossCore Embedded Studio 2.12.1\SHARC\ldr\489_prom.dxe" valueType="string"/>
 							</tool>
 							<tool id="sharc.toolchain.deviceprogrammer.1855744719" name="CrossCore SHARC Device Programmer" superClass="sharc.toolchain.deviceprogrammer">
 								<option id="deviceprogrammer.option.proc.357259333" name="-proc" superClass="deviceprogrammer.option.proc" value=" ADSP-21489" valueType="string"/>
 							</tool>
 						</toolChain>
 					</folderInfo>
+					<folderInfo id="sharc.toolchain.configuration.debug.858899075.system" name="system" resourcePath="system">
+						<toolChain id="sharc.toolchain.218519242" name="CrossCore SHARC Toolchain" superClass="sharc.toolchain" unusedChildren="">
+							<targetPlatform archList="all" binaryParser="org.eclipse.cdt.core.ELF" id="sharc.platform" name="CrossCore SHARC Target Platform" osList="all" superClass="sharc.platform"/>
+							<tool id="sharc.toolchain.assembler.1195586711" name="CrossCore SHARC Assembler" superClass="sharc.toolchain.assembler.501282591">
+								<inputType id="assembler.input.161797984" name="Assembler Source" superClass="assembler.input"/>
+							</tool>
+							<tool id="sharc.toolchain.compiler.90385889" name="CrossCore SHARC C/C++ Compiler" superClass="sharc.toolchain.compiler.1913076850">
+								<inputType id="compiler.inputType.804551080" name="C/C++ Source" superClass="compiler.inputType"/>
+							</tool>
+							<tool id="sharc.toolchain.linker.1669419325" name="CrossCore SHARC Linker" superClass="sharc.toolchain.linker.1250738360"/>
+							<tool id="sharc.toolchain.archiver.494471553" name="CrossCore SHARC Archiver" superClass="sharc.toolchain.archiver.907345214"/>
+							<tool id="sharc.toolchain.loader.1180727929" name="CrossCore SHARC Loader" superClass="sharc.toolchain.loader.307343400"/>
+							<tool id="sharc.toolchain.deviceprogrammer.1917853322" name="CrossCore SHARC Device Programmer" superClass="sharc.toolchain.deviceprogrammer.1855744719"/>
+						</toolChain>
+					</folderInfo>
 					<sourceEntries>
-														<entry excluding="system|source|tests" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
-														<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="source"/>
+						<entry excluding="system|source|tests" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
+						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="source"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="system"/>
 					</sourceEntries>
 				</configuration>
@@ -95,18 +112,18 @@
 			<storageModule moduleId="cdtBuildSystem" version="4.0.0">
 				<configuration artifactName="${ProjName}" buildArtefactType="org.eclipse.cdt.build.core.buildArtefactType.exe" buildProperties="org.eclipse.cdt.build.core.buildArtefactType=org.eclipse.cdt.build.core.buildArtefactType.exe,com.analog.crosscore.managedbuilder.buildType=com.analog.crosscore.managedbuilder.buildType.release" cleanCommand="clean" description="" id="sharc.toolchain.configuration.release.658205303" name="Release" parent="sharc.toolchain.configuration.release" postannouncebuildStep="Generating SPI boot stream (.ldr)" postbuildStep="elfloader -proc ADSP-21489 -si-revision any -bspi -fbinary -HostWidth8 -o &quot;${ProjName}.ldr&quot; &quot;${ProjName}.dxe&quot;">
 					<folderInfo id="sharc.toolchain.configuration.release.658205303." name="/" resourcePath="">
-						<toolChain id="sharc.toolchain.release.188780866" isAbstract="false" name="CrossCore SHARC Toolchain" superClass="sharc.toolchain">
+						<toolChain id="sharc.toolchain.release.188780866" isAbstract="false" name="CrossCore SHARC Toolchain" superClass="sharc.toolchain" targetTool="sharc.toolchain.linker">
 							<targetPlatform archList="all" binaryParser="org.eclipse.cdt.core.ELF" id="sharc.platform.1079113531" name="CrossCore SHARC Target Platform" osList="all" superClass="sharc.platform"/>
 							<builder buildPath="${workspace_loc:/cp100fx_sharc}/Release" id="sharc.toolchain.builder.913133592" keepEnvironmentInBuildfile="false" name="CrossCore SHARC Builder" superClass="sharc.toolchain.builder"/>
 							<tool id="sharc.toolchain.assembler.277531408" name="CrossCore SHARC Assembler" superClass="sharc.toolchain.assembler">
 								<option id="assembler.option.debugcode.1855724387" name="Generate debug information (-g)" superClass="assembler.option.debugcode" useByScannerDiscovery="false" value="false" valueType="boolean"/>
-								<option id="assembler.option.proc.1999747092" name="-proc" superClass="assembler.option.proc" value=" ADSP-21489" valueType="string"/>
-								<option id="assembler.option.sirevision.1190088835" name="-si-revision" superClass="assembler.option.sirevision" value=" any" valueType="string"/>
-								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="assembler.option.preprocessdefs.1769677506" name="Preprocessor definitions (-D):" superClass="assembler.option.preprocessdefs" valueType="definedSymbols">
+								<option id="assembler.option.proc.1999747092" name="-proc" superClass="assembler.option.proc" useByScannerDiscovery="false" value=" ADSP-21489" valueType="string"/>
+								<option id="assembler.option.sirevision.1190088835" name="-si-revision" superClass="assembler.option.sirevision" useByScannerDiscovery="false" value=" any" valueType="string"/>
+								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="assembler.option.preprocessdefs.1769677506" name="Preprocessor definitions (-D):" superClass="assembler.option.preprocessdefs" useByScannerDiscovery="false" valueType="definedSymbols">
 									<listOptionValue builtIn="false" value="CORE0"/>
 									<listOptionValue builtIn="false" value="NDEBUG"/>
 								</option>
-								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="assembler.option.additionaldirectories.632539488" name="Additional include directories (-I):" superClass="assembler.option.additionaldirectories" valueType="includePath">
+								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="assembler.option.additionaldirectories.632539488" name="Additional include directories (-I):" superClass="assembler.option.additionaldirectories" useByScannerDiscovery="false" valueType="includePath">
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/system}&quot;"/>
 								</option>
 								<inputType id="assembler.input.1431791531" name="Assembler Source" superClass="assembler.input"/>
@@ -114,33 +131,35 @@
 							<tool id="sharc.toolchain.compiler.1316832103" name="CrossCore SHARC C/C++ Compiler" superClass="sharc.toolchain.compiler">
 								<option id="compiler.option.optimization.712759416" name="Enable optimization (-O)" superClass="compiler.option.optimization" useByScannerDiscovery="false" value="true" valueType="boolean"/>
 								<option id="compiler.option.debugcode.1927368491" name="Generate debug information (-g)" superClass="compiler.option.debugcode" useByScannerDiscovery="false" value="false" valueType="boolean"/>
-								<option id="compiler.option.proc.2141070781" name="-proc" superClass="compiler.option.proc" value=" ADSP-21489" valueType="string"/>
-								<option id="compiler.option.sirevision.1347512219" name="-si-revision" superClass="compiler.option.sirevision" value=" any" valueType="string"/>
-								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="compiler.option.preprocessdefs.950532036" name="Preprocessor definitions (-D):" superClass="compiler.option.preprocessdefs" valueType="definedSymbols">
+								<option id="compiler.option.proc.2141070781" name="-proc" superClass="compiler.option.proc" useByScannerDiscovery="false" value=" ADSP-21489" valueType="string"/>
+								<option id="compiler.option.sirevision.1347512219" name="-si-revision" superClass="compiler.option.sirevision" useByScannerDiscovery="false" value=" any" valueType="string"/>
+								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="compiler.option.preprocessdefs.950532036" name="Preprocessor definitions (-D):" superClass="compiler.option.preprocessdefs" useByScannerDiscovery="false" valueType="definedSymbols">
 									<listOptionValue builtIn="false" value="CORE0"/>
 									<listOptionValue builtIn="false" value="NDEBUG"/>
 								</option>
-								<option id="compiler.option.coreid.1350047617" name="Specify the core Id (-DCORE[A|B|0-2])" superClass="compiler.option.coreid" value="0" valueType="string"/>
-								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="compiler.option.additionaldirectories.898355289" name="Additional include directories (-I):" superClass="compiler.option.additionaldirectories" valueType="includePath">
+								<option id="compiler.option.coreid.1350047617" name="Specify the core Id (-DCORE[A|B|0-2])" superClass="compiler.option.coreid" useByScannerDiscovery="false" value="0" valueType="string"/>
+								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="compiler.option.additionaldirectories.898355289" name="Additional include directories (-I):" superClass="compiler.option.additionaldirectories" useByScannerDiscovery="false" valueType="includePath">
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/system}&quot;"/>
 								</option>
-								<option id="compiler.option.compilerswitch.282932991" superClass="compiler.option.compilerswitch" value="false" valueType="boolean"/>
+								<option id="compiler.option.compilerswitch.282932991" name="Compiler Switch" superClass="compiler.option.compilerswitch" useByScannerDiscovery="false" value="false" valueType="boolean"/>
+								<option id="compiler.option.savetempfiles.736826921" name="Save temporary files (-save-temps)" superClass="compiler.option.savetempfiles" useByScannerDiscovery="false" value="true" valueType="boolean"/>
 								<inputType id="compiler.inputType.74961186" name="C/C++ Source" superClass="compiler.inputType"/>
 							</tool>
 							<tool id="sharc.toolchain.linker.1544069759" name="CrossCore SHARC Linker" superClass="sharc.toolchain.linker">
-								<option defaultValue="true" id="linker.option.individmap.288186683" name="Individually map functions and data items (-ip)" superClass="linker.option.individmap" valueType="boolean"/>
+								<option defaultValue="true" id="linker.option.individmap.288186683" name="Individually map functions and data items (-ip)" superClass="linker.option.individmap" useByScannerDiscovery="false" valueType="boolean"/>
 								<option id="linker.option.eliminateunused.1574840322" name="Eliminate unused objects (-e)" superClass="linker.option.eliminateunused" useByScannerDiscovery="false" value="true" valueType="boolean"/>
 								<option id="linker.option.usedbglib.134405422" name="Use Debug System libraries (-add-debug-libpaths)" superClass="linker.option.usedbglib" useByScannerDiscovery="false" value="false" valueType="boolean"/>
-								<option id="linker.option.proc.442706314" name="-proc" superClass="linker.option.proc" value=" ADSP-21489" valueType="string"/>
-								<option id="linker.option.sirevision.1113751142" name="-si-revision" superClass="linker.option.sirevision" value=" any" valueType="string"/>
-								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="linker.option.preprocessdefs.1620498315" name="Preprocessor definitions (-MD)" superClass="linker.option.preprocessdefs" valueType="definedSymbols">
+								<option id="linker.option.proc.442706314" name="-proc" superClass="linker.option.proc" useByScannerDiscovery="false" value=" ADSP-21489" valueType="string"/>
+								<option id="linker.option.sirevision.1113751142" name="-si-revision" superClass="linker.option.sirevision" useByScannerDiscovery="false" value=" any" valueType="string"/>
+								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="linker.option.preprocessdefs.1620498315" name="Preprocessor definitions (-MD)" superClass="linker.option.preprocessdefs" useByScannerDiscovery="false" valueType="definedSymbols">
 									<listOptionValue builtIn="false" value="CORE0"/>
 									<listOptionValue builtIn="false" value="RELEASE"/>
 								</option>
-								<option id="linker.option.ldfprocessing.ldffile.455938096" name="Custom LDF (-T)" superClass="linker.option.ldfprocessing.ldffile" value="&quot;${ProjDirPath}/system/startup_ldf/app.ldf&quot;" valueType="string"/>
-								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="linker.option.srchdir.1742440993" name="Library search directories (-L):" superClass="linker.option.srchdir" valueType="libPaths">
+								<option id="linker.option.ldfprocessing.ldffile.455938096" name="Custom LDF (-T)" superClass="linker.option.ldfprocessing.ldffile" useByScannerDiscovery="false" value="&quot;${ProjDirPath}/system/startup_ldf/app.ldf&quot;" valueType="string"/>
+								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="linker.option.srchdir.1742440993" name="Library search directories (-L):" superClass="linker.option.srchdir" useByScannerDiscovery="false" valueType="libPaths">
 									<listOptionValue builtIn="false" value="&quot;${OutDir}/system/startup_ldf&quot;"/>
 								</option>
+								<option id="linker.option.misrachecksrcfiles.544911648" name="-misra-no-cross-module" superClass="linker.option.misrachecksrcfiles" useByScannerDiscovery="false" value="true" valueType="boolean"/>
 								<inputType id="linker.doj.input.1494947253" name="Object Files" superClass="linker.doj.input"/>
 							</tool>
 							<tool id="sharc.toolchain.archiver.1735757088" name="CrossCore SHARC Archiver" superClass="sharc.toolchain.archiver">
@@ -150,15 +169,31 @@
 							<tool id="sharc.toolchain.loader.237966363" name="CrossCore SHARC Loader" superClass="sharc.toolchain.loader">
 								<option id="loader.option.proc.1964307142" name="-proc" superClass="loader.option.proc" value=" ADSP-21489" valueType="string"/>
 								<option id="loader.option.sirevision.1241819940" name="-si-revision" superClass="loader.option.sirevision" value=" any" valueType="string"/>
+								<option id="sharc.loader.option.kernelfile.1174384935" name="Kernel file (-l)" superClass="sharc.loader.option.kernelfile" value="D:\CrossCore Embedded Studio 2.12.1\SHARC\ldr\489_prom.dxe" valueType="string"/>
 							</tool>
 							<tool id="sharc.toolchain.deviceprogrammer.146074171" name="CrossCore SHARC Device Programmer" superClass="sharc.toolchain.deviceprogrammer">
 								<option id="deviceprogrammer.option.proc.1471017782" name="-proc" superClass="deviceprogrammer.option.proc" value=" ADSP-21489" valueType="string"/>
 							</tool>
 						</toolChain>
 					</folderInfo>
+					<folderInfo id="sharc.toolchain.configuration.release.658205303.system" name="system" resourcePath="system">
+						<toolChain id="sharc.toolchain.793539958" name="CrossCore SHARC Toolchain" superClass="sharc.toolchain" unusedChildren="">
+							<targetPlatform archList="all" binaryParser="org.eclipse.cdt.core.ELF" id="sharc.platform" name="CrossCore SHARC Target Platform" osList="all" superClass="sharc.platform"/>
+							<tool id="sharc.toolchain.assembler.2051090367" name="CrossCore SHARC Assembler" superClass="sharc.toolchain.assembler.277531408">
+								<inputType id="assembler.input.1743973692" name="Assembler Source" superClass="assembler.input"/>
+							</tool>
+							<tool id="sharc.toolchain.compiler.515176020" name="CrossCore SHARC C/C++ Compiler" superClass="sharc.toolchain.compiler.1316832103">
+								<inputType id="compiler.inputType.1637783655" name="C/C++ Source" superClass="compiler.inputType"/>
+							</tool>
+							<tool id="sharc.toolchain.linker.1666036990" name="CrossCore SHARC Linker" superClass="sharc.toolchain.linker.1544069759"/>
+							<tool id="sharc.toolchain.archiver.378253579" name="CrossCore SHARC Archiver" superClass="sharc.toolchain.archiver.1735757088"/>
+							<tool id="sharc.toolchain.loader.918984151" name="CrossCore SHARC Loader" superClass="sharc.toolchain.loader.237966363"/>
+							<tool id="sharc.toolchain.deviceprogrammer.2015550033" name="CrossCore SHARC Device Programmer" superClass="sharc.toolchain.deviceprogrammer.146074171"/>
+						</toolChain>
+					</folderInfo>
 					<sourceEntries>
-														<entry excluding="system|source|tests" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
-														<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="source"/>
+						<entry excluding="system|source|tests" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
+						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="source"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="system"/>
 					</sourceEntries>
 				</configuration>
@@ -182,4 +217,5 @@
 			<content-type-mapping configuration="" content-type="org.eclipse.cdt.core.cxxSource" language="org.eclipse.cdt.core.c++.adi.extension"/>
 		</project-mappings>
 	</storageModule>
+	<storageModule moduleId="org.eclipse.cdt.make.core.buildtargets"/>
 </cproject>
