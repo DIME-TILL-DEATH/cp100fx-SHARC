@@ -669,3 +669,57 @@ measurements as validation of this ring implementation.
 The updated v2 harness also reads MODE1 immediately before and after each
 ring-SIMD invocation and fails with `failure_code=9` if the value changes.
 With this check, a complete pass is expected to report 11,178 comparisons.
+
+
+## HX-style continuous A2-Full pipeline port (25.12.2026)
+
+The owner approved adapting the GPL-3.0 implementation from
+[nocaseguy/hx-stomp-nam](https://github.com/nocaseguy/hx-stomp-nam). The
+repository now carries the GPL-3.0-only license and third-party notices.
+
+### Implemented source artifacts
+
+- `sharc-cces/experiments/nam/nam_a2_full_pipeline.asm` contains the complete
+  two-processing-element pipeline source:
+  - special dilated-ring geometry, with `L=(K-1)d+1` columns and
+    `S=(K-1)(d-1)+1` write step;
+  - continuous `K*8` traversal with circular DAG addressing rather than
+    per-tap C dilation/wrap work;
+  - paired PEx/PEy accumulation for adjacent output channels;
+  - pair-major PM weights and mixin/bias setup;
+  - residual 1x1 fused with writes to the next layer history ring;
+  - per-layer activations/head accumulation and the 16-tap head.
+- `nam_a2_full_pack.py` builds pair-major blocks and ring/table metadata,
+  places each layer's history opposite its weights in the conservative
+  ADSP-21489 block-1/block-3 pools, and encodes a segmented N2P1 image.
+- `test_nam_a2_full_pack.py` covers ring-time mapping, pair interleave,
+  memory non-overlap, bank separation and N2P1 header/CRC.
+
+### Integration boundary
+
+N2P1 is experimental and does not replace N2 v1. The current
+`nam_a2_blob_load_words()` loader accepts N2 v1 Core-order payloads only.
+A target N2P1 loader (or a proven allocation-free repacker) is required before
+the optimized pipeline can consume models from the current transfer path.
+
+The assembly retains HX fixed addresses (`MODEL=0xC0100`, scratch `0xC0000`,
+code `0x8C200`). It is intentionally outside the CCES source root because
+the CP100FX `app.ldf` does not yet reserve/map the complete sections. The
+ADSP-21469 memory/linker setup is not assumed to be interchangeable with
+ADSP-21489. An isolated LDF and Release map must prove code placement,
+PM/DM bank access, stack/heap and all reserved buffers.
+
+### Validation status
+
+No CCES build, target assembly listing, Release linker map, simulator parity or
+cycle result is claimed. Keep the C reference and validated C streaming layer
+as correctness oracles. The previously tested per-tap
+`nam_a2_simd_pair_asm_ring_conv8()` is rejected as the production architecture:
+the owner-run profile showed it slower than the complete C layer.
+
+Next gates: create an ADSP-21489-specific LDF, validate the assembly and listing,
+implement N2P1 loading without redundant model copies, add a complete 23-layer
+target harness with long wrap/reset/output/head/MODE1 checks, inspect Release
+memory placement and measure cycles/sample. Integrate only after numerical,
+memory and deadline gates pass. SPORT/DMA/SRU and the 32-frame callback remain
+untouched.

@@ -12,7 +12,7 @@
 - Internal ADSP SRAM: 5 Mbit (~640 KiB). Keep latency-critical code/data here: active inference weights, layer histories, hot scratch, audio DMA buffers and frequently accessed state.
 - External SDRAM MT48LC16M16 is available on the board and is part of the memory budget, not categorically out of scope. Use it selectively for cold/low-frequency data (for example model-transfer/staging copies, metadata, diagnostics, parameter snapshots or tables read once per block). Do not put per-sample weights, recurrent histories or other hot-path operands there unless measurements prove the access pattern meets the deadline with margin.
 - External-memory use depends on confirming SDRAM controller initialization, linker placement, access latency/contention and DMA visibility. Treat it as a measured resource, not SRAM-equivalent capacity.
-- All SHARC NAM source code lives in `sharc-cces/source/nam/`; host tests live in `sharc-cces/tests/nam/`; documentation lives in `docs/nam/`. The PC converter emits a validated N2 v1 binary profile; SHARC does not parse JSON. Kernel-specific prepacking is deferred until the optimized A2-Full layout is measured.
+- SHARC NAM source code lives in `sharc-cces/source/nam/`; host tests live in `sharc-cces/tests/nam/`; documentation lives in `docs/nam/`. The PC converter emits N2 v1; an HX-style A2-Full pair packer now emits an experimental segmented N2P1 image. The current target loader still consumes N2 v1 only.
 - One active model is executed from internal SHARC memory where practical; cold model data and transfer staging may use external SDRAM after its access path is verified. No preset library or runtime weight repacking in the audio callback.
 - Main priority: optimize inference and measure worst-case cycles/sample on ADSP-21489.
 - NAM implementation order: shared A2 reference → A2-Full optimized kernel → A2-Lite → A1 → other architectures.
@@ -90,3 +90,24 @@
   assembly inspection, simulator parity (including the MODE1 preservation check) and timing remain
   pending owner-run validation. Do not route production inference through the
   new kernel until those gates pass.
+
+
+### HX-style A2-Full full-pipeline port (25.12.2026)
+
+- Owner approved GPL-3.0 adaptation of [hx-stomp-nam](https://github.com/nocaseguy/hx-stomp-nam);
+  this repository now includes GPL-3.0-only licensing and third-party notices.
+- Added the full two-PE assembly pipeline source and A2-Full packer. The design
+  uses the special ring length/step geometry, continuous tap traversal,
+  PEx/PEy adjacent-output pairs, fused residual-to-next-ring writes,
+  activation accumulation and head convolution.
+- The packer creates pair-major per-layer weight blocks, opposite-bank history
+  rings and an experimental segmented N2P1 image. N2P1 is not yet accepted by
+  the target runtime; the N2 v1 loader remains unchanged.
+- Assembly is kept outside the CCES source root because HX fixed addresses have
+  not yet been mapped in the CP100FX ADSP-21489 LDF. No target build, simulator
+  parity, Release map or cycle result is claimed.
+- The earlier per-tap ring-SIMD helper was measured slower than the complete C
+  layer and is not the path forward.
+- Next: isolated ADSP-21489 LDF and assembly validation, N2P1 target loader,
+  complete 23-layer target parity harness and Release memory/cycle measurements.
+  Do not integrate into audio until all gates pass.

@@ -332,3 +332,46 @@ verify the 8-lane numerical parity, final-column wrap, MODE1 restoration and
 cycle profile. No CCES build or simulator run is claimed here. Do not integrate
 this backend into the production layer or audio callback until the target
 parity gate passes.
+
+
+## HX-style A2-Full pipeline port (25.12.2026)
+
+The owner explicitly approved adapting the GPL-3.0 implementation techniques and
+code from [nocaseguy/hx-stomp-nam](https://github.com/nocaseguy/hx-stomp-nam).
+The SHARC repository now carries the upstream GPL-3.0-only license and
+third-party attribution.
+
+Added:
+- `sharc-cces/experiments/nam/nam_a2_full_pipeline.asm`: complete HX two-PE
+  pipeline source, retaining special dilated-ring geometry, continuous
+  circular-DAG tap reads, paired PEx/PEy convolution and residual 1x1,
+  residual writes directly into the next layer ring, activation accumulation
+  and the 16-tap head.
+- `sharc-cces/source/nam/tools/nam_a2_full_pack.py`: pair-major weights,
+  layer metadata, opposite-bank ring/weight placement and segmented N2P1 image.
+- `sharc-cces/tests/nam/test_nam_a2_full_pack.py`: host invariants for ring
+  mapping, pair order, non-overlap, bank separation and N2P1 CRC.
+
+The assembly is intentionally outside the CCES source root: it retains HX
+fixed addresses (`MODEL=0xC0100`, scratch `0xC0000`, code `0x8C200`) and
+the current CP100FX LDF does not yet reserve/map the complete sections. It is
+not linked into the application or called from audio.
+
+N2P1 is an experimental segmented image. The current target loader still accepts
+N2 v1 Core-order payloads only. No CCES assembler/linker, Release map, target
+parity or cycle result is claimed for this port. The C reference and validated
+C streaming layer remain the correctness oracles.
+
+The earlier `nam_a2_simd_pair_asm_ring_conv8()` architecture is rejected for
+production: owner-run results showed it slower than the complete C layer.
+Do not continue optimizing that per-tap helper.
+
+Next gates:
+1. create an isolated ADSP-21489 LDF for pipeline code, scratch/model table,
+   PM weights and DM rings; verify the Release map and dual-access banks;
+2. validate assembly compatibility and inspect the generated listing;
+3. add an allocation-free N2P1 target loader or proven runtime repacker;
+4. build a complete 23-layer target harness with long-wrap/reset/output/head
+   parity, MODE1 checks and cycles/sample;
+5. integrate only after numerical, memory and deadline gates pass. Keep
+   SPORT/DMA/SRU and block size unchanged.

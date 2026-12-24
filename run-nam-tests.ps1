@@ -31,6 +31,8 @@ $requiredPaths = @(
   ".project",
   ".cproject",
   "tests\nam\Makefile",
+  "tests\nam\test_nam_a2_full_pack.py",
+  "source\nam\tools\nam_a2_full_pack.py",
   "tests\nam\target\nam_a2_stream_layer_bench.c",
   "source\nam\nam_a2_simd.c",
   "source\nam\nam_a2_simd.h",
@@ -50,6 +52,10 @@ $InputStreamSource = Join-Path $SharcDir "source\nam\nam_a2_stream_layer.c"
 $InputStreamHeader = Join-Path $SharcDir "source\nam\nam_a2_stream_layer.h"
 $InputSimdHeader = Join-Path $SharcDir "source\nam\nam_a2_simd.h"
 $InputBenchSource = Join-Path $SharcDir "tests\nam\target\nam_a2_stream_layer_bench.c"
+$InputFullPackSource = Join-Path $SharcDir "source\nam\tools\nam_a2_full_pack.py"
+$InputFullPackTest = Join-Path $SharcDir "tests\nam\test_nam_a2_full_pack.py"
+$FullPackSourceHash = (Get-FileHash -LiteralPath $InputFullPackSource -Algorithm SHA256).Hash
+$FullPackTestHash = (Get-FileHash -LiteralPath $InputFullPackTest -Algorithm SHA256).Hash
 $SimdSourceHash = (Get-FileHash -LiteralPath $InputSimdSource -Algorithm SHA256).Hash
 $StreamSourceHash = (Get-FileHash -LiteralPath $InputStreamSource -Algorithm SHA256).Hash
 $StreamHeaderHash = (Get-FileHash -LiteralPath $InputStreamHeader -Algorithm SHA256).Hash
@@ -70,6 +76,8 @@ $inputManifest = @(
   "Checkout nam_a2_stream_layer.c SHA256: $StreamSourceHash"
   "Checkout nam_a2_stream_layer.h SHA256: $StreamHeaderHash"
   "Checkout streaming-layer target harness SHA256: $BenchSourceHash"
+  "Checkout HX-style full packer SHA256: $FullPackSourceHash"
+  "Checkout HX-style full packer test SHA256: $FullPackTestHash"
 )
 [System.IO.File]::WriteAllLines((Join-Path $RunRoot "build-inputs.txt"), $inputManifest, (New-Object System.Text.UTF8Encoding($false)))
 
@@ -308,6 +316,13 @@ if ($SkipHost) {
   } else {
     $hostTree = Join-Path $StagingDir "host"
     Copy-DirectoryContents -Source $SharcDir -Destination $hostTree
+    $stagedFullPackSourceHash = (Get-FileHash -LiteralPath (Join-Path $hostTree "source\nam\tools\nam_a2_full_pack.py") -Algorithm SHA256).Hash
+    $stagedFullPackTestHash = (Get-FileHash -LiteralPath (Join-Path $hostTree "tests\nam\test_nam_a2_full_pack.py") -Algorithm SHA256).Hash
+    if ($stagedFullPackSourceHash -ne $FullPackSourceHash -or $stagedFullPackTestHash -ne $FullPackTestHash) {
+      throw "Staged HX-style packer sources do not match the checkout inputs."
+    }
+    Add-Content -LiteralPath (Join-Path $RunRoot "build-inputs.txt") "Staged HX-style full packer SHA256: $stagedFullPackSourceHash"
+    Add-Content -LiteralPath (Join-Path $RunRoot "build-inputs.txt") "Staged HX-style full packer test SHA256: $stagedFullPackTestHash"
     $testDir = Join-Path $hostTree "tests\nam"
     $oldPath = $env:PATH
     $env:PATH = (Split-Path -Parent $pythonPath) + ";" + $env:PATH

@@ -35,7 +35,7 @@ test-c: $(TEST_REF) $(TEST_BLOB) $(TEST_SCALAR) $(TEST_SIMD) $(TEST_STREAM_LAYER
 	./$(TEST_STREAM_LAYER)
 
 test-python:
-	$(PYTHON) -m unittest -v test_nam_a2_convert.py
+	$(PYTHON) -m unittest -v test_nam_a2_convert.py test_nam_a2_full_pack.py
 
 $(TEST_REF): $(REF_SRC) $(NAM_INCLUDE)/nam_a2_ref.h test_a2_ref.c
 	$(CC) $(CFLAGS) $(REF_SRC) test_a2_ref.c -lm -o $@
