@@ -21,9 +21,14 @@ The source currently retains HX fixed addresses:
 - model header/table: `0xC0100`;
 - assembly code: `0x8C200`.
 
-These addresses were selected for the HX ADSP-21469 environment. Matching
-address ranges exist in the CP100FX ADSP-21489 map, but the current
-`app.ldf` does not yet reserve/map the complete code and DM scratch sections.
+These addresses were selected for the HX ADSP-21469 environment. The isolated
+ADSP-21489 LDF reserves code at `0x8C200..0x8C7FF` (1,536 48-bit words),
+scratch at `0xC0000..0xC00FF` and runtime model metadata/head-ring space at
+`0xC0100..0xC02A3` (420 32-bit words). The corresponding SW16 alias of the
+reserved code range is excluded from `mem_block0_sw16`; the remaining SW16
+region starts at `0x125800`. This is a bounded initial code reservation, not
+a verified final memory fit; the Release map must confirm actual usage and
+all PM/DM aliases.
 
 The CCES project has a recursive root source entry. Merely placing this file
 outside `source` did **not** keep it out of builds: the first owner-run
@@ -39,10 +44,9 @@ dedicated CCES syntax port, isolated project and ADSP-21489-specific LDF.
 
 Before enabling it:
 
-1. define ADSP-21489-specific code and DM/PM sections in an isolated LDF;
-2. verify PM/DM aliases, bank conflicts and every fixed address in the Release map;
-3. confirm the CCES assembler accepts the source and inspect generated listing;
-4. connect the N2P1 target loader (the current runtime accepts N2 v1 only);
-5. run complete 23-layer parity, reset, long-wrap, MODE1 and cycle tests.
+1. finish resolving any LDF region/alias conflicts and verify all fixed addresses in the Release map;
+2. confirm the CCES assembler accepts the source and inspect generated listing;
+3. connect the N2P1 target loader (the current runtime accepts N2 v1 only);
+4. run complete 23-layer parity, reset, long-wrap, MODE1 and cycle tests.
 
 No target build, simulator pass or real-time claim is made for this source yet.

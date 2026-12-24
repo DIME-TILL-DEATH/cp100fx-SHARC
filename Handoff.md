@@ -1,6 +1,6 @@
 # HANDOFF — CP100FX SHARC
 
-> **Актуальный handoff (25.12.2026): первый CCES syntax-port и отдельный ADSP-21489 project/LDF подготовлены для owner build.** Архитектура выбрана; ring-SIMD и проверки streaming-layer/host/CCES harness завершены. Не возвращаться к ним и не повторять закрытые проверки без конкретного изменения кода. Новый ASM project ещё не собирался владельцем; следующий шаг — CCES 2.12.1 Debug/Release build, listing и Release map.
+> **Актуальный handoff (25.12.2026): ASM успешно проходит CCES assembler; исправляется LDF alias overlap.** Владелец собрал `nam_a2_full_pipeline.asm`: 0 ошибок, 2 нефатальных предупреждения о границах функций. Первая линковка выявила пересечение `mem_nam_code` с `mem_block0_sw16`; причина — обе области описывают разные адресные представления одной физической RAM Block 0. LDF ограничен 1,536 48-bit words для pipeline code (`0x8C200..0x8C7FF`), SW16 alias начинается с `0x125800`. Следующий шаг — повторить dedicated Debug link, затем Release build/map. Архитектура выбрана; к закрытым ring-SIMD и streaming-layer/host tests не возвращаться.
 
 Краткий постоянный контекст проекта. Правила разработки и навигация: [docs/AGENTS.md](docs/AGENTS.md). Архитектура и аппаратная база: [docs/](docs/README.md).
 
@@ -508,3 +508,21 @@ timing or the 9,216-cycle/sample deadline. The C-only topology projection
 remains 26,753 cycles/sample before head/dispatch/audio overhead. Continue
 with the isolated ADSP-21489 CCES/LDF port of the continuous pipeline and
 require full-model numerical, memory-map and deadline gates before integration.
+
+## CCES assembler pass and Block 0 alias correction (25.12.2026)
+
+Owner-run Debug build confirms that `nam_a2_full_pipeline.asm` assembles
+successfully with CCES 2.12.1: zero assembler errors and two non-fatal
+debug-symbol boundary warnings for `_nam_process` and `_nam_reset`.
+The linker then reported that `mem_nam_code` overlaps `mem_block0_sw16`.
+These are not independent physical memories: the Block 0 48-bit PM and 16-bit
+SW address ranges are aliases of the same RAM. The original LDF reserved
+almost the entire 48-bit range for NAM while also exposing an overlapping
+SW16 range to default code sections.
+
+The isolated LDF now bounds `mem_nam_code` to `0x8C200..0x8C7FF` (1,536
+48-bit words) and moves the start of the corresponding SW16 alias region to
+`0x125800`. This is an initial bounded reservation sized with margin for the
+current ASM source; the linker must still confirm that the code fits and that
+the remaining default sections fit. No successful link or Release memory fit
+is claimed until the owner reruns the dedicated project.

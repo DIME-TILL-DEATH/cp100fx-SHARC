@@ -103,8 +103,14 @@ MEMORY
    */
    mem_iv_code             { TYPE(PM RAM) START(0x0008C000) END(0x0008C0A7) WIDTH(48) }
    mem_block0_nwco         { TYPE(PM RAM) START(0x0008C0A8) END(0x0008C0FF) WIDTH(48) }
-   mem_nam_code            { TYPE(PM RAM) START(0x0008C200) END(0x00093FFF) WIDTH(48) }
-   mem_block0_sw16         { TYPE(SW RAM) START(0x00124300) END(0x0013BFFF) WIDTH(16) }
+   /*
+   ** Reserve 1536 48-bit words for the NAM pipeline. The SW16 view is
+   ** a 3:1 alias of this same physical RAM, so start it after 0x8C7FF.
+   ** Keep the range bounded: reserving the whole 48-bit bank would also
+   ** reserve its SW16 alias and leave no room for the default code sections.
+   */
+   mem_nam_code            { TYPE(PM RAM) START(0x0008C200) END(0x0008C7FF) WIDTH(48) }
+   mem_block0_sw16         { TYPE(SW RAM) START(0x00125800) END(0x0013BFFF) WIDTH(16) }
 
    /*
    ** -------------------------- BLOCK 1 ---------------------------------------
