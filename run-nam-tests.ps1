@@ -224,12 +224,14 @@ function Find-CcesExecutable {
   return $null
 }
 function Invoke-CcesConfiguration {
-  param([string]$CcesPath, [string]$ProjectDir, [string]$WorkspaceDir, [string]$Configuration, [bool]$ImportProject, [string]$LogPath, [string]$ArtifactLabel)
+  param([string]$CcesPath, [string]$ProjectDir, [string]$WorkspaceDir, [string]$Configuration, [string]$LogPath, [string]$ArtifactLabel)
   $configurationDir = Join-Path $ProjectDir $Configuration
   if (Test-Path -LiteralPath $configurationDir) { Remove-Item -LiteralPath $configurationDir -Recurse -Force }
-  $ccArgs = @("-nosplash", "-data", $WorkspaceDir, "-application", "org.eclipse.cdt.managedbuilder.core.headlessbuild")
-  if ($ImportProject) { $ccArgs += @("-import", $ProjectDir) }
-  $ccArgs += @("-cleanBuild", "cp100fx_sharc/$Configuration")
+  # CCES 2.12.1 requires the ADI headless builder. The generic Eclipse CDT
+  # headlessbuild application can stall during startup; this invocation was
+  # verified manually on the target host.
+  $ccArgs = @("-nosplash", "-consoleLog", "-application", "com.analog.crosscore.headlesstools",
+    "-data", $WorkspaceDir, "-project", $ProjectDir, "-cleanBuild", $Configuration)
   $exitCode = Invoke-LoggedProcess -Name "$ArtifactLabel $Configuration" -Executable $CcesPath -Arguments $ccArgs -WorkingDirectory $ProjectDir -LogPath $LogPath
   $dxe = Join-Path (Join-Path $ProjectDir $Configuration) "cp100fx_sharc.dxe"
   if ($exitCode -ne 0) {
@@ -322,8 +324,8 @@ if ($SkipCCES) {
       $appProject = Join-Path $StagingDir "cces-app"
       Copy-DirectoryContents -Source $SharcDir -Destination $appProject
       $appWorkspace = Join-Path $StagingDir "workspace-app"
-      $null = Invoke-CcesConfiguration -CcesPath $ccesPath -ProjectDir $appProject -WorkspaceDir $appWorkspace -Configuration "Debug" -ImportProject $true -LogPath (Join-Path $LogsDir "cces-app-debug.log") -ArtifactLabel "CCES application"
-      $null = Invoke-CcesConfiguration -CcesPath $ccesPath -ProjectDir $appProject -WorkspaceDir $appWorkspace -Configuration "Release" -ImportProject $false -LogPath (Join-Path $LogsDir "cces-app-release.log") -ArtifactLabel "CCES application"
+      $null = Invoke-CcesConfiguration -CcesPath $ccesPath -ProjectDir $appProject -WorkspaceDir $appWorkspace -Configuration "Debug" -LogPath (Join-Path $LogsDir "cces-app-debug.log") -ArtifactLabel "CCES application"
+      $null = Invoke-CcesConfiguration -CcesPath $ccesPath -ProjectDir $appProject -WorkspaceDir $appWorkspace -Configuration "Release" -LogPath (Join-Path $LogsDir "cces-app-release.log") -ArtifactLabel "CCES application"
       Collect-CcesArtifacts -ProjectDir $appProject -Destination (Join-Path $ArtifactsDir "cces-app")
 
       # Standalone kernel harness. Keep generated system/LDF; remove application sources.
@@ -341,8 +343,8 @@ if ($SkipCCES) {
       [System.IO.File]::WriteAllText($benchFile, $benchSource, (New-Object System.Text.UTF8Encoding($false)))
 
       $benchWorkspace = Join-Path $StagingDir "workspace-simd-bench"
-      $benchDebug = Invoke-CcesConfiguration -CcesPath $ccesPath -ProjectDir $benchProject -WorkspaceDir $benchWorkspace -Configuration "Debug" -ImportProject $true -LogPath (Join-Path $LogsDir "cces-simd-bench-debug.log") -ArtifactLabel "CCES SIMD harness"
-      $benchRelease = Invoke-CcesConfiguration -CcesPath $ccesPath -ProjectDir $benchProject -WorkspaceDir $benchWorkspace -Configuration "Release" -ImportProject $false -LogPath (Join-Path $LogsDir "cces-simd-bench-release.log") -ArtifactLabel "CCES SIMD harness"
+      $benchDebug = Invoke-CcesConfiguration -CcesPath $ccesPath -ProjectDir $benchProject -WorkspaceDir $benchWorkspace -Configuration "Debug" -LogPath (Join-Path $LogsDir "cces-simd-bench-debug.log") -ArtifactLabel "CCES SIMD harness"
+      $benchRelease = Invoke-CcesConfiguration -CcesPath $ccesPath -ProjectDir $benchProject -WorkspaceDir $benchWorkspace -Configuration "Release" -LogPath (Join-Path $LogsDir "cces-simd-bench-release.log") -ArtifactLabel "CCES SIMD harness"
       Collect-CcesArtifacts -ProjectDir $benchProject -Destination (Join-Path $ArtifactsDir "cces-simd-bench")
 
       $simInfo = @"
