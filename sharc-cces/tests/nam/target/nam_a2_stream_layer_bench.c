@@ -129,7 +129,10 @@ int main(void){
  g_nam_a2_stream_layer_results.failure_expected=0;g_nam_a2_stream_layer_results.failure_actual=0;
  g_nam_a2_stream_layer_results.checksum=0;for(i=0;i<2;i++)for(j=0;j<3;j++)g_nam_a2_stream_layer_results.cycles[i][j]=0;
  if(check_case(6,3)!=0)goto failed;if(check_case(15,13)!=0)goto failed;
- profile(0,6,3);profile(1,15,13);g_nam_a2_stream_layer_results.checksum=target_output[0]+target_output[7];
+ if(nam_a2_simd_pair_pack_weights(target_source_conv,target_pair_conv,6u)!=0)goto failed;
+ profile(0,6,3);
+ if(nam_a2_simd_pair_pack_weights(target_source_conv,target_pair_conv,15u)!=0)goto failed;
+ profile(1,15,13);g_nam_a2_stream_layer_results.checksum=target_output[0]+target_output[7];
  g_nam_a2_stream_layer_results.status=2;g_nam_a2_stream_layer_results.magic=TARGET_MAGIC;
  print_result();puts("A2 streaming-layer target tests: PASS");return 0;
 failed:g_nam_a2_stream_layer_results.status=3;g_nam_a2_stream_layer_results.magic=TARGET_MAGIC;

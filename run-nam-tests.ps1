@@ -48,10 +48,12 @@ if ($missingPaths.Count -gt 0) {
 $InputSimdSource = Join-Path $SharcDir "source\nam\nam_a2_simd.c"
 $InputStreamSource = Join-Path $SharcDir "source\nam\nam_a2_stream_layer.c"
 $InputStreamHeader = Join-Path $SharcDir "source\nam\nam_a2_stream_layer.h"
+$InputSimdHeader = Join-Path $SharcDir "source\nam\nam_a2_simd.h"
 $InputBenchSource = Join-Path $SharcDir "tests\nam\target\nam_a2_stream_layer_bench.c"
 $SimdSourceHash = (Get-FileHash -LiteralPath $InputSimdSource -Algorithm SHA256).Hash
 $StreamSourceHash = (Get-FileHash -LiteralPath $InputStreamSource -Algorithm SHA256).Hash
 $StreamHeaderHash = (Get-FileHash -LiteralPath $InputStreamHeader -Algorithm SHA256).Hash
+$SimdHeaderHash = (Get-FileHash -LiteralPath $InputSimdHeader -Algorithm SHA256).Hash
 $BenchSourceHash = (Get-FileHash -LiteralPath $InputBenchSource -Algorithm SHA256).Hash
 
 $OutputBase = Join-Path (Split-Path -Parent $RepoRoot) "SHARC-NAM-tests"
@@ -64,6 +66,7 @@ New-Item -ItemType Directory -Force -Path $LogsDir, $ArtifactsDir, $StagingDir |
 $script:Results = New-Object System.Collections.Generic.List[object]
 $inputManifest = @(
   "Checkout nam_a2_simd.c SHA256: $SimdSourceHash"
+  "Checkout nam_a2_simd.h SHA256: $SimdHeaderHash"
   "Checkout nam_a2_stream_layer.c SHA256: $StreamSourceHash"
   "Checkout nam_a2_stream_layer.h SHA256: $StreamHeaderHash"
   "Checkout streaming-layer target harness SHA256: $BenchSourceHash"
@@ -362,13 +365,18 @@ if ($SkipCCES) {
 
       $stagedSimdHash = (Get-FileHash -LiteralPath (Join-Path $benchProject "source\nam\nam_a2_simd.c") -Algorithm SHA256).Hash
       $stagedStreamHash = (Get-FileHash -LiteralPath (Join-Path $benchProject "source\nam\nam_a2_stream_layer.c") -Algorithm SHA256).Hash
+      $stagedSimdHeaderHash = (Get-FileHash -LiteralPath (Join-Path $benchProject "source\nam\nam_a2_simd.h") -Algorithm SHA256).Hash
+      $stagedStreamHeaderHash = (Get-FileHash -LiteralPath (Join-Path $benchProject "source\nam\nam_a2_stream_layer.h") -Algorithm SHA256).Hash
       $stagedBenchHash = (Get-FileHash -LiteralPath $benchFile -Algorithm SHA256).Hash
       if ($stagedSimdHash -ne $SimdSourceHash -or $stagedStreamHash -ne $StreamSourceHash -or
+          $stagedSimdHeaderHash -ne $SimdHeaderHash -or $stagedStreamHeaderHash -ne $StreamHeaderHash -or
           (Get-Content -LiteralPath $benchFile -Raw) -cne (Get-Content -LiteralPath $InputBenchSource -Raw)) {
         throw "Staged streaming-layer harness sources do not match the checkout inputs."
       }
       Add-Content -LiteralPath (Join-Path $RunRoot "build-inputs.txt") "Staged nam_a2_simd.c SHA256: $stagedSimdHash"
       Add-Content -LiteralPath (Join-Path $RunRoot "build-inputs.txt") "Staged nam_a2_stream_layer.c SHA256: $stagedStreamHash"
+      Add-Content -LiteralPath (Join-Path $RunRoot "build-inputs.txt") "Staged nam_a2_simd.h SHA256: $stagedSimdHeaderHash"
+      Add-Content -LiteralPath (Join-Path $RunRoot "build-inputs.txt") "Staged nam_a2_stream_layer.h SHA256: $stagedStreamHeaderHash"
       Add-Content -LiteralPath (Join-Path $RunRoot "build-inputs.txt") "Staged streaming-layer harness SHA256: $stagedBenchHash"
 
       $benchWorkspace = Join-Path $StagingDir "workspace-stream-layer"
