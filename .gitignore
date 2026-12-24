@@ -6,3 +6,13 @@ sharc-cces/Debug/
 sharc-cces/Release/
 .metadata/
 .tmp-*/
+
+# Local artifacts from retired experimental projects (not tracked)
+sharc-cces/experiments/
+
+# Host regression binaries and Python cache
+sharc-cces/tests/nam/test_a2_ref
+sharc-cces/tests/nam/test_a2_blob
+sharc-cces/tests/nam/test_a2_scalar
+sharc-cces/tests/nam/*.exe
+__pycache__/

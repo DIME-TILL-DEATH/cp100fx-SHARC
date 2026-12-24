@@ -2,7 +2,7 @@
 
 ## Scope
 
-N2 v1 is a host-file and transport container for the A2 WaveNet weight stream understood by the independent CP100FX A2 reference. The host converter parses NAM JSON; SHARC does not parse JSON.
+N2 v1 remains the reference/Lite host-file and candidate transport container for the A2 WaveNet weight stream understood by the independent CP100FX A2 reference. The host converter parses NAM JSON; SHARC does not parse JSON.
 
 The .n2 file is an octet stream with little-endian fields and IEEE-754 binary32 payload. ADSP-21489 is configured with 32-bit addressable words (CHAR_BIT == 32), so the SHARC loader API intentionally consumes uint32_t words, not uint8_t/byte pointers. The SPI receiver must normalize the received transfer into the same 32-bit word values before calling the loader. This document does not define or change the shared STM32↔SHARC SPI command protocol.
 
@@ -88,7 +88,7 @@ nam_a2_blob.c/.h performs allocation-free N2 validation and decode. It does not 
 The reference supports two history binding APIs:
 
 - nam_a2_ref_init() binds a single contiguous history block. Useful for host tests and A2-Lite.
-- nam_a2_ref_init_segments() binds each of the 23 layer rings and the 16-tap head ring independently. This is required for the A2-Full target layout until linker-map measurements prove another arrangement fits.
+- nam_a2_ref_init_segments() binds each of the 23 layer rings and the 16-tap head ring independently. This is required for the independent Full reference layout; optimized Full uses N2P1 and distinct fixed rings.
 
 Each segment is caller-owned and validated against its exact expected word/float count. No state copying or runtime allocation is performed. See a2-full-sharc-plan.md for segment sizes and memory-placement constraints.
 
@@ -97,3 +97,7 @@ Each segment is caller-owned and validated against its exact expected word/float
 Host tests cover both model variants, N2 word decoding, CRC, invalid header fields, payload corruption, exact word count, insufficient capacity, segmented history and reset semantics. The local report has also confirmed numerical equivalence of the reference against the pinned generic Core implementation; rerun the documented host suite after code changes.
 
 The word loader compiles with CCES 2.12.1 (Debug and Release) and decodes A2-Lite and A2-Full blobs in the ADSP-21489 simulator. It has not run on hardware, and the word assembly on the SPI receive path is unverified. No SPI transfer or audio callback integration is included in N2 v1.
+
+## Optimized A2-Full
+
+[N2P1](a2-full-n2p1-format.md) is the separately validated prepacked image for HX-style Full. N2 v1 loader does not consume N2P1. Retain N2 reference/Lite code and host tests; shared STM32 transport integration remains open.

@@ -1,6 +1,6 @@
 # Управление SHARC DSP
 
-> Это справочник по фактическому STM32 sender/protocol, а не описание активного пути текущего SHARC standalone bring-up. При `CP100FX_STANDALONE_BRINGUP=1` parser и runtime SPI не обслуживаются. Текущий STM32 reference всё ещё выполняет startup load и ждёт ready при загрузке preset-ов; см. [текущий bring-up и это ограничение](bring-up-pass-through.md). Не считать SPI/boot проверенными на данном этапе.
+> Это справочник по фактическому STM32 sender/protocol, а не описание активного пути текущего SHARC standalone bring-up. При `CP100FX_STANDALONE_BRINGUP=1` parser и runtime SPI не обслуживаются. Текущий STM32 reference всё ещё выполняет startup load и ждёт ready при загрузке preset-ов; см. [текущий DEV_BOARD и ограничения](../sharc-cces/README.md). Не считать SPI/boot проверенными на данном этапе.
 >
 > STM32 repository: [DIME-TILL-DEATH/pangaea_cp100fx](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx), branch `dev`.
 
@@ -84,3 +84,7 @@ SharcTask->setParameter(DSP_ADDRESS_AMP, parameterAddress, value);
 5. `TSharcTask::Command()` возвращает статус очереди, но публичные методы его игнорируют; при заполненной очереди вызывающий код не получает уведомления о потерянной команде.
 
 Репозиторий не содержит исходников DSP, спецификации внешнего электрического интерфейса или тестов, которые проверяли бы совместимость пакетов с конкретной версией DSP. Для изменения формата обмена необходимо дополнительно сверить его с прошивкой SHARC/аппаратной спецификацией.
+
+## NAM model transfer (integration pending)
+
+Isolated A2-Full N2P1 load/inference passed ADSP-21489 simulator. Existing STM32↔SHARC protocol has not been extended for NAM. Coordinate new framing/word order and activation/reset with both repositories; existing IR/preset handling is not implemented N2P1 transport. See [N2P1](nam/a2-full-n2p1-format.md) and [integration gates](nam/a2-full-sharc-plan.md).

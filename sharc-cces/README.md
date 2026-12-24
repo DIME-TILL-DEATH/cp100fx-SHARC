@@ -1,31 +1,18 @@
-# CP100FX SHARC: проект CrossCore Embedded Studio
+# CP100FX SHARC — CCES
 
-Проект `cp100fx_sharc` для ADSP-21489; аппаратные варианты выбираются через `MONO_MODEL`, `STEREO_MODEL` или `DEV_BOARD`. Папка `sharc-cces/` — корень проекта CCES: `.project`, `.cproject`, `system.svc`, `source/`, `system/`, `tests/`.
+CCES 2.12.1, project `cp100fx_sharc`, ADSP-21489. Import Existing Project at sharc-cces; Debug/Release use `system/startup_ldf/app.ldf`. DEV_BOARD PN_EB_V1A audio confirmed, master/expression gain (not bit-exact bypass). `source/cp100fx_config.h`: exactly one MONO_MODEL, STEREO_MODEL, DEV_BOARD (default); legacy mappings not mixed. [Pinout](../docs/board-pinout.md).
 
-**Состояние:** базовый аудиотракт DEV_BOARD PN_EB_V1A проверен владельцем: сигнал проходит через ADC → SHARC → DAC и слышен на выходе наушников. Текущая задача — разработка и оптимизация NAM inference; базовый audio path не менять. Standalone path использует master/expression gain и не является bit-exact bypass.
+## NAM
 
-## Выбор аппаратного варианта
+A2-Full 8ch/23 layers, isolated CCES 2.12.1 Release ADSP-21489 Cycle Accurate Simulator PASS: 17444 checks, max abs error 1.19209289e-7, 8221 cycles/sample average, rounded maximum 8222, worst observed spare 31813 cycles/32-frame block (10.79%). Isolated SRAM map verified. Synthetic model and masked interrupts; production SRAM, IRQ/DMA and board deadline remain open. [A2-Full](../docs/nam/a2-full-sharc-plan.md), [sources](source/nam/README.md), [N2P1](../docs/nam/a2-full-n2p1-format.md), [N2 v1](../docs/nam/a2-binary-format-v1.md). `source/nam/pipeline/` excluded from both application configurations. No active audio/SPI NAM integration. Review production layout/interrupts before enabling; preserve 32 frames and SPORT/DMA/SRU. [GPL notices](../THIRD_PARTY_NOTICES.md).
 
-Тип платы задаётся compile-time макросом в `source/cp100fx_config.h`: `MONO_MODEL`, `STEREO_MODEL` или `DEV_BOARD`. Одновременно задаётся ровно один макрос; если ни один не задан, выбирается DEV_BOARD.
+## Regression checks on relevant changes
 
-DEV_BOARD PN_EB_V1A: CLKIN 25 MHz; MCLK DAI_P08, BICK DAI_P06, LRCK DAI_P09; ADC SDTO DAI_P10 → SPORT3 RX; SPORT0 TX → DAI_P20 → DAC SDTI. Для MCLK нужна перемычка XP2-30 ↔ XP2-43. MONO/STEREO сохраняют legacy mapping; физическую схему серийных вариантов не смешивать с DEV_BOARD.
+From repository root:
 
-## NAM и память
+```powershell
+mingw32-make -C sharc-cces/tests/nam test
+mingw32-make -C sharc-cces/tests/nam sanitize-ubsan
+```
 
-Исходники NAM: `source/nam/`. Тесты: `tests/nam/`. План переноса NAM, kernel-ready binary format, Eigen replacement и порядок ядер описаны в [docs/nam-sharc-porting.md](../docs/nam-sharc-porting.md).
-
-- Host converter принимает standalone A2 WaveNet и SlimmableContainer (явный `--variant lite|full`) и формирует N2 v1.
-- N2 host file — little-endian octet stream; SHARC-side loader принимает `uint32_t` word buffer/count, поскольку ADSP-21489 использует 32-bit addressable words. SPI receiver must normalize octet groups into numeric words; shared transport is not yet implemented.
-- A2-Full reference uses 23 independently bound layer-history rings plus a separate head ring so state can be placed across internal DM blocks. The reference layout fits alongside the current application (linker map and simulator; the rings must come from several translation units), see [a2-full-sharc-plan.md](../docs/nam/a2-full-sharc-plan.md).
-- SDRAM MT48LC16M16 пока не используется: одна активная модель и её рабочее состояние размещаются во внутренней SRAM (~640 KiB).
-- Очерёдность: общий reference → A2-Full SIMD/two-PE → A2-Lite → A1 → другие.
-
-Первый оптимизированный target — A2-Full (8 каналов). Текущий DMA block остаётся 32 frames; вариант 64 frames (около 1.31 ms при текущей частоте) рассматривается отдельно после базовых замеров.
-
-## SHARC NAM reference
-
-[Nocaseguy / hx-stomp-nam](https://github.com/nocaseguy/hx-stomp-nam) — опубликованный NAM inference проект для ADSP-21469. Используем алгоритмические идеи и измерения по SIMD, PE scheduling, weight packing и memory scheduling; C/assembler исходники не копируем. Любую производительность проверяем на ADSP-21489.
-
-## Сборка
-
-CCES 2.12.1. Открыть каталог `sharc-cces/` как Existing Project. Сборку и детали toolchain см. [docs/AGENTS.md](../docs/AGENTS.md) и проектные настройки CCES.
+GNU Make, sh on PATH and Python 3. Old standalone projects, runner, and microkernel/streaming-layer harness retired; [pinned history](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/tree/b01bc07e191fd6696a3228c5e411615795f15c47) available for concrete reproduction needs. No repeat of closed tests; cleanup is not new Release validation.

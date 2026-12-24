@@ -1,252 +1,38 @@
 # HANDOFF — CP100FX SHARC
 
-Краткий постоянный контекст проекта. Правила разработки и навигация: [docs/AGENTS.md](docs/AGENTS.md). Архитектура и аппаратная база: [docs/](docs/README.md).
+> **25.12.2026 — FULL A2-FULL PIPELINE TARGET PASS; isolated memory gate closed.** Next: production SRAM layout, IRQ/ABI, N2P1 loading/STM32 compatibility and audio-path deadline. No repeated work on closed tests or discarded SIMD kernels. Validated isolated pipeline is the baseline for production integration on dev; PR #5 covers the kernel milestone.
 
-**Репозиторий:** [cp100fx-SHARC](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC)  
-**Связанный репозиторий:** [pangaea_cp100fx](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx)  
-**Основная интеграционная ветка:** `dev`  
-**База NAM:** `feature/nam-a2`  
-**Рабочая ветка scalar kernel:** `feature/nam-a2-scalar`
+## Репозитории и правила
 
-## Назначение и архитектура
+[cp100fx-SHARC](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC), kernel milestone branch `feature/nam-a2-full-streaming`, [PR #5](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/pull/5), integration base dev. [STM32 pangaea_cp100fx](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx). Shared protocol changes coordinated in both repos. [AGENTS.md](AGENTS.md), [ROADMAP.md](ROADMAP.md), [docs](docs/README.md). Owner runs CCES/target; do not claim new validation or repeat tests without touched code/concrete fault.
 
-- STM32F405 управляет устройством, UI, настройками и периферией.
-- ADSP-21489 выполняет цифровую обработку аудио.
-- AK4621 — стерео ADC/DAC.
-- SHARC принимает ADC stream через SPORT3 RX/DMA, обрабатывает блоки и передаёт через SPORT0 TX/DMA в DAC.
-- SRU связывает SPORT/PCG и физические DAI pins; DMA переносит слова между SPORT и памятью.
-- Базовый аудиотракт проверен владельцем: сигнал слышен на выходе наушников. Текущая standalone-обработка использует master/expression gain; это не bit-exact bypass.
+## Аппаратная база
 
-## Постоянная аппаратная база DEV_BOARD PN_EB_V1A
+DEV_BOARD PN_EB_V1A audio confirmed. CLKIN 25 MHz; MCLK DAI_P08, BICK DAI_P06, LRCK DAI_P09; ADC SDTO DAI_P10 → SPORT3 RX/DMA, SPORT0 TX/DMA → DAI_P20 DAC SDTI; jumper XP2-43 ↔ XP2-30. Standalone master/expression gain, not bit-exact bypass. MONO/STEREO retain legacy mapping and STM32-controlled boot. [Pinout](docs/board-pinout.md), [protocol](docs/sharc-dsp.md). Keep SPORT/DMA/SRU and 32-frame block.
 
-- SHARC: ADSP-21489, CLKIN 25 MHz.
-- Codec: AK4621.
-- SHARC clocks: MCLK DAI_P08, BICK DAI_P06, LRCK DAI_P09.
-- Audio data: ADC SDTO → DAI_P10 → SPORT3 RX; SPORT0 TX → DAI_P20 → DAC SDTI.
-- Для MCLK требуется перемычка XP2 pin 43 (DAI_P08) ↔ XP2 pin 30 (MCLKI).
-- DEV_BOARD pin map: [docs/board-pinout.md](docs/board-pinout.md).
+## Подтверждённый результат
 
-## NAM implementation direction
+```text
+NAM A2 full-pipeline target test
+magic=0x4e414d46 build_id=0x46554c31 status=2 stage=6 checks=17444
+failure_code=0 frame=1256 layer=0 channel=0 expected=0 actual=0 max_error=1.19209289e-07
+MODE1 before=0x01011800 after=0x01011800
+blocks=40 cycles/block min=263084 avg=263084 max=263099
+cycles/sample min=8221 avg=8221 max=8222 (32-frame call, wrapper included)
+A2 full-pipeline target test: PASS
+```
 
-- Все NAM исходники для SHARC находятся в `sharc-cces/source/nam/`; тесты — в `sharc-cces/tests/nam/`, постоянная документация — в `docs/nam/`.
-- Host converter разбирает NAM JSON и создаёт N2 v1 binary; SHARC JSON не разбирает. Формат: 40-byte header (10 × 32-bit words), CRC32, float32 payload в Core weight order; спецификация — [docs/nam/a2-binary-format-v1.md](docs/nam/a2-binary-format-v1.md).
-- Host converter поддерживает standalone WaveNet и SlimmableContainer с обязательным `--variant lite|full`; target N2 loader использует uint32_t word API, совместимый с 32-bit addressable SHARC words.
-- A2 reference прошёл локальное numerical comparison с generic NeuralAmpModelerCore 0.7.0 для Lite/Full и реальных submodels; подробности в локальном отчёте владельца.
-- A2-Full reference использует segmented-history API: 23 layer rings + отдельный head ring. Кольца обязаны быть разнесены по нескольким translation units (иначе li1040); проверенная раскладка — в [docs/nam/a2-full-sharc-plan.md](docs/nam/a2-full-sharc-plan.md).
-- Одна активная модель и весь рабочий набор размещаются во внутренней памяти ADSP-21489. SDRAM и multi-preset management отложены.
-- Приоритет — максимально быстрая inference реализация: общий A2 reference → converter → A2-Full two-PE/SIMD → A2-Lite → A1.
-- Независимый A2 reference поддерживает 3- и 8-канальные конфигурации; первым оптимизируется A2-Full (8 каналов). Код hx-stomp-nam не копируется.
-- В `feature/nam-a2-scalar` есть scalar backend (prepacked traversal-order weights, segmented rings, block API до 32 frames). Host tests Lite/Full и CCES Debug/Release проходят; в simulator A2-Full совпадает с reference бит в бит. Release: 52,933 cycles/sample (1,693,883 на блок) при бюджете 9,216 — в 5.7 раза больше. С тремя копиями весов (receive + source + packed) линковка зависит от порядка объектов; подробности в [docs/nam/a2-full-sharc-plan.md](docs/nam/a2-full-sharc-plan.md). На плате не запускался.
-- Собственные SHARC kernels используют идеи SIMD, pairwise weight layout и memory scheduling из [nocaseguy/hx-stomp-nam](https://github.com/nocaseguy/hx-stomp-nam); автор и проект указываются в NAM documentation. Ветка `feature/nam-a2-simd` содержит изолированные эксперименты, не интегрированные в streaming/audio path.
-- NAM вызывается из существующего audio block callback; SPORT/DMA/SRU architecture не меняется.
-- Подробности и критерии: [docs/nam-sharc-porting.md](docs/nam-sharc-porting.md).
+1280 samples + 1280 replay, independent chronological Core-order oracle, outputs and all 184 layer activations at block boundaries, long-wrap, reset, MODE1 preserved. Raw budget 294912 cycles/block, worst observed spare 31813 (10.79%). HX ADSP-21469 reference 8144 cycles/sample, indicative only. Synthetic model, masked IRQ. Not physical-board NAM or production deadline proof.
 
-## Текущая NAM готовность
+map(2): 187 NW kernel + 362 NW ABI words; 198 scratch, 696 MODEL, both hot pools 32768 words reserved, topology uses 30218/32586. X=0xC0004, AL=0xC000C. N2P1 12639 words / 50556 octets. Block 2 remainder used 22611 incl fixture and ABI, free 9205. External memory unused. [Full results](docs/nam/a2-full-sharc-plan.md), [PASS commit](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/commit/84d6aab87df4ce4ecc4e345b2d480af933244413), [map commit](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/commit/b01bc07e191fd6696a3228c5e411615795f15c47).
 
-- Portable A2 reference (3/8 channels) numerically cross-checked against pinned Core generic WaveNet; local report: zero harness failures, block-size invariance and reset parity.
-- Host C/Python tests, converter и word loader проверены на Windows (GCC 8.1/15.1); CCES 2.12.1 Debug/Release собирается.
-- В ADSP-21489 simulator word loader + reference для Lite и Full дают вывод, идентичный host; раскладка A2-Full помещается во внутреннюю память вместе с текущим приложением.
-- Неоптимизированный reference в simulator не укладывается в бюджет 9,216 cycles/sample (Full ≈ 60,000, Lite ≈ 20,700) — это не оценка будущего kernel.
-- Первый `nam_a2_simd_conv8()` прошёл host/UBSan, CCES Debug/Release и Simulator numerical checks, но CCES 2.12.1 сгенерировал скалярный MAC path (только PEx); PEYEN присутствовал лишь в недостижимой ветке taps=0. PM/DM placement и 64-bit alignment подтверждены. Release: 597/1,182 cycles для 6/15 taps против scalar reference 582/1,158. Это одна convolution position, не полная модель.
-- Вторая итерация микрокернела меняет порядок циклов на tap → input → output, загружает history scalar до внутреннего output loop и ставит SIMD_for на этот loop. Это экспериментальная попытка получить независимые соседние MAC по выходным каналам; SIMD codegen ещё не проверен. Следующая проверка — ассемблер CCES и PEYEN именно вокруг вычислительного MAC loop, затем повтор Simulator сравнения/замеров.
+## Исходники после cleanup
 
-## Производительность
+`sharc-cces/source/nam/pipeline/`: continuous ASM (instructions unchanged), exact ABI, loader minus test-only ring poison/check, reference LDF minus fixture section. Excluded in Debug/Release; production LDF unchanged. Mandatory reset after load. Packer retained, [N2P1 format](docs/nam/a2-full-n2p1-format.md); N2 v1 converter/blob/reference/scalar retained for reference and Lite; host regression Makefile retained minus obsolete targets. Removed isolated projects/harnesses, fixture generator, runner, failed ring-SIMD and dependent microkernel/streaming-layer experiments. All original evidence and sources in [pinned pre-cleanup history](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/tree/b01bc07e191fd6696a3228c5e411615795f15c47). Cleanup is not a new target build or run.
 
-CCES Cycle Accurate Simulator используется для ранней оценки; итоговые cycles/sample и worst-case block cycles измеряются на ADSP-21489 через EMUCLK. Не использовать single-step, breakpoints или printf в измеряемом участке. Текущий DMA block = 32 frames; 64 frames — отдельный latency/performance эксперимент.
+## Следующие задачи
 
-Опубликованные hx-stomp-nam cycle measurements — ориентир для постановки целей, не гарантия на ADSP-21489. Любой результат подтверждается на нашей плате: worst-case cycles/sample, block time, SRAM footprint и запас до audio deadline. Внутренняя память — единственная память активной модели на первом этапе.
-
-## Текущая задача
-
-Scalar baseline и C microkernel варианты сохранены как контрольные реализации. На `feature/nam-a2-simd` реализованы `nam_a2_simd_pair_asm_conv2()` и wrapper `nam_a2_simd_pair_asm_conv8()`: одна пара соседних выходных каналов и четыре последовательные пары для полного 8-канального convolution position. Ядро использует broadcast history, interleaved pair weights и PEx/PEy SIMD. Первый CCES build выявил две ошибки ASM: не был подключён `def21489.h` (символы PEYEN/BDCST1 не определялись), а Y-операнд multiplier был задан как F1 вместо допустимого F4–F7. Исправления внесены: device header подключён, коэффициентный lane использует F4/S4. Владелец подтвердил успешные Debug и Release сборки приложения; Release сообщает одну silicon-anomaly warning для записи MODE1 и две не связанные с SIMD Code Analysis warnings "No return". Ассемблерный блок принят CCES, но численная корректность и фактическое dual-PE исполнение ещё не подтверждены симулятором. Ядро пока не является полным A2 layer/model. Inline-ASM operand constraints используют `#`-входы для фиксированных регистров по CCES compiler manual. Следующий этап после локального gate — полный streaming backend с dilation-aware circular rings, bank-aware PM/DM layout и fused residual/ring writes по идеологии hx-stomp-nam. Audio callback, SPORT/DMA и block size не менять до подтверждения полного backend. Аппаратный bring-up завершён для базового проходного тракта.
-
-## Репозитории
-
-- SHARC: https://github.com/DIME-TILL-DEATH/cp100fx-SHARC
-- STM32: https://github.com/DIME-TILL-DEATH/pangaea_cp100fx
-- NAM Core: https://github.com/sdatkinson/NeuralAmpModelerCore
-- SHARC NAM reference: https://github.com/nocaseguy/hx-stomp-nam
-
-- Текущий эксперимент содержит scalar control, SIMD_for, C pair-major и explicit paired-ASM. `nam_a2_simd_pair_asm_conv8()` обрабатывает все 8 выходов четырьмя вызовами pair-kernel; PEx считает канал 2p, PEy — 2p+1 одного отсчёта. Это только convolution position, не полная модель. Host regression и target harness расширены. CCES application Debug/Release builds подтверждены владельцем; runner обновлён на ADI headless builder `com.analog.crosscore.headlesstools`. Следующий шаг — прогнать runner, получить изолированный Release DXE и вручную запустить его в ADSP-21489 Cycle Accurate Simulator.
-
-
-## Simulator harness output capture follow-up (24.12.2026)
-
-The owner ran the standalone Release harness DXE in the ADSP-21489 Cycle
-Accurate Simulator. The debugger reached the library post-`main()` idle loop,
-while the Console contained only application load messages. The original
-harness relied on `printf()`, but this simulator setup has no configured
-stdout transport; empty Console output is not a test result.
-
-The target harness was changed to publish a global volatile structure
-`g_nam_a2_simd_bench_results` for inspection in CCES Expressions. Rebuild and
-rerun the isolated Release harness. At completion:
-- `magic == 0x4e414d42` marks a complete result block;
-- `status == 2` means numerical checks passed; `status == 3` means failure;
-- `failure_taps` / `failure_code` identify a failed numerical case;
-- `checks_completed` counts passed comparisons (522 expected for harness version 4);
-- `cycles[tap_case][kernel][stat]` stores min/average/max cycles per call;
-- `checksum` stores the final output checksum.
-
-The exact array index mapping is documented in
-[docs/nam/a2-full-sharc-plan.md](docs/nam/a2-full-sharc-plan.md). Do not infer
-success from the idle loop alone. The latest harness changes require a fresh
-CCES build before loading the DXE.
-
-
-## Release harness symbols and PrimIO output (24.12.2026)
-
-The Release configuration now retains `-O` and enables `-g` for both C
-compiler and assembler. This exposes global benchmark results to the debugger
-without switching to the unoptimized Debug configuration. As documented by
-ADI, optimized `-g` builds retain global-variable and line debugging, but not
-reliable local-variable debugging.
-
-The target harness keeps the volatile
-`g_nam_a2_simd_bench_results` block and additionally prints a summary once
-after measurements (or once after a numerical failure) using `printf()` and
-`fflush(stdout)`. This output is outside the measured loops. For SHARC, CCES
-routes stdout through PrimIO: the simulator debug session must service the
-`__primIO` breakpoint. The user-facing runtime output is in the CCES Console
-view. A missing PrimIO breakpoint/output does not invalidate the memory result
-block.
-
-
-## Paired-ASM numerical failure and loop-count correction (24.12.2026)
-
-The first Release simulator run reached the harness failure path and PrimIO
-reported `status=3`, `failure_taps=6`, `failure_code=2`, `checks_completed=0`. The
-8-output ASM wrapper disagreed with its scalar oracle before benchmarking;
-zero cycle fields are expected. Source inspection found that the pipelined
-SHARC DO loop had `R1 = R1 - 1` before loading LCNTR. The HX reference uses
-`LCNTR=N` for N dot-product terms: the DO body handles N-1 terms and the
-post-loop MAC consumes the final prefetched term. The decrement was removed,
-so LCNTR receives `taps * 8` directly. This correction still requires a fresh
-CCES Release build and Cycle Accurate Simulator run; do not treat it as
-numerically verified until both 6- and 15-tap cases pass.
-
-
-## Paired-ASM follow-up diagnostics (24.12.2026)
-
-The owner reran the Release simulator after removing the pre-loop LCNTR
-count decrement; 6-tap still fails with `failure_code=2` and zero completed
-checks. The decrement change is therefore not a confirmed root-cause fix.
-Harness result version 2 adds `failure_index`, `failure_expected` and
-`failure_actual`. For code 2, the output pair is index / 2 and the lane is
-index % 2. Rebuild and use these values to localize the first mismatch before
-further assembly changes. The candidate remains numerically unverified.
-
-
-## Paired-ASM lane diagnostic update (24.12.2026)
-
-The owner ran result-version-2 Release DXE in the ADSP-21489 Cycle Accurate Simulator. It reports `status=3`, `failure_taps=6`, `failure_code=2`, `checks_completed=0`. The first mismatch is output channel 3: pair 1, PEy lane; expected `-0.614656`, actual `-0.560906`. The candidate remains numerically unverified and no cycles were measured.
-
-Inspection against the pinned HX assembly found that HX ends its pipelined dot product with a standalone `F8 = F8 + F12` drain. The candidate's final instruction also issued a new multiply. The tail is now aligned with the HX drain instruction. This is an evidence-based scheduling adjustment, not yet a proven fix. Rebuild the Release harness and rerun both 6- and 15-tap numerical checks before considering performance.
-
-
-## Build provenance / fresh harness marker (24.12.2026)
-
-The target harness result structure is version 3 with build ID `0x53494d33`. The PrimIO summary prints version/build ID and `failure_index`, `failure_expected`, `failure_actual`; the same diagnostics remain available in Expressions. A fresh harness must show version 3 and build ID 0x53494d33.
-
-The runner does not update the Git checkout. It copies the current checkout into a new staging directory, removes the Debug/Release output directories, and invokes the ADI builder with `-cleanBuild`. It now writes SHA-256 hashes for the checkout inputs, staged source files and Release harness DXE to `build-inputs.txt`, and prints the exact DXE path. In the simulator, load `artifacts/cces-simd-bench/Release/cp100fx_sharc.dxe` from that run's output folder, not the application DXE with the same filename.
-
-
-## Paired-ASM pipeline initialization and per-check diagnostics (24.12.2026)
-
-The explicit pair ASM initializes F12 to zero after loading the first
-broadcast history value and coefficient. This supplies the initial product
-that the pipelined MAC adds to the bias on its first iteration; previously F12
-could contain stale state. This is the zero-mixin equivalent of the HX
-reference's initial mix-in product.
-
-The pipelined load schedule prefetches one history word and one coefficient
-pair beyond the accumulated products. The packed weight layout now has a
-two-word zero guard after every output pair (pair stride `taps*16+2`), and
-the history buffer must have one readable guard word after `taps*8`. The
-weight packer and conv8 wrapper use the padded stride. Production callers
-must allocate the history guard as well.
-
-The target harness is version 4 / build ID `0x53494d34`. It prints the
-single-product PEx/PEy checks, each direct pair's two lanes, and each conv8
-output channel for 6 and 15 taps. Direct pair checks precede wrapper checks;
-all 256 wrapper iterations per tap case print a PASS line, with channel-level
-values printed on the first iteration. Expected successful count: 522 grouped
-checks. Cycle measurements remain after all correctness checks and outside
-the printf/PrimIO output path.
-
-
-## Target harness PM pointer qualifier correction (24.12.2026)
-
-The first CCES Release harness build for version 4 exposed a C address-space
-type mismatch in `check_direct_pair()`: a pair-weight pointer was declared as
-generic `const float *`, but the ASM kernel API requires `const float pm *`.
-The harness now retains the PM qualifier in its local pair-weight pointers,
-including the scalar oracle and initialization helper. This is a compile-time
-type correction only; no kernel instructions or benchmark layout changed.
-The build stopped before producing the harness DXE, so no simulator result
-exists yet. The separate `ea2547` MODE1 anomaly warning is not the cause.
-Version 4 / build ID `0x53494d34` and 522 expected grouped checks remain
-unchanged.
-
-
-## Harness phase-level logging (24.12.2026)
-
-After the owner observed hundreds of repetitive conv8 PASS lines, target
-harness logging was reduced to method-level summaries: single-MAC (2 lanes),
-direct-pair (4 pairs / 8 lanes), and conv8 (256 iterations / 2,048 channel
-comparisons), once per tap count. Detailed numerical values are emitted only
-on failure. The four benchmark methods now have START/DONE markers per tap
-count. Each benchmark report still runs 9 × 4,096 calls; a START marker with
-no corresponding DONE means the simulator is still inside that method's
-measurement/report routine. No kernel workload or version-4 result layout
-was changed.
-
-
-## Short simulator harness profile (24.12.2026)
-
-The paired-ASM target harness was reduced to a fast diagnostic profile after
-the owner reported that the previous 9 × 4,096-call benchmark took about an
-hour in Release and several hours in Debug. Harness version 5 / build ID
-`0x53494d35` performs 4 conv8 correctness repeats per tap count and measures
-each method with 3 samples × 32 calls. The expected result is
-`checks_completed == 18` (9 grouped checks for each of 6 and 15 taps).
-This cuts timed calls by 384× versus version 4. The reported cycle statistics
-are useful for an initial comparison, but this short profile is not intended
-as a definitive low-noise performance characterization.
-
-
-## Paired-ASM simulator result and next implementation stage (24.12.2026)
-
-The owner ran harness v5 / build ID `0x53494d35` from the isolated Release
-DXE in the ADSP-21489 Cycle Accurate Simulator. Result: `status=2`,
-`checks=18`, `failure_taps=0`, `failure_code=0`. All 6- and 15-tap
-single-product, direct-pair and eight-output wrapper checks passed.
-
-Measured Release simulator cycles/call (min/average/max were identical):
-- 6 taps: scalar pair 140, ASM pair 105; scalar conv8 629, ASM conv8 499.
-- 15 taps: scalar pair 284, ASM pair 180; scalar conv8 1,205, ASM conv8 808.
-
-The paired ASM conv8 speedup is 1.26× for 6 taps and 1.49× for 15 taps.
-These are isolated convolution-position measurements from the short v5
-profile (3 × 32 calls), not complete model or hardware timings.
-
-A2-Full has 21 six-tap and 2 fifteen-tap convolution layers. Applying the
-measured conv8 costs gives an estimated 12,095 cycles/sample for convolution
-alone (12,095 × 32 = 387,040 cycles/block), versus a raw deadline of 9,216
-cycles/sample / 294,912 cycles per 32-frame block. Thus convolution alone
-would consume 131.2% of the deadline; at least 23.8% further convolution
-reduction is needed even under the unrealistic assumption of zero cost for
-residual, head, activations, ring management and audio callback. A planning
-example reserving 20% of the deadline for non-convolution work leaves 7,373
-cycles/sample for all convolutions. This is a target proposal, not a measured
-budget. Full derivation and detailed plan are in
-[docs/nam/a2-full-sharc-plan.md](docs/nam/a2-full-sharc-plan.md).
-
-Next: establish a longer microkernel measurement baseline; design the final
-internal-SRAM/PM-DM layout and avoid redundant full weight copies; implement
-one complete dilation-aware streaming layer with fused residual and next-ring
-write; scale to 23 layers and head; validate full-model parity and memory;
-then measure the complete 32-frame callback under DMA load. Do not integrate
-the current isolated conv8 wrapper directly into the audio callback. Keep
-SPORT/DMA/SRU and block size unchanged until full-model correctness and
-worst-case timing pass.
+1. Inspect production application LDF, map, DMA, stack/heap and state; transplant verified hot reservations, allocate non-overlapping N2P1 staging (12639 words for fixed image) and ABI save. No test fixture or duplicate reference weights/history in production.
+2. Review IRQ/ABI ownership and interrupt dispatch. The isolated bridge masks interrupts, assumes scalar primary-register C entry and is non-reentrant. Do not mask an entire audio block blindly.
+3. Coordinate STM32 transport and word order; validate host topology and complete target image before writing hot memory. Load/reset/activate outside callback, no concurrent mutation; safe bypass/failure handling.
+4. Verify integrated Release map and trained-model parity; measure complete 32-frame callback with ISR/DMA contention in simulator and on DEV_BOARD, no underrun/overrun and measured headroom. Production integration is a separate milestone; isolated PASS does not close the production gates.

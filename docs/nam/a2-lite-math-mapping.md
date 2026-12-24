@@ -88,7 +88,7 @@ The exact minimum ring storage (no power-of-two expansion or mirrored tail) is:
 
 This is only the mathematical minimum for per-sample ring histories. Block-oriented mirrored rings, scratch buffers, alignment, DMA buffers, code placement and memory-bank constraints add overhead. Core's default fast path uses power-of-two rings with a mirrored tail for block processing; that is an optimization candidate, not an automatic choice for our SHARC layout.
 
-The local ADSP-21489 project-LDF link test showed that the A2-Full 50,960-word history cannot be placed as one object: the largest internal block is 49,152 words. A2-Full therefore uses a segmented API: 23 independent layer rings plus a separate 128-word head ring. The largest individual layer ring is 9,568 words. The reference layout has since been linked together with the current application and run in the simulator; see [a2-full-sharc-plan.md](a2-full-sharc-plan.md#verified-placement-cces-2121-cc21k-81610-project-appldf). An optimized kernel changes the memory footprint and must be re-checked in the linker map.
+The local ADSP-21489 project-LDF link test showed that the A2-Full 50,960-word history cannot be placed as one object: the largest internal block is 49,152 words. A2-Full therefore uses a segmented API: 23 independent layer rings plus a separate 128-word head ring. The largest individual layer ring is 9,568 words. The reference layout has since been linked together with the current application and run in the simulator; see [a2-full-sharc-plan.md](a2-full-sharc-plan.md#verified-placement--passing-release-map). The optimized Full pipeline has subsequently passed its isolated Release map and simulator gates; production fit remains open.
 
 A2-Full weights are 12,146 words and fit as a standalone object in the project LDF. A2-Full history totals 50,960 words. Do not infer that weights + history fit simply because their aggregate is below nominal 5 Mbit SRAM; the physical memory is divided into blocks with different PM/DM capabilities and reserved runtime regions.
 
@@ -109,7 +109,7 @@ Compare cycles/sample, memory traffic, code size and numerical error. Do not ass
 
 ### A2-Full (8 channels)
 
-Investigate paired output channels across both processing elements, interleaved weight pairs, independent ring/weight memory-bank placement, and scheduling loads so PM and DM accesses do not conflict. These are design ideas from the public reference; implement new code for ADSP-21489.
+The 8-channel continuous HX-style paired-output pipeline is adapted and validated on ADSP-21489: 8221 cycles/sample in isolated Release simulator. See [A2-Full result](a2-full-sharc-plan.md). Full uses an even-channel schedule; do not repeat discarded SIMD experiments or assume this kernel supports Lite.
 
 ### Ring buffers and block size
 

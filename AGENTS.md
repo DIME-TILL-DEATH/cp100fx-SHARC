@@ -2,8 +2,8 @@
 
 ## Начало работы
 
-1. Прочитать этот файл и [../Handoff.md](../Handoff.md).
-2. Использовать [README.md](README.md) как индекс постоянной технической документации.
+1. Прочитать этот файл и [Handoff.md](Handoff.md).
+2. Использовать [docs/README.md](docs/README.md) как индекс постоянной технической документации.
 3. Перед изменением поведения изучить соответствующие исходники и связанные реализации STM32.
 
 ## Архитектура
@@ -26,7 +26,7 @@ DEV_BOARD соответствует схеме Pangea PN-2 Evaluation Board PN_
 - MCLKI AK4621 связан с DAI_P08 перемычкой XP2 pin 30 ↔ pin 43;
 - BICK/LRCK идут через RN11, serial data — через RN12.
 
-Полная таблица: [board-pinout.md](board-pinout.md).
+Полная таблица: [docs/board-pinout.md](docs/board-pinout.md).
 
 MONO/STEREO сохраняют legacy firmware mapping. Схемы этих серийных вариантов должны быть источником проверки физических назначений; не считать legacy mapping подтверждённой схемой.
 
@@ -71,3 +71,10 @@ STM32 firmware находится в [pangaea_cp100fx](https://github.com/DIME-T
 - [AK4621EF datasheet](https://www.akm.com/content/dam/documents/products/audio/audio-codec/ak4621ef/ak4621ef-en-datasheet.pdf)
 - [ADI EE-243: Expert DAI](https://www.analog.com/media/en/technical-documentation/application-notes/EE243_rev7.pdf?isDownload=true)
 - CCES-installed Example Browser/BSP and headers for the exact CCES version.
+
+## NAM: актуальная граница разработки
+
+- A2-Full 8ch/23 layers, isolated CCES 2.12.1 Release ADSP-21489 Cycle Accurate Simulator PASS: 17444 checks, max abs error 1.19209289e-7, 8221 cycles/sample average, rounded maximum 8222, worst observed spare 31813 cycles/32-frame block (10.79%). Isolated SRAM map verified. Synthetic model and masked interrupts; production SRAM, IRQ/DMA and board deadline remain open. [Результаты](docs/nam/a2-full-sharc-plan.md).
+- Сохранять HX-style ASM/ABI и N2P1; `sharc-cces/source/nam/pipeline/` пока исключён из application Debug/Release. GPL-3.0-only attribution сохраняется.
+- Следующий этап: production memory layout, IRQ/ABI, согласованный со STM32 model transfer, полный audio deadline. Не менять SPORT/DMA/SRU и block=32 без обоснования.
+- Не восстанавливать удалённые SIMD/streaming-layer эксперименты, генератор fixture, отдельные test projects или старый runner. Не повторять закрытые проверки без изменений затронутого кода. Оставленные host regression tests и эталонный C нужны для будущих изменений. Cleanup не является новой target validation.
