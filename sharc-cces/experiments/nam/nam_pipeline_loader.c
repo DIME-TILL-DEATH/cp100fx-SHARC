@@ -18,7 +18,7 @@ static const unsigned int dilations[23] = {
     1,3,7,17,41,101,239,1,3,7,17,41,101,239,1,13,1,3,7,17,41,101,239
 };
 
-static int bank(unsigned long a, unsigned long n)
+static int nam_hot_pool_id(unsigned long a, unsigned long n)
 {
     if (!n || (a & 1ul) || (n & 1ul)) return -1;
     if (a >= 0xB2000ul && a < 0xBA000ul && n <= 0xBA000ul-a) return 1;
@@ -64,7 +64,7 @@ int nam_pipeline_load(const unsigned long dm *image, unsigned long words)
             if (a!=MODEL || n!=568ul) return 4;
         } else if (i==SEGMENTS) {
             if (a!=HEAD || n!=128ul) return 4;
-        } else if (bank(a,n)<0) return 4;
+        } else if (nam_hot_pool_id(a,n)<0) return 4;
         ranges[i].base=a; ranges[i].count=n; ranges[i].offset=offset;
         for (j=0;j<i;++j)
             if (a<ranges[j].base+ranges[j].count && ranges[j].base<a+n)
@@ -89,7 +89,7 @@ int nam_pipeline_load(const unsigned long dm *image, unsigned long words)
             const range_t *w=&ranges[2ul+i];
             if (desc[5]!=8ul*k || desc[6]!=(0ul-(8ul*k+1ul)) ||
                 desc[7]!=w->base || w->count!=64ul*k+80ul+(i==22ul?2ul:0ul) ||
-                bank(ring->base,ring->count)==bank(w->base,w->count))
+                nam_hot_pool_id(ring->base,ring->count)==nam_hot_pool_id(w->base,w->count))
                 return 8;
         }
     }

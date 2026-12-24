@@ -103,3 +103,7 @@ Release map is useful with this run because the fixture and wrapper add
 sections, but do not rerun the previous idle probe or closed tests.
 No target build, parity, cycle result, or production memory fit is claimed
 for this revision until owner validation.
+
+### First harness build follow-up
+
+Owner compiled main.c and assembled the ABI bridge without errors. The C loader failed on the identifier `bank` (cc0018); it is now renamed to `nam_hot_pool_id`. Rebuild Release incrementally; fixture generation is not needed again. The two ea2547 and two ea1121 assembler warnings remain recorded; the bridge uses internal RAM and no ASM changes were made. Link and simulator validation remain pending.
