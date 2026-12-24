@@ -264,12 +264,12 @@ worst-case timing pass.
 
 ## Local CCES test workflow for the streaming layer (24.12.2026)
 
-The existing Windows runner \`run-nam-tests.ps1\` is extended. It still runs
+The existing Windows runner `run-nam-tests.ps1` is extended. It still runs
 host C/Python tests and UBSan, builds the full CCES application in
 Debug/Release, and now also builds an isolated streaming-layer harness in
 Debug/Release. The Release DXE is published at:
 
-\`../SHARC-NAM-tests/<run-id>/artifacts/cces-stream-layer/Release/cp100fx_sharc.dxe\`
+`../SHARC-NAM-tests/<run-id>/artifacts/cces-stream-layer/Release/cp100fx_sharc.dxe`
 
 The harness tests both supported convolution shapes (6 taps/dilation 3 and
 15 taps/dilation 13), repeated ring wrap, residual and final-layer modes,
@@ -277,16 +277,16 @@ activation accumulation and history progression. It reports cycles/sample
 for the layer. It does not call the audio callback or touch SPORT/DMA/SRU.
 
 Owner workflow:
-1. Checkout \`feature/nam-a2-full-streaming\` and run
-   \`.\run-nam-tests.ps1\` from the repository root.
+1. Checkout `feature/nam-a2-full-streaming` and run
+   `.\run-nam-tests.ps1` from the repository root.
 2. Open the generated Release DXE in CCES and select the ADSP-21489 Cycle
    Accurate Simulator.
 3. Run to completion and send the full console output. If stdout is absent,
-   inspect \`g_nam_a2_stream_layer_results\` in Expressions/Memory and send
-   all fields, including \`magic\`, \`status\`, \`checks_completed\`, failure
+   inspect `g_nam_a2_stream_layer_results` in Expressions/Memory and send
+   all fields, including `magic`, `status`, `checks_completed`, failure
    fields and both cycle rows.
 4. DXE build success alone is not a target test pass. Require
-   \`magic=0x4e415354\` and \`status=2\`, then review numerical output and
+   `magic=0x4e415354` and `status=2`, then review numerical output and
    cycle data before proceeding.
 
 The runner has not yet been executed against this change; no CCES build or

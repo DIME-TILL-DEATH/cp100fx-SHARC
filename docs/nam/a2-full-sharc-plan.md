@@ -589,14 +589,14 @@ The existing linker experiment showed that a three-copy scalar arrangement (rece
 ## CCES streaming-layer target harness (24.12.2026)
 
 A standalone ADSP-21489 harness is provided at
-\`sharc-cces/tests/nam/target/nam_a2_stream_layer_bench.c\`. The Windows
-\`run-nam-tests.ps1\` runner stages a minimal CCES project containing
-\`nam_a2_simd.c\` (for the existing pair-weight packer),
-\`nam_a2_stream_layer.c\`, their headers and the harness. It preserves the
+`sharc-cces/tests/nam/target/nam_a2_stream_layer_bench.c`. The Windows
+`run-nam-tests.ps1` runner stages a minimal CCES project containing
+`nam_a2_simd.c` (for the existing pair-weight packer),
+`nam_a2_stream_layer.c`, their headers and the harness. It preserves the
 generated system/LDF, builds Debug and Release DXEs, and leaves the checkout
 untouched. The Release artifact is
-\`artifacts/cces-stream-layer/Release/cp100fx_sharc.dxe\` under the external
-\`SHARC-NAM-tests/<run-id>/\` report directory.
+`artifacts/cces-stream-layer/Release/cp100fx_sharc.dxe` under the external
+`SHARC-NAM-tests/<run-id>/` report directory.
 
 The harness compares the target C layer against an independent scalar oracle
 for 6 taps/dilation 3 and 15 taps/dilation 13; repeated ring wrap; residual
@@ -604,10 +604,10 @@ output and final-layer activation-only output; per-channel output and
 activation sum; exact history contents and write-position progression. It
 also reports a short isolated cycles/sample profile for each case.
 
-The volatile global \`g_nam_a2_stream_layer_results\` remains available in
+The volatile global `g_nam_a2_stream_layer_results` remains available in
 CCES Expressions if stdout is unavailable. Completion marker:
-\`magic=0x4e415354\`; \`status=2\` means numerical checks passed and
-\`status=3\` means failure. Harness build ID: \`0x53545231\`.
+`magic=0x4e415354`; `status=2` means numerical checks passed and
+`status=3` means failure. Harness build ID: `0x53545231`.
 
 **Validation status:** source and runner are prepared, but the updated runner
 has not yet been executed by the owner and the new DXE has not yet been run in
