@@ -93,10 +93,10 @@ static int check_single_product(unsigned int taps)
     }
     for (i = 0u; i < 2u; ++i) {
         const int pass = close_enough(output_pair[i], expected[i]);
-        printf("CHECK single_mac taps=%u lane=%s expected=%.9g actual=%.9g %s\n",
-               taps, i == 0u ? "PEx" : "PEy", (double)expected[i],
-               (double)output_pair[i], pass ? "PASS" : "FAIL");
         if (!pass) {
+            printf("CHECK single_mac taps=%u FAIL lane=%s expected=%.9g actual=%.9g\n",
+                   taps, i == 0u ? "PEx" : "PEy", (double)expected[i],
+                   (double)output_pair[i]);
             set_failure(taps, 2u, i, expected[i], output_pair[i]);
             return -1;
         }
@@ -137,39 +137,35 @@ static int check_direct_pair(unsigned int taps, unsigned int pair)
     }
     for (lane = 0u; lane < 2u; ++lane) {
         const int pass = close_enough(output_pair[lane], expected[lane]);
-        printf("CHECK direct_pair taps=%u pair=%u channel=%u lane=%s expected=%.9g actual=%.9g %s\n",
-               taps, pair, ch + lane, lane == 0u ? "PEx" : "PEy",
-               (double)expected[lane], (double)output_pair[lane],
-               pass ? "PASS" : "FAIL");
         if (!pass) {
+            printf("CHECK direct_pair taps=%u pair=%u channel=%u lane=%s FAIL expected=%.9g actual=%.9g\n",
+                   taps, pair, ch + lane, lane == 0u ? "PEx" : "PEy",
+                   (double)expected[lane], (double)output_pair[lane]);
             set_failure(taps, 4u, ch + lane, expected[lane], output_pair[lane]);
             return -1;
         }
     }
     return 0;
 }
-static int check_conv8(unsigned int taps, unsigned int iteration, int verbose)
+static int check_conv8(unsigned int taps)
 {
     unsigned int ch;
     float expected[8];
     scalar_conv8(taps, expected);
     if (nam_a2_simd_pair_asm_conv8(history, pair_weights, bias8, output8, taps) != 0) {
         set_failure(taps, 5u, 0u, 0.0f, 0.0f);
-        if (verbose) printf("CHECK conv8 taps=%u FAIL: kernel returned error\n", taps);
+        printf("CHECK conv8 taps=%u FAIL: kernel returned error\n", taps);
         return -1;
     }
     for (ch = 0u; ch < 8u; ++ch) {
         const int pass = close_enough(output8[ch], expected[ch]);
-        if (verbose)
-            printf("CHECK conv8 taps=%u channel=%u expected=%.9g actual=%.9g %s\n",
-                   taps, ch, (double)expected[ch], (double)output8[ch],
-                   pass ? "PASS" : "FAIL");
         if (!pass) {
+            printf("CHECK conv8 taps=%u channel=%u FAIL expected=%.9g actual=%.9g\n",
+                   taps, ch, (double)expected[ch], (double)output8[ch]);
             set_failure(taps, 6u, ch, expected[ch], output8[ch]);
             return -1;
         }
     }
-    printf("CHECK conv8 taps=%u iteration=%u PASS\n", taps, iteration);
     return 0;
 }
 static unsigned long measure_asm8(unsigned int taps)
@@ -265,22 +261,34 @@ int main(void)
         unsigned long overhead, start;
         if (check_single_product(taps) != 0) goto failed;
         ++g_nam_a2_simd_bench_results.checks_completed;
+        printf("CHECK single_mac taps=%u PASS (2 lanes)\n", taps);
         fill_random_inputs(taps);
         for (pair = 0u; pair < 4u; ++pair) {
             if (check_direct_pair(taps, pair) != 0) goto failed;
             ++g_nam_a2_simd_bench_results.checks_completed;
         }
+        printf("CHECK direct_pair taps=%u PASS (4 pairs, 8 lanes)\n", taps);
         for (i = 0u; i < 256u; ++i) {
-            if (check_conv8(taps, i + 1u, i == 0u) != 0) goto failed;
+            if (check_conv8(taps) != 0) goto failed;
             ++g_nam_a2_simd_bench_results.checks_completed;
         }
+        printf("CHECK conv8 taps=%u PASS (256 iterations, 2048 channel comparisons)\n", taps);
+        fflush(stdout);
         start = __builtin_emuclk();
         for (j = 0u; j < 4096u; ++j) { }
         overhead = __builtin_emuclk() - start;
+        printf("BENCH scalar_pair taps=%u START\n", taps); fflush(stdout);
         report(ti,0u,taps,measure_scalar2,overhead);
+        printf("BENCH scalar_pair taps=%u DONE\n", taps); fflush(stdout);
+        printf("BENCH asm_pair taps=%u START\n", taps); fflush(stdout);
         report(ti,1u,taps,measure_asm2,overhead);
+        printf("BENCH asm_pair taps=%u DONE\n", taps); fflush(stdout);
+        printf("BENCH scalar_conv8 taps=%u START\n", taps); fflush(stdout);
         report(ti,2u,taps,measure_scalar8,overhead);
+        printf("BENCH scalar_conv8 taps=%u DONE\n", taps); fflush(stdout);
+        printf("BENCH asm_conv8 taps=%u START\n", taps); fflush(stdout);
         report(ti,3u,taps,measure_asm8,overhead);
+        printf("BENCH asm_conv8 taps=%u DONE\n", taps); fflush(stdout);
         ++ti;
     }
     g_nam_a2_simd_bench_results.checksum = output8[0] + output8[7];

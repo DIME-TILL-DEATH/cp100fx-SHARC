@@ -187,3 +187,16 @@ The build stopped before producing the harness DXE, so no simulator result
 exists yet. The separate `ea2547` MODE1 anomaly warning is not the cause.
 Version 4 / build ID `0x53494d34` and 522 expected grouped checks remain
 unchanged.
+
+
+## Harness phase-level logging (24.12.2026)
+
+After the owner observed hundreds of repetitive conv8 PASS lines, target
+harness logging was reduced to method-level summaries: single-MAC (2 lanes),
+direct-pair (4 pairs / 8 lanes), and conv8 (256 iterations / 2,048 channel
+comparisons), once per tap count. Detailed numerical values are emitted only
+on failure. The four benchmark methods now have START/DONE markers per tap
+count. Each benchmark report still runs 9 × 4,096 calls; a START marker with
+no corresponding DONE means the simulator is still inside that method's
+measurement/report routine. No kernel workload or version-4 result layout
+was changed.

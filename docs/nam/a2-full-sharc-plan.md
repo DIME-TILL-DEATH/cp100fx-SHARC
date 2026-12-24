@@ -459,3 +459,21 @@ pair call). This is a target C address-space type correction; it does not
 change the packed data layout, assembly kernel, test sequence or benchmark
 build ID. A fresh CCES Release harness build is required before simulator
 testing. The `ea2547` MODE1 warning is separate from this compile error.
+
+
+## Harness progress output is phase-based (24.12.2026)
+
+The target harness no longer prints a PASS line for every conv8 repetition or
+every successful lane. For each tap count it prints one summary after the
+single-MAC test, one after all four direct pairs, and one after all 256 conv8
+repetitions (2,048 channel comparisons). Detailed lane/channel values are
+printed only on failure. This keeps the console readable without reducing
+the numerical checks or changing the version-4 result structure.
+
+Benchmark execution also prints START/DONE around each of the four measured
+methods (`scalar_pair`, `asm_pair`, `scalar_conv8`, `asm_conv8`). In
+particular, after `CHECK conv8 ... PASS`, the `BENCH scalar_pair ... START`
+marker shows that execution has entered the scalar timing workload; its DONE
+marker confirms completion. Each report still performs 9 samples × 4,096
+kernel calls, so simulator execution can take noticeably longer than the
+correctness phase. No progress output is emitted from inside timed loops.
