@@ -327,3 +327,35 @@ The `cycles[2][4][3]` array stores cycles/call as
 `checks_completed` counts successful numerical checks and `checksum` stores
 the final checksum. Rebuild the isolated harness and rerun it in the
 ADSP-21489 Cycle Accurate Simulator before evaluating this candidate.
+
+
+## Release debug symbols and simulator PrimIO output
+
+The isolated paired-ASM harness now uses both result channels:
+- `g_nam_a2_simd_bench_results` remains the authoritative machine-readable result
+  block for Expressions/Memory;
+- after all correctness checks and cycle measurements have completed, the
+  harness prints a compact summary once with `printf()` and explicitly calls
+  `fflush(stdout)`. The failure path also prints the completed failure fields.
+  No console I/O occurs inside a measured kernel interval.
+
+The project Release configuration keeps compiler optimization enabled
+(`-O`) and now also enables compiler and assembler debug information
+(`-g`). The SHARC compiler manual explicitly supports `-O -g`: optimization
+remains active, while global variables and source-level line information are
+available (local variables are not guaranteed to be debuggable). This is
+intended to make the Release result structure visible without changing the
+optimized kernel code generation mode.
+
+For runtime text output, CCES SHARC uses PrimIO, not ARM semihosting:
+`printf` writes through the `__primIO` breakpoint, which the debugger/simulator
+must service. In the simulator debug configuration, ensure the automatic
+`__primIO` breakpoint is enabled. Look for output in the CCES **Console** view
+(the runtime Console, not merely the build log). The final newline and
+`fflush(stdout)` force the buffered output before `main` returns.
+
+The benchmark still records cycles before calling `print_results()`; the
+PrimIO halt/host transfer therefore cannot contaminate the reported kernel
+measurements. The Release link continues to use the normal runtime libraries;
+the Debug System Libraries linker option is not enabled merely to obtain
+symbols or PrimIO output.

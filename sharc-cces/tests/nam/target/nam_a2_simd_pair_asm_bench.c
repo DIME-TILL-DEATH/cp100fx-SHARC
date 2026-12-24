@@ -3,13 +3,14 @@
  * PEx/PEy output-pair kernel and its four-pair 8-channel wrapper.
  *
  * Results are exported in g_nam_a2_simd_bench_results for inspection in
- * CCES Expressions/Memory. This avoids depending on a simulator stdout
- * redirection/semihosting setup.
+ * CCES Expressions/Memory and printed once at the end through SHARC PrimIO.
+ * The printf/fflush path is deliberately outside every measured interval.
  *
  * The four-pair wrapper is one complete convolution position, not a complete
  * A2 layer or model. Keep this benchmark isolated from audio/DMA callbacks.
  */
 #include <math.h>
+#include <stdio.h>
 #include "../../../source/nam/nam_a2_simd.h"
 
 #pragma align _LONG
@@ -173,6 +174,33 @@ static void report(unsigned int tap_index, unsigned int metric_index,
         max / 4096ul;
 }
 
+static void print_results(void)
+{
+    static const char *metric_names[4] = {
+        "scalar_pair", "asm_pair", "scalar_conv8", "asm_conv8"
+    };
+    unsigned int tap, metric;
+
+    printf("\nNAM A2 paired-ASM simulator benchmark\n");
+    printf("status=%lu checks=%lu failure_taps=%lu failure_code=%lu\n",
+           g_nam_a2_simd_bench_results.status,
+           g_nam_a2_simd_bench_results.checks_completed,
+           g_nam_a2_simd_bench_results.failure_taps,
+           g_nam_a2_simd_bench_results.failure_code);
+    for (tap = 0u; tap < 2u; ++tap) {
+        printf("taps=%u\n", tap == 0u ? 6u : 15u);
+        for (metric = 0u; metric < 4u; ++metric) {
+            printf("  %s min=%lu avg=%lu max=%lu cycles/call\n",
+                   metric_names[metric],
+                   g_nam_a2_simd_bench_results.cycles[tap][metric][0],
+                   g_nam_a2_simd_bench_results.cycles[tap][metric][1],
+                   g_nam_a2_simd_bench_results.cycles[tap][metric][2]);
+        }
+    }
+    printf("checksum=%g\n", (double)g_nam_a2_simd_bench_results.checksum);
+    fflush(stdout);
+}
+
 int main(void)
 {
     unsigned int i, taps, tap_index = 0u;
@@ -210,6 +238,7 @@ int main(void)
                     (unsigned long)(-check_result);
                 g_nam_a2_simd_bench_results.status = NAM_A2_SIMD_BENCH_FAIL;
                 g_nam_a2_simd_bench_results.magic = NAM_A2_SIMD_BENCH_MAGIC;
+                print_results();
                 return 1;
             }
             ++g_nam_a2_simd_bench_results.checks_completed;
@@ -228,5 +257,6 @@ int main(void)
     g_nam_a2_simd_bench_results.status = NAM_A2_SIMD_BENCH_PASS;
     /* Write magic last: it marks the result block as complete and readable. */
     g_nam_a2_simd_bench_results.magic = NAM_A2_SIMD_BENCH_MAGIC;
+    print_results();
     return 0;
 }

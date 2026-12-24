@@ -92,3 +92,21 @@ The exact array index mapping is documented in
 [docs/nam/a2-full-sharc-plan.md](docs/nam/a2-full-sharc-plan.md). Do not infer
 success from the idle loop alone. The latest harness changes require a fresh
 CCES build before loading the DXE.
+
+
+## Release harness symbols and PrimIO output (24.12.2026)
+
+The Release configuration now retains `-O` and enables `-g` for both C
+compiler and assembler. This exposes global benchmark results to the debugger
+without switching to the unoptimized Debug configuration. As documented by
+ADI, optimized `-g` builds retain global-variable and line debugging, but not
+reliable local-variable debugging.
+
+The target harness keeps the volatile
+`g_nam_a2_simd_bench_results` block and additionally prints a summary once
+after measurements (or once after a numerical failure) using `printf()` and
+`fflush(stdout)`. This output is outside the measured loops. For SHARC, CCES
+routes stdout through PrimIO: the simulator debug session must service the
+`__primIO` breakpoint. The user-facing runtime output is in the CCES Console
+view. A missing PrimIO breakpoint/output does not invalidate the memory result
+block.
