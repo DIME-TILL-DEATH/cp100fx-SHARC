@@ -140,8 +140,8 @@ rech:       DM(I5, M1) = F8;
           I13 = DM(I4, M0);
           I5 = X;
           F0 = DM(I5, M3);
-          LCNTR = R11, DO push UNTIL LCE;
-push:       PM(I13, M11) = F0, F0 = DM(I5, M3);
+          LCNTR = R11, DO push_sample UNTIL LCE;
+push_sample: PM(I13, M11) = F0, F0 = DM(I5, M3);
           MODIFY(I13, M10);                 // back over the last pair, then on to where
           MODIFY(I13, M12);                 // the next sample goes = this one's oldest tap
           DM(I4, M3) = I13;                 // and over the spare word
