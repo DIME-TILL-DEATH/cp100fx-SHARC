@@ -133,7 +133,6 @@ int nam_a2_simd_pair_asm_conv2(const float NAM_A2_DM *history,
             "BIT SET MODE1 PEYEN | BDCST1;\n"
             "NOP;\n"
             "F8 = DM(I4,M4);\n"
-            "R1 = R1 - 1;\n"
             "F0 = DM(I1,M1), F4 = PM(I13,M14);\n"
             "LCNTR = R1, DO .Lnam_pair_asm_mac UNTIL LCE;\n"
             ".Lnam_pair_asm_mac: F12 = F0 * F4, F8 = F8 + F12, "
