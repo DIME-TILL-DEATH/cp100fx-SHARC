@@ -37,9 +37,9 @@
 
 У ADSP-21489 внешний порт с SDRAM доступен не во всех корпусах; схема нашей платы показывает 176-lead вариант. Перед включением SDRAM сверить точный установленный корпус и разводку по BOM/PCB.
 
-### SDRAM — отложено
+### SDRAM — условный ресурс, не горячая память
 
-SDRAM MT48LC16M16 физически присутствует на плате, но **не входит в текущую реализацию NAM**. Не тратить время на CCES init, LDF regions, memory tests или benchmark внешней памяти до отдельного решения. На первом этапе одна активная модель и весь её runtime working set должны помещаться во внутренней памяти SHARC. Это ограничение нужно учитывать при выборе профиля и kernel layout; приоритет — минимальные cycles/sample и максимальный запас audio deadline.
+SDRAM MT48LC16M16 физически присутствует на плате, но её доступность для текущего SHARC firmware и реальная задержка пока не подтверждены. Она не является SRAM-эквивалентом и не входит в текущий горячий inference path. На первом этапе weights, recurrent histories, hot scratch и audio DMA buffers проектируются для внутренней памяти. SDRAM можно рассматривать для cold/staging данных (например, receive copy, metadata или inactive model payload) только если это действительно снимает ограничение по SRAM и после проверки точного корпуса/разводки, controller initialization, linker placement, DMA visibility и worst-case access latency под DMA load. Не размещать там per-sample weights или histories без измеренного доказательства deadline margin. Multi-preset management остаётся отложенным.
 
 ## Архитектура загрузки модели
 
