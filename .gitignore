@@ -6,3 +6,7 @@ sharc-cces/Debug/
 sharc-cces/Release/
 .metadata/
 .tmp-*/
+
+# Experimental NAM full-pipeline CCES build output
+sharc-cces/experiments/nam/Debug/
+sharc-cces/experiments/nam/Release/
