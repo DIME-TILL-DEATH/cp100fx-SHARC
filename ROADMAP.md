@@ -111,3 +111,17 @@
 - Next: isolated ADSP-21489 LDF and assembly validation, N2P1 target loader,
   complete 23-layer target parity harness and Release memory/cycle measurements.
   Do not integrate into audio until all gates pass.
+
+
+## HX-style full-pipeline build isolation (25.12.2026)
+
+The first owner-run CCES 2.12.1 build exposed that the recursive root source
+entry compiled `experiments/nam/nam_a2_full_pipeline.asm` in both the
+application and streaming-layer harness projects. The source is not yet
+adapted to the CCES assembler dialect or an ADSP-21489-specific LDF. The
+`experiments` directory is now excluded from both default Debug and Release
+source entries, with a host regression test for the exclusion. The C
+streaming-layer harness remains the default target validation path. Build
+and test the full ASM pipeline only in a future dedicated project with its
+own LDF and simulator harness; do not infer ASM correctness from the C
+harness build.

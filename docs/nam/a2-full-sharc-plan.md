@@ -702,12 +702,21 @@ N2P1 is experimental and does not replace N2 v1. The current
 A target N2P1 loader (or a proven allocation-free repacker) is required before
 the optimized pipeline can consume models from the current transfer path.
 
-The assembly retains HX fixed addresses (`MODEL=0xC0100`, scratch `0xC0000`,
-code `0x8C200`). It is intentionally outside the CCES source root because
-the CP100FX `app.ldf` does not yet reserve/map the complete sections. The
-ADSP-21469 memory/linker setup is not assumed to be interchangeable with
-ADSP-21489. An isolated LDF and Release map must prove code placement,
-PM/DM bank access, stack/heap and all reserved buffers.
+The assembly retains the HX reference addresses (`MODEL=0xC0100`, scratch
+`0xC0000`, code `0x8C200`). Although it is outside `source/`, the
+CCES project's recursive root source entry originally included
+`experiments/`; the first owner-run CCES 2.12.1 build therefore attempted to
+assemble it in both the application and streaming-layer harness and failed
+on upstream assembler syntax. Both Debug and Release root source entries
+now explicitly exclude `experiments`, and a host test protects that
+boundary. The ASM is currently not part of the default DXEs and is not yet
+adapted to the CCES assembler dialect.
+
+The ADSP-21469 memory/linker setup is not assumed to be interchangeable with
+ADSP-21489. A dedicated CCES project, a CCES-compatible source port and an
+isolated ADSP-21489 LDF are required. The Release map must prove code
+placement, PM/DM bank access, stack/heap and all reserved buffers before
+the assembly is enabled in any executable.
 
 ### Validation status
 

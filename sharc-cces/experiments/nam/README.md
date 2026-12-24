@@ -24,8 +24,18 @@ The source currently retains HX fixed addresses:
 These addresses were selected for the HX ADSP-21469 environment. Matching
 address ranges exist in the CP100FX ADSP-21489 map, but the current
 `app.ldf` does not yet reserve/map the complete code and DM scratch sections.
-This file is intentionally outside the CCES `source` root and is not part of
-the production build.
+
+The CCES project has a recursive root source entry. Merely placing this file
+outside `source` did **not** keep it out of builds: the first owner-run
+CCES 2.12.1 build showed that `experiments/` was compiled in both the
+application and streaming-layer harness projects.
+
+The root source entry is now explicitly configured to exclude `experiments`
+in both Debug and Release. A host regression test checks both configurations.
+This keeps this unvalidated pipeline out of the default application and
+streaming-layer DXEs. The assembly remains a porting artifact and is not
+currently CCES-buildable: its upstream assembler dialect still needs a
+dedicated CCES syntax port, isolated project and ADSP-21489-specific LDF.
 
 Before enabling it:
 

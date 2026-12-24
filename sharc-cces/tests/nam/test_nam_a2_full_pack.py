@@ -5,6 +5,7 @@ import pathlib
 import struct
 import sys
 import unittest
+import xml.etree.ElementTree as ET
 import zlib
 
 TOOLS = pathlib.Path(__file__).resolve().parents[2] / "source" / "nam" / "tools"
@@ -88,6 +89,16 @@ class FullPipelinePackTests(unittest.TestCase):
             weight_pool = 0 if packer.BLOCK3[0] <= weight_base < packer.BLOCK3[1] else 1
             self.assertNotEqual(ring_pool, weight_pool, layer)
 
+    def test_experimental_pipeline_is_excluded_from_default_cces_builds(self):
+        project_file = pathlib.Path(__file__).resolve().parents[2] / ".cproject"
+        root = ET.parse(project_file).getroot()
+        root_entries = root.findall(
+            ".//sourceEntries/entry[@kind='sourcePath'][@name='']"
+        )
+        self.assertEqual(len(root_entries), 2)  # Debug and Release
+        for entry in root_entries:
+            excluded = set(entry.attrib.get("excluding", "").split("|"))
+            self.assertIn("experiments", excluded)
     def test_n2p1_header_and_crc(self):
         segments, rings = packer.place(synthetic_weights(), 8, packer.MODEL_BASE)
         image = packer.encode_image(segments, rings, packer.MODEL_BASE)

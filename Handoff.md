@@ -375,3 +375,22 @@ Next gates:
    parity, MODE1 checks and cycles/sample;
 5. integrate only after numerical, memory and deadline gates pass. Keep
    SPORT/DMA/SRU and block size unchanged.
+
+
+## HX-style full-pipeline build boundary (25.12.2026)
+
+The first owner-run CCES 2.12.1 build showed that the root source entry in
+`sharc-cces/.cproject` recursively included `experiments/` in both Debug
+and Release. Consequently, the experimental
+`nam_a2_full_pipeline.asm` was assembled by both the application and
+streaming-layer harness builds and failed on upstream syntax not accepted by
+`easm21k` (`.equ`, section/data declarations and loop syntax). The README's
+earlier statement that being outside `source/` excluded the file was wrong.
+
+Both default configurations now explicitly exclude `experiments`; a host
+test checks this project invariant. This restores isolation of the existing
+C streaming-layer harness from the experimental full pipeline. It does not
+validate or fix the ASM source. The next ASM milestone must use a dedicated
+CCES project and ADSP-21489 LDF, port the assembler syntax, inspect the
+listing and Release map, then run its own target parity harness. Do not
+re-enable the source in the default project before those gates pass.
