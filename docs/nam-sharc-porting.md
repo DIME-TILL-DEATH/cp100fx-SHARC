@@ -10,7 +10,7 @@
 
 1. Все исходники NAM для SHARC находятся в **`sharc-cces/source/nam/`**. Host/reference код, конвертер и SHARC kernels группируются внутри; тесты — в `sharc-cces/tests/nam/`, постоянная документация — в `docs/nam/`.
 2. SHARC получает компактный бинарный профиль. JSON разбирается только на ПК; SHARC не зависит от JSON, файловой системы или heap-heavy object graph.
-3. Для первого этапа одна активная модель загружается непосредственно во внутреннюю память ADSP-21489. SDRAM, библиотека профилей, hot-swapping и универсальный менеджер моделей сейчас вне scope.
+3. Для первого этапа одна активная модель; горячие weights/history/scratch размещаются во внутренней памяти ADSP-21489. SDRAM допустима только как проверенный cold/staging tier после измерений controller/linker/DMA/latency. Библиотека профилей, hot-swapping и универсальный менеджер моделей сейчас вне scope.
 4. N2 v1 — переходный flat container: фиксированный 32-bit header, CRC и float32 payload в исходном порядке NAM Core. Он позволяет проверить загрузку и независимый reference. Kernel-specific SIMD packing будет добавлен отдельной версией формата после того, как layout A2-Full будет подтверждён измерениями; runtime audio path не будет переупаковывать веса.
 5. Приоритет реализации: **A2-Full → A2-Lite → A1 → остальные**. A2-Full выбран первым целевым SHARC kernel, поскольку восемь каналов удобно группируются в четыре SIMD-пары.
 6. A2-Lite C reference реализуется независимо: математическая структура сверяется с NeuralAmpModelerCore и `nam_a2.c` hx-stomp-nam, но исходный C/assembler автора не копируется.
@@ -199,7 +199,7 @@ API эскиз:
 ## Ограничения и правила использования reference
 
 - Текущий CCES project и audio path уже существуют; NAM подключается в block callback, SPORT/DMA/SRU не переписываются.
-- SDRAM отложена; модель и рабочее состояние должны помещаться во внутреннюю SHARC memory.
+- Горячий inference working set должен помещаться во внутреннюю SHARC memory. SDRAM допустима только для cold/staging объектов после проверки корпуса, controller initialization, linker placement, DMA visibility и worst-case latency.
 - JSON parsing только на host; никаких malloc/new и блокирующих операций в audio Process().
 - Из `hx-stomp-nam` используем алгоритмические идеи и опубликованные измерения. Не копируем C/assembler исходники.
 - Сохраняем авторство и ссылку на проект: [nocaseguy/hx-stomp-nam](https://github.com/nocaseguy/hx-stomp-nam). Перед использованием любых фрагментов чужого кода отдельно проверять лицензию; текущий план не предполагает переноса кода.
