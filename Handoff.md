@@ -142,3 +142,10 @@ further assembly changes. The candidate remains numerically unverified.
 The owner ran result-version-2 Release DXE in the ADSP-21489 Cycle Accurate Simulator. It reports `status=3`, `failure_taps=6`, `failure_code=2`, `checks_completed=0`. The first mismatch is output channel 3: pair 1, PEy lane; expected `-0.614656`, actual `-0.560906`. The candidate remains numerically unverified and no cycles were measured.
 
 Inspection against the pinned HX assembly found that HX ends its pipelined dot product with a standalone `F8 = F8 + F12` drain. The candidate's final instruction also issued a new multiply. The tail is now aligned with the HX drain instruction. This is an evidence-based scheduling adjustment, not yet a proven fix. Rebuild the Release harness and rerun both 6- and 15-tap numerical checks before considering performance.
+
+
+## Build provenance / fresh harness marker (24.12.2026)
+
+The target harness result structure is version 3 with build ID `0x53494d33`. The PrimIO summary prints version/build ID and `failure_index`, `failure_expected`, `failure_actual`; the same diagnostics remain available in Expressions. A fresh harness must show version 3 and build ID 0x53494d33.
+
+The runner does not update the Git checkout. It copies the current checkout into a new staging directory, removes the Debug/Release output directories, and invokes the ADI builder with `-cleanBuild`. It now writes SHA-256 hashes for the checkout inputs, staged source files and Release harness DXE to `build-inputs.txt`, and prints the exact DXE path. In the simulator, load `artifacts/cces-simd-bench/Release/cp100fx_sharc.dxe` from that run's output folder, not the application DXE with the same filename.

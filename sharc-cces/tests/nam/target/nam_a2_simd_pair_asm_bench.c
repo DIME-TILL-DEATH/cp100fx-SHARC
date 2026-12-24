@@ -30,11 +30,13 @@ static float dm output8[8];
 #define NAM_A2_SIMD_BENCH_RUNNING 1ul
 #define NAM_A2_SIMD_BENCH_PASS 2ul
 #define NAM_A2_SIMD_BENCH_FAIL 3ul
-#define NAM_A2_SIMD_BENCH_VERSION 2ul
+#define NAM_A2_SIMD_BENCH_VERSION 3ul
+#define NAM_A2_SIMD_BENCH_BUILD_ID 0x53494d33ul
 
 typedef struct {
     unsigned long magic;
     unsigned long version;
+    unsigned long build_id;
     unsigned long status;
     unsigned long failure_taps;
     unsigned long failure_code;
@@ -189,11 +191,18 @@ static void print_results(void)
     unsigned int tap, metric;
 
     printf("\nNAM A2 paired-ASM simulator benchmark\n");
+    printf("build_id=0x%08lx version=%lu\n",
+           g_nam_a2_simd_bench_results.build_id,
+           g_nam_a2_simd_bench_results.version);
     printf("status=%lu checks=%lu failure_taps=%lu failure_code=%lu\n",
            g_nam_a2_simd_bench_results.status,
            g_nam_a2_simd_bench_results.checks_completed,
            g_nam_a2_simd_bench_results.failure_taps,
            g_nam_a2_simd_bench_results.failure_code);
+    printf("failure_index=%lu expected=%.9g actual=%.9g\n",
+           g_nam_a2_simd_bench_results.failure_index,
+           (double)g_nam_a2_simd_bench_results.failure_expected,
+           (double)g_nam_a2_simd_bench_results.failure_actual);
     for (tap = 0u; tap < 2u; ++tap) {
         printf("taps=%u\n", tap == 0u ? 6u : 15u);
         for (metric = 0u; metric < 4u; ++metric) {
@@ -215,6 +224,7 @@ int main(void)
 
     g_nam_a2_simd_bench_results.magic = 0ul;
     g_nam_a2_simd_bench_results.version = NAM_A2_SIMD_BENCH_VERSION;
+    g_nam_a2_simd_bench_results.build_id = NAM_A2_SIMD_BENCH_BUILD_ID;
     g_nam_a2_simd_bench_results.status = NAM_A2_SIMD_BENCH_RUNNING;
     g_nam_a2_simd_bench_results.failure_taps = 0ul;
     g_nam_a2_simd_bench_results.failure_code = 0ul;

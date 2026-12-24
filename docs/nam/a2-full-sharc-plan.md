@@ -403,3 +403,10 @@ claim is valid until the target numerical checks pass.
 The owner ran result-version-2 Release DXE in the ADSP-21489 Cycle Accurate Simulator. It reports `status=3`, `failure_taps=6`, `failure_code=2`, `checks_completed=0`. The first mismatch is output channel 3 (pair 1, PEy lane): scalar expected `-0.614656`, ASM actual `-0.560906`. No cycle data was collected.
 
 The pair-kernel tail was compared instruction-by-instruction with the pinned HX reference. HX drains the pipelined multiplier result with a standalone `F8 = F8 + F12`; the candidate had instead issued another `F12 = F0 * F4` in that final instruction. The tail has now been changed to the standalone drain and its source comment corrected. This is a targeted schedule-alignment change, not a confirmed root-cause fix. Rebuild the Release harness and rerun the simulator. Do not interpret cycles until the 6- and 15-tap numerical checks pass.
+
+
+### Build provenance and diagnostic output hardening (24.12.2026)
+
+The target harness result structure is now version 3 and includes build ID `0x53494d33`. It prints the build ID/version and the first mismatch index/expected/actual values through PrimIO, in addition to retaining them in the volatile result block. This distinguishes a fresh harness from earlier version-2 DXEs and makes the lane diagnostic visible in Console when PrimIO is serviced.
+
+The runner builds from a disposable staging copy, deletes each configuration output directory before invoking the ADI `-cleanBuild`, and uses a fresh workspace per run. It does not pull Git updates: the checkout must be updated by the owner first. The runner now records SHA-256 hashes for the checkout inputs, staged sources, and Release harness DXE in `build-inputs.txt`, and prints the exact simulator DXE path. Load `artifacts/cces-simd-bench/Release/cp100fx_sharc.dxe`, not the similarly named application DXE under `artifacts/cces-app`. This proves which input and output were used; it does not prove numerical correctness.

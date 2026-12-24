@@ -43,6 +43,11 @@ if ($missingPaths.Count -gt 0) {
     ($missingPaths -join ", "))
 }
 
+$InputSimdSource = Join-Path $SharcDir "source\nam\nam_a2_simd.c"
+$InputBenchSource = Join-Path $SharcDir "tests\nam\target\nam_a2_simd_pair_asm_bench.c"
+$SimdSourceHash = (Get-FileHash -LiteralPath $InputSimdSource -Algorithm SHA256).Hash
+$BenchSourceHash = (Get-FileHash -LiteralPath $InputBenchSource -Algorithm SHA256).Hash
+
 $OutputBase = Join-Path (Split-Path -Parent $RepoRoot) "SHARC-NAM-tests"
 $RunId = Get-Date -Format "yyyyMMdd_HHmmss"
 $RunRoot = Join-Path $OutputBase $RunId
@@ -51,6 +56,11 @@ $ArtifactsDir = Join-Path $RunRoot "artifacts"
 $StagingDir = Join-Path $RunRoot "staging"
 New-Item -ItemType Directory -Force -Path $LogsDir, $ArtifactsDir, $StagingDir | Out-Null
 $script:Results = New-Object System.Collections.Generic.List[object]
+$inputManifest = @(
+  "Checkout nam_a2_simd.c SHA256: $SimdSourceHash"
+  "Checkout target harness SHA256: $BenchSourceHash"
+)
+[System.IO.File]::WriteAllLines((Join-Path $RunRoot "build-inputs.txt"), $inputManifest, (New-Object System.Text.UTF8Encoding($false)))
 
 function Add-Result {
   param([string]$Name, [string]$Status, [string]$Details)
@@ -342,10 +352,26 @@ if ($SkipCCES) {
       $benchFile = Join-Path $namDir "nam_a2_simd_pair_asm_bench.c"
       [System.IO.File]::WriteAllText($benchFile, $benchSource, (New-Object System.Text.UTF8Encoding($false)))
 
+      $stagedSimdHash = (Get-FileHash -LiteralPath (Join-Path $benchProject "source\nam\nam_a2_simd.c") -Algorithm SHA256).Hash
+      $stagedBenchHash = (Get-FileHash -LiteralPath $benchFile -Algorithm SHA256).Hash
+      $stagedBenchText = Get-Content -LiteralPath $benchFile -Raw
+      $expectedBenchText = (Get-Content -LiteralPath $InputBenchSource -Raw).Replace('"../../../source/nam/nam_a2_simd.h"', '"nam_a2_simd.h"')
+      if ($stagedSimdHash -ne $SimdSourceHash -or $stagedBenchText -cne $expectedBenchText) {
+        throw "Staged SIMD benchmark sources do not match the checkout inputs."
+      }
+      Add-Content -LiteralPath (Join-Path $RunRoot "build-inputs.txt") "Staged nam_a2_simd.c SHA256: $stagedSimdHash"
+      Add-Content -LiteralPath (Join-Path $RunRoot "build-inputs.txt") "Staged harness SHA256: $stagedBenchHash"
+
       $benchWorkspace = Join-Path $StagingDir "workspace-simd-bench"
       $benchDebug = Invoke-CcesConfiguration -CcesPath $ccesPath -ProjectDir $benchProject -WorkspaceDir $benchWorkspace -Configuration "Debug" -LogPath (Join-Path $LogsDir "cces-simd-bench-debug.log") -ArtifactLabel "CCES SIMD harness"
       $benchRelease = Invoke-CcesConfiguration -CcesPath $ccesPath -ProjectDir $benchProject -WorkspaceDir $benchWorkspace -Configuration "Release" -LogPath (Join-Path $LogsDir "cces-simd-bench-release.log") -ArtifactLabel "CCES SIMD harness"
       Collect-CcesArtifacts -ProjectDir $benchProject -Destination (Join-Path $ArtifactsDir "cces-simd-bench")
+      $benchDxe = Join-Path (Join-Path $benchProject "Release") "cp100fx_sharc.dxe"
+      $benchDxeHash = (Get-FileHash -LiteralPath $benchDxe -Algorithm SHA256).Hash
+      $publishedDxe = Join-Path (Join-Path $ArtifactsDir "cces-simd-bench\Release") "cp100fx_sharc.dxe"
+      Add-Content -LiteralPath (Join-Path $RunRoot "build-inputs.txt") "SIMD harness Release DXE SHA256: $benchDxeHash"
+      Write-Host "SIMULATOR DXE: $publishedDxe"
+      Write-Host "SIMULATOR DXE SHA256: $benchDxeHash"
 
       $simInfo = @"
 The standalone ADSP-21489 benchmark harness was built, but this script does not launch CCES Cycle Accurate Simulator.
