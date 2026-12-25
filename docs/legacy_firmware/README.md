@@ -13,6 +13,9 @@
 
 | Документ | Содержание |
 |---|---|
+| [delay-reconstruction.md](delay-reconstruction.md) | Delay control laws, half-rate memory, global tempo, host reference |
+| [parameter-case-map.md](parameter-case-map.md) | 13 nested tables, 134 bounded case/type entries |
+| [audio-dataflow.md](audio-dataflow.md) | Foreground time effects, Tremolo placement and pre/post slots |
 | [tremolo-reconstruction.md](tremolo-reconstruction.md) | Tremolo parameter cases, coefficient laws, LFO/gain anchors and host reference |
 | [led-reconstruction.md](led-reconstruction.md) | LED stage: LFO selection, quadratic PWM, TAP counter, input/output peak LEDs |
 | [spi-and-interrupts.md](spi-and-interrupts.md) | SPI32 polling, boot/runtime IRQ, deferred-update flag |
@@ -24,7 +27,7 @@
 | [binary-analysis.md](binary-analysis.md) | Формат LDR, карта памяти, IVT, диспетчеризация и кандидаты ISR |
 | [mono-hardware.md](mono-hardware.md) | Разводка MONO, SPI, DAI, LED, codec и SDRAM |
 | [protocol-and-modules.md](protocol-and-modules.md) | STM32 как ключ к адресам параметров, цепочке модулей и пересчёту коэффициентов |
-| [sharc-cces/source/legacy_modules](../../sharc-cces/source/legacy_modules/README.md) | Реконструируемые исходники (пока только инструкция) |
+| [sharc-cces/source/legacy_modules](../../sharc-cces/source/legacy_modules/README.md) | Изолированные частичные control-law references, без production integration |
 
 ## План исследования
 
@@ -50,3 +53,5 @@ Latest milestone: stage 1 bounded closure (tuner 48k/4k, RX consumer deferred); 
 Stage 3 result: [LED reconstruction](led-reconstruction.md). Core logic mapped; nonblocking timing/polarity and exact edge conditions deferred. Next stage 4: map module parameter dispatch and coefficient conversion.
 
 Stage 4 in progress: Tremolo coefficient equations and nested case table recovered, isolated header reference and host checks PASS; waveform math and full state/chain remain open. Delay nested table and TAP timing decoded; remaining Delay/global tempo and other module coefficients next.
+
+Stage 4 milestone B: Delay laws + host test, 13 nested tables, global tempo handling, half-rate foreground DSP and early/late modulation slots. See new documents above. Next decode remaining per-module controls and complete CFG/audio dataflow.

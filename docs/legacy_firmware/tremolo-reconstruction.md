@@ -94,3 +94,7 @@ Host C test executed on identical text in temporary layout; PASS all 128 UI valu
 ## 6. Next
 
 Stage 4 remains in progress: next complete other module parameter tables and formulas starting with Delay/global tempo (initial anchors in command-dispatch), then modulation/enable; use reconstructed state consumers to build actual audio CFG. Tremolo full waveform, gain state transitions, original math helper validation and complete processing order remain open. No production changes.
+
+## Stage 4 milestone B follow-up on placement
+
+[Audio dataflow](audio-dataflow.md) traces B7E06/07 into Delay foreground inputs D7EA/ED before final gain, published returns into Delay/ER/Reverb mix and then E4BDF/E4BE0 multiplication. Strong evidence Tremolo is late/post time-domain effects on ordinary path, contrary to earlier owner hypothesis; not an exhaustive alternate-route or bit-exact proof. No waveform/state implementation added in this milestone.

@@ -1,0 +1,44 @@
+# Legacy MONO — audio dataflow anchors (stage 4 discovery, stages 5/6 partial)
+
+2026-12-25. Original LDR blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. Targeted local decode, no complete ISR CFG or execution. Working semantic names supported by MCU command table, state xrefs and processing code. See [Delay](delay-reconstruction.md), [Tremolo](tremolo-reconstruction.md), [parameter cases](parameter-case-map.md). Do not conclude full serial chain merely from increasing SW addresses; out-of-line branch blocks rejoin earlier. Use actual call sites and DM producer/consumer pairs.
+
+## 1. Foreground time-domain processing at nominal 24 kHz
+
+B78E5 modulo2 toggler at126999..1269A8, input/flag stores guarded by parity0 (see Delay). Main 125EEC->12AA5E after clearing B78F1. This is not just coefficient calculation: three effects operate on shared sample pairs.
+
+| SW call | Callee | Input/pointer pair DM | Published output DM | Semantic confidence |
+|---|---|---|---|---|
+| 12AA64 | 1270AB | D7EA/ED | D7F0/F3 (12AA78/7B) | Delay, confirmed by Delay-specific state |
+| 12AABE | 12790D | D7EB/EE | D7F1/F4 (12AA94/97) | ER, B7909 guard12AA6B/82, ER-specific BE7F..85, call127628 |
+| 12AAA0 | 12ACB7 | D7EC/EF | D7F2/F5 (12AAAC/B4) | Reverb candidate, wet output + Reverb-state region; full helper state xrefs to complete |
+
+Foreground reads B7909 (ER enable), conditional out-of-line call to ER, zero-output branch otherwise; copies Delay output to additional output buffers and proceeds toward Reverb. Physical output/scheduling, exact resampling, races and missed flag still open. ISR performs filtering and mix from published wet returns. This split may matter for NAM integration; do not change production scheduling solely on legacy evidence.
+
+## 2. Tremolo placement: strong evidence for late/post-time-effects path
+
+| SW | DM / operation |
+|---|---|
+| 1262E4/E7 | B7E07/B7E06 initialized from B7E05 with gain |
+| 126317 | call127CEE (Chorus identified by BBEAE LFO state in callee), receives pointers B7E06/07 |
+| 12632C/332 | copy B7E07/06 to D7ED/EA, i.e. Delay input before Tremolo final multiplication |
+| 126335..12638F | D7F0 wet return, filter/history/processing, output B7DFC |
+| 126398..1263E8 | D7F3 wet return, filter/history/processing, output B7DFD |
+| 1263EC..126410 | Delay enable/mix dry gain 78265E; update B7E06/07 |
+| 12641C..126432 | sums involving B7DFC/DFD and B7E06/07, store ER input D7EB/EE |
+| 126438..126462 | ER return D7F1/F4 processing, B7DFE/DFF |
+| 126466..126497 | B7909 ER enable and gain BE83; ER/dry mix writes B7E07/06 |
+| 1264B6..1264CF | set deferred flag, sums involving Delay wet/dry, write Reverb inputs D7EC/EF |
+| 1264D0..126522 | Reverb returns D7F2/F5 and interpolation/filter paths, B7E00/01 |
+| 126526..12655F | B790A Reverb enable branch, gain 80A2F1, sums involving B7E06/07 and wet contributions; B7E06/07 stores in common path |
+| 126693..12669A | load B7E06, E4BDF and multiply; output monitor B7B0F |
+| 1266BE..1266C5 | load B7E07, E4BE0 and multiply |
+
+Direct Delay input copy precedes final Tremolo gain; no Tremolo multiplier in that input copy. Common late path includes Delay/ER/Reverb return mixing before gain. Strong evidence against owner hypothesis that Tremolo in the ordinary full-effects path precedes DL/ER/RV. Current best interpretation: late Tremolo acting on already mixed audio including wet tails, consistent with GUI order. Not exhaustive: alternate cabinet modes/bypass/tail routes and exact wet/dry sum need full CFG and producer tracing. Do not freeze new pipeline order or assume no other Tremolo gain use until stages5/6 complete.
+
+## 3. Pre/post selector gates
+
+- Phaser: ID6 pos7 writes B7997 (12A288). Audio ISR12618E load; 126191 LEFTZ, SV jump126193->1261A1 skips first slot on zero; if nonzero and enabled B7906, NOT SV jump12619E->1268AB, call129FDB at1268AD, return1261A1. Second slot 1262D4 load same flag; LEFTZ1262DD, NOT SV branch1262E1->1262F8 skips post if nonzero; zero falls into enable test/call129FDB at1267A4. First slot gets stack sample pointer, second B7E06 pointer.
+- Flanger: ID13 pos7 writes B7998 (1284B0). First slot1261A1/1261A4 LEFTZ, SV skips to1261B4; enabled branch1261B1->12689F calls128234 at1268A1, rejoin1261B4. Second slot1262F8/1262FB LEFTZ; NOT SV skips at126300->126311; zero enters B7907 check and call128234 at12679A, then rejoin12630B. Confirmed dual placement, nonzero earlier/zero later.
+- EQ: ID9 pos12 case129761 writes B78DA. 12617A read + LEFTZ in parallel compute, branch126183 SV skips first filter route; B7904 enable leads to out-of-line EQ candidate1268B6. 126279/12627C read and LEFTZ, SV branch12627F->1267CC selects later branch, otherwise skips that branch. Later filter calls and presence/master EQ separation need more analysis. Evidence supports similar two-position routing, not that every EQ stage moves together.
+
+This supports MCU GUI pre/post ordering for PH/FL and a selectable EQ stage. Exact placement relative to FIR/IR, power amp and all routing modes still unproven, as accelerator scheduling spans ISR sections and pipeline frames. Full chain must be established by dataflow, not labels. Next: map cabinet/IR state and exact dry/processed buffer timing, complete audio ISR CFG, reconcile EQ and master EQ.

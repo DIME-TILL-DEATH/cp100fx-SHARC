@@ -75,3 +75,7 @@ This is a stage-4 head start, not complete module parameter reconstruction. Repr
 | 13 | Tail | 12760C |
 
 ID8 pos11: 12758D `023e 0000 0821` R2=R1<<8; 127593 store DM 772631. Pos12 12759D loads upper partial word; 1275A0 `4dfe 0e04 1121` adds R2+R1 (low byte) into R1, 1275AE loads 24, 1275B0 `c71c` R1=R1*R12 (SSI), 1275B1 stores 772631. Thus after complete update, 772631=24*time_ms. LED countdown reload doubles it (1260BD/1260C0), nominal period 48*time_ms samples = time_ms at 48k. 1260F4 shifts 772631 right 3 and 1260F7 compares count, 1260FA conditional NE branch skips HIGH write; HIGH set on equality, consistent with approximately 1/16-period LED pulse (exact off-by-one/gating open). See [LED reconstruction](led-reconstruction.md). Timing is computed, not measured. Further delay coefficients, actual buffer length/interpolation, global tempo ID32 and tail behavior not decoded. Do not infer stage order from table positions.
+
+## Stage 4 milestone B
+
+[Delay parameter laws](delay-reconstruction.md) now link all 14 cases to state, including half-rate memory and global tempo packed flag. [Nested tables](parameter-case-map.md) records 13 tables / 134 bounded entries, including 23 amp-type choices. Pre/post state: B7997 Phaser, B7998 Flanger, B78DA EQ. [Audio dataflow](audio-dataflow.md) gives foreground Delay/ER/Reverb and late Tremolo anchors. Full semantics and complete CFG remain open.

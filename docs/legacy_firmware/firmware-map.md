@@ -72,3 +72,7 @@ DM 0x5000 writes at 126090/126095 and 127C56; 127C3D–127C56 also uses 2001/501
 ## Stage 4 parameter anchors
 
 [Tremolo](tremolo-reconstruction.md): 12D80E..12D91C setter, DM E4BE2..E4BE8 table; 12D5F7..12D80D phase, waveform and gain target/smoothing; 126693..1266C4 actual two-channel gain multiply via E4BDF/E4BE0; B7E06/07 producer paths and real processing order still open. Math helper anchors 124BC1 power, 12501D square root candidate, 124300/124303 division. Delay 127338 table DM 77263D..77264A; 12758B/12759D time writes, 772631=24*time_ms. See command-dispatch.
+
+## Stage 4 milestone B: half-rate effects and nested tables
+
+12AA5E foreground audio processing: 12AA64→1270AB Delay, 12AABE→12790D ER, 12AAA0→12ACB7 Reverb candidate, shared D7EA..D7F5. B78E5 modulo2 toggler and parity0 publication B78F1; nominal 24k time-domain path, 48k ISR mix. Delay SDRAM 77264C..78264B 65536 words. Phaser 129FDB and Flanger 128234 each called from two selector-gated slots. Tremolo output gain126693/1266BE follows common wet/dry path; stage order strong ordinary-route evidence, alternate modes open. [Dataflow](audio-dataflow.md), [Delay](delay-reconstruction.md), [nested table map](parameter-case-map.md).

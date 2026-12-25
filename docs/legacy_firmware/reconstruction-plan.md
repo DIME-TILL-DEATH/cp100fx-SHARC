@@ -7,15 +7,15 @@
 | 1 | SPORT, PCG, DMA, двусторонний I2S, USB Audio feasibility | SRU mapping, clocks, descriptors, buffer consumers, runtime clock changes; feasibility and limitations | Закрыт в согласованном scope: 48k/4k tuner switch recovered; indirect RX consumer deferred. [Evidence](audio-link-and-usb.md) |
 | 2 | SPI, IRQ и foreground | Decode registration/PICR/IMASK/MODE1, exact SPICTL/STAT; separate direct polling from IRQ-latched hardware state and software flag; READY/overrun/MISO | Основной результат получен: SPI32 polling, separate B78F1 flag, boot/runtime mask evidence; exhaustive indirect/PICR proof deferred. [Evidence](spi-and-interrupts.md) |
 | 3 | LED, Timer1, индикация | Menu source selector to DSP state, TAP/LFO rate, PWM timing, attack/hold/decay, net polarity and tuner transitions | Основной результат получен: 4 LFO phase anchors, quadratic PWM, TAP count, peak LEDs; exact edge cases deferred. [Evidence](led-reconstruction.md) |
-| 4 | Command dispatch | Complete command table and argument widths, boot protocol, IR/preset transfer, globals and bounds | В процессе: 33 module entries, Tremolo 7 cases/control laws + host reference, Delay 14 cases/TAP timing. [Tremolo](tremolo-reconstruction.md), [Map](command-dispatch.md) |
-| 5 | Audio ISR | Full VISA CFG incl delay slots, DMA cadence, sample conversions, buffers, monitor channels, bypass/mute | TCB/entry anchors; Tremolo gain multiply 126693/1266C4, phase/wave region 12D5F7 |
-| 6 | Module order | Real dataflow incl EQ/PH/FL pre/post, Tremolo vs Delay/ER/Reverb, IR, dry/wet/tails | Tremolo late output multiply found; producers and order not proven |
-| 7 | Module reconstruction | Parameter conversion, coefficient math, state/layout, precision; isolated source in legacy_modules | Partial Tremolo control reference only; waveforms/state open |
-| 8 | Verification | Reference vectors, numerical and behavioral comparisons, target tests when owner has hardware/CCES | Host control-law sanity PASS, no original-LDR or target comparison |
+| 4 | Command dispatch | Complete command table and argument widths, boot protocol, IR/preset transfer, globals and bounds | В процессе: 33 module entries, 13 nested tables / 134 entries, Tremolo and Delay laws + host references, global tempo anchors. [Tremolo](tremolo-reconstruction.md), [Map](command-dispatch.md) |
+| 5 | Audio ISR | Full VISA CFG incl delay slots, DMA cadence, sample conversions, buffers, monitor channels, bypass/mute | TCB/entry anchors; half-rate foreground Delay/ER/Reverb, parity flag, shared buffers, ISR mix mapped. [Dataflow](audio-dataflow.md) |
+| 6 | Module order | Real dataflow incl EQ/PH/FL pre/post, Tremolo vs Delay/ER/Reverb, IR, dry/wet/tails | Ordinary-route Tremolo late/post wet mix strong evidence; PH/FL dual slots, EQ selector; exact IR and alternate paths open. [Dataflow](audio-dataflow.md) |
+| 7 | Module reconstruction | Parameter conversion, coefficient math, state/layout, precision; isolated source in legacy_modules | Partial Tremolo + Delay control references; full algorithms/state open |
+| 8 | Verification | Reference vectors, numerical and behavioral comparisons, target tests when owner has hardware/CCES | Host Tremolo + Delay control-law sanity PASS, no original-LDR or target comparison |
 
 Across all stages: preserve LDR addresses, instruction parcels, register references, source blob and confidence. Build a full control-flow-aware ISA/VISA disassembly (including indirect branches, data islands and delay slots), cross-check critical code against manuals and STM32 callers. Do not equate scanned patterns with exhaustively decoded functions. Keep reconstructed code isolated from production, and do not conflate potential new features (USB Audio) with legacy functionality. Make one meaningful commit per milestone.
 
-Current next actions: stage 4, recover parameter dispatch and conversion from all case entries, starting with well-anchored Tremolo, modulation effects, Delay/global tempo and module-enable. Keep exact IRQ proof, RX consumer, and LED physical timing/edge cases deferred unless needed for algorithm recovery. No changes to STM32/production required for this investigation.
+Current next actions: use bounded nested tables and pre/post anchors for remaining coefficient laws, starting Chorus/Flanger/Phaser/EQ, then Reverb/ER and remaining modules. Complete ISR CFG and exact cabinet/IR dataflow with evidence from half-rate DSP. Keep noncritical earlier questions deferred. No changes to STM32/production required for this investigation.
 
 ## Scope decision 2026-12-25
 
@@ -24,3 +24,5 @@ Owner requested one additional bounded pass on secondary stage-1 questions and t
 Stage 3 completed for present scope: [LED algorithms](led-reconstruction.md). Do not mistake peak detector floor 0.0005 for an envelope decay coefficient; actual effect smoothing remains separate. Next stage 4.
 
 Stage 4 milestone A: [Tremolo control](tremolo-reconstruction.md) and [Delay case/TAP map](command-dispatch.md). Next focus Delay/global tempo coefficients, other module nested tables and setters, then full audio dataflow. No complete Tremolo claimed; exact legacy math, waveform lookup/shape and enable/smoothing state transitions remain.
+
+Stage 4 milestone B: [Delay](delay-reconstruction.md), [nested cases](parameter-case-map.md), [dataflow](audio-dataflow.md). Core laws and half-rate schedule mapped; complete DSP algorithms, filter coefficient helpers, ring interpolation, reverse/tails and original equivalence open. Continue stage4 rather than claiming completion.
