@@ -82,3 +82,5 @@ Stage7D: [Reverb six-mode executable mathematical networks](reverb-reconstructio
 Stage7E: [six Reverb C cores](reverb-reconstruction.md), host PASS11797275 normal and ASan/UBSan, original sequential windows 1024 ticks/mode, C aggregate/endpoint comparison, 18 long host impulse runs. Default and outer wrapper open.
 
 Stage7F: [Default Reverb](reverb-default-reconstruction.md), both original feedback routes and short input delay, 12 original single states/2048 sequential ticks, C PASS2290616 normal+ASan/UBSan. All seven sample cores available; Default control initialization and common wrapper open.
+
+Stage7G: [Reverb PreDelay and common advance](reverb-reconstruction.md), 48 original preamble cases/786432 ring words exact, 36 phase/cursor cases, C helpers PASS983336 normal+ASan/UBSan. Full enable/tails and Default control init pending.

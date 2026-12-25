@@ -46,3 +46,5 @@ Stage7D: [Reverb](reverb-reconstruction.md) six modes 1..6 pass restricted origi
 Stage7E: [Reverb C types1..6](reverb-reconstruction.md), exact pinned fixture full-ring comparison, original sequential 6144 ticks aggregate/endpoint checks, layout hashes, 18 host long impulses; PASS11797275 both normal and sanitizer. Default/outer wrapper remain next. No production integration.
 
 Stage7F: [Default](reverb-default-reconstruction.md) sample core both routes verified and implemented in C, explicit lengths/gains; 12 single states plus 2048 sequential original ticks, host PASS2290616. Next original Default coefficient initialization, outer Reverb wrapper and Delay wrapper, then Chorus/Tremolo/RF and full chain. No production integration.
+
+Stage7G: verified and implemented Reverb shared PreDelay (write doubled input before read; 129*v, 16384 ring) and types1..6 post-core phase/cursor. 48+36 restricted original cases; C PASS983336. Next Default coefficient initialization and full wet/tails/mode-change wrapper, Delay wrapper, Chorus/Tremolo/RF. All seven C cores exist, not complete effects. No production changes.

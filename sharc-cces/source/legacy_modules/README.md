@@ -21,3 +21,5 @@ Reverb Stage7D: executable mathematical references for types1..6 in [verify_reve
 [legacy_reverb_core.h](legacy_reverb_core.h): six Reverb mode C kernels, layout and Spring Time. [Evidence/tests](../../../docs/legacy_firmware/reverb-reconstruction.md). Host PASS11797275 normal/ASan+UBSan; original single-tick fixtures and 1024-tick/mode aggregate checks; long host impulses. Type0 and outer wrapper not implemented.
 
 [legacy_reverb_default.h](legacy_reverb_default.h): type0 dual feedback route, 16 comb and8 diffuser lines, short input delay, explicit valid lengths/gains. [Evidence/tests](../../../docs/legacy_firmware/reverb-default-reconstruction.md), host PASS2290616 normal+ASan/UBSan, restricted original single/sequential comparison. Original coefficient initialization and shared wrapper open.
+
+[legacy_reverb_io.h](legacy_reverb_io.h): shared Reverb PreDelay and types1..6 post-core phase/cursor helper. [Evidence/tests](../../../docs/legacy_firmware/reverb-reconstruction.md), original window checks and C PASS983336 normal+ASan/UBSan. Full wet/tails/mode changes remain open.

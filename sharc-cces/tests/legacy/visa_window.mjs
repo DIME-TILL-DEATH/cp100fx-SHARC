@@ -33,6 +33,7 @@ function visaWindow(m,mem,start,end,registers={},traceRange=[0x80a412,0x83a412],
   else if((w&0xfe00)===0x1000){n=3;let ad=y*65536+z,k=w&127;if(w&256)set(ad,old[k]);else nr[k]=read(ad)}
   else if((w&0xff00)===0x0100){if(w&128){n=2;comp(w&127,y,old,nr)}else{n=3;if(cond(w>>1&31))comp(y&127,z,old,nr)}}
   else if(w===0x023e){n=3;let op=y&63,sh=sx(z>>8,8),dst=z>>4&15,src=z&15;if(y===0x1010){nr[dst]=(old[src]>>>(z>>8&63))&255;}else{if(op!==0)throw Error("shift "+h(pc)+" "+h(y));nr[dst]=sh<0?old[src]>>>-sh:old[src]<<sh;}flags.sz=nr[dst]===0;flags.sv=false}
+  else if(w===0x857e&&y===0x1810&&z===0x8011){n=3;nr[1]=old[1]&16383;nr[0]=read(old[18]);nr[18]=old[18]+old[37];flags.sz=nr[1]===0;flags.sv=false}
   else if((w&0xf800)===0x7000){n=(y&127)===63?2:3;let src=((a>>>22)&31)*4+((a>>>15)&3),dest=a>>>7&127;if(cond(a>>>17&31)){comp(y&127,z,old,nr);nr[dest]=old[src]}}
   else if((w&0xf000)===0x6000){n=(y&127)===63?2:3;let idx=16+(w>>9&7),off=sx(a>>>11&63,6),reg=a>>>7&15,post=!!(w&64),ad=post?old[idx]:(old[idx]+off)>>>0;if(cond(a>>>17&31)){comp(y&127,z,old,nr);if(w&128)set(ad,old[reg]);else nr[reg]=read(ad);if(post)nr[idx]=old[idx]+off}}
   else if((w&0xe000)===0x4000){n=(y&127)===63?2:3;let idx=16+(w>>9&7)+(w&1?8:0),mod=32+(w>>6&7)+(w&1?8:0),reg=a>>>7&127,post=!!(w&0x1000),ad=post?old[idx]:(old[idx]+old[mod])>>>0;if(cond(a>>>17&31)){comp(y&127,z,old,nr);if(y&0x8000)set(ad,old[reg]);else nr[reg]=read(ad);if(post)nr[idx]=old[idx]+old[mod]}}
@@ -48,6 +49,8 @@ function visaWindow(m,mem,start,end,registers={},traceRange=[0x80a412,0x83a412],
  }
  return {steps,events,R};
 }
+
+
 
 
 

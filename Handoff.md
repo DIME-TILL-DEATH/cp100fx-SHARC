@@ -56,6 +56,10 @@
 
 - [Default](docs/legacy_firmware/reverb-default-reconstruction.md): 16*28778 comb lines,8*9910 all-pass,539728 float words,256-word writable short input delay, phase/cursor, ordinary g_i and alternate DM78266F nonzero g=-1 feedback. Flag source unresolved; preserve behavior. Original SW12AD26..12AF03 plus12B08A..17E, 12 states max out2.9333591278213333e-8, max ring5.960464477539063e-8; two1024-tick original sequences. Isolated C with explicit synthetic lengths/gains PASS2290616 both GCC and ASan/UBSan, exact fixture/aggregate metrics for tested states. Previous six mode interpreter regression PASS after extension. All seven C sample cores now exist. Default original coefficient init12ABA6/12AAEC/12AC88/12AB60 and common Reverb/Delay outer wrappers still open; next continue these, then Chorus/Tremolo/RF and full chain. No CCES/target or production/NAM/STM32 changes.
 
+### Stage7G — common Reverb input and advance
+
+- [Reverb](docs/legacy_firmware/reverb-reconstruction.md): shared PreDelay12ACEA..12AD26 writes doubled input before read, masked16384-word ring, cursor decrement, 129*v ticks, gains782667/666. Original48 cases/786432 ring cells exact. Types1..6 post-core phase/cursor12B4CD..12B4F5 reset above2, modulo196608, verified36 cases (final delayed cursor store checked statically). C helpers PASS983336 normal+ASan/UBSan, impulse alignment. Default internal phase period1 before processing. Next Default coefficient init and full wet/enable/tails/mode-change wrapper, Delay wrapper, Chorus/Tremolo/RF. No production/NAM/STM32 changes or CCES/board test.
+
 ## Сохранённый контекст интеграции NAM (из dev)
 
 > **Этап 1.** В основную сборку добавлены размещение A2-Full и конфигурация SDRAM. [Карта и проверка](docs/nam/production-memory.md). Сборки Debug, Release и SDRAM подтверждены владельцем. Обе MAP проверены. Инициализация SDRAM и тест 12789 слов на DEV_BOARD подтверждены. Повторный READY и SDCLK 100 МГц подтверждены. Открыты проверка DXE и [отложенная проверка холодного старта AK4621 через READY](docs/sharc-dsp.md). Изолированный результат ниже относится к предыдущему этапу.
