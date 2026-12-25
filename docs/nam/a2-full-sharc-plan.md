@@ -2,6 +2,8 @@
 
 **25 Dec 2026: isolated correctness, cycle and memory gates PASS.** Production audio integration, SRAM fit and on-board deadline remain open. Complete earlier evidence and reproducible target harness at [pre-cleanup snapshot](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/tree/b01bc07e191fd6696a3228c5e411615795f15c47).
 
+For the 400 MHz DEV_BOARD measurements and current Release configuration see [profile-400.md](profile-400.md). The simulator figures below use a 450 MHz budget.
+
 ## Architecture
 
 8 channels, 23 layers: kernels 14×6, 2×15, 7×6; dilations [1,3,7,17,41,101,239] twice, [1,13], then [1,3,7,17,41,101,239]. 16-tap head, LeakyReLU slope 0.01, 12146 Core-order float32 weights. [A2 math](a2-lite-math-mapping.md). Portable reference covers 3/8 channels and was compared with pinned NeuralAmpModelerCore 0.7.0 / `98e6836298529c130241c3a54fc990a2c841f3ec`; Full reference segmented histories 50960 words, not one object larger than largest 49152-word bank. Scalar traversal-order baseline retained for Lite/reference, not Full real-time fallback.
@@ -10,7 +12,7 @@ GPL-3.0-only adaptation of [HX ASM](https://github.com/nocaseguy/hx-stomp-nam/bl
 
 ## Sources and build boundary
 
-[ASM](../../sharc-cces/source/nam/pipeline/nam_a2_full_pipeline.asm), [ABI](../../sharc-cces/source/nam/pipeline/nam_pipeline_abi.asm), [loader](../../sharc-cces/source/nam/pipeline/nam_pipeline_loader.c), [application LDF](../../sharc-cces/cp100fx.ldf), [packer](../../sharc-cces/source/nam/tools/nam_a2_full_pack.py), [N2P1](a2-full-n2p1-format.md). Debug, Release and SDRAM link the pipeline with unchanged kernel instructions and ABI. [Application layout and checks](production-memory.md). Caller must reset after load. Test bridge non-reentrant, masks interrupts, assumes scalar primary-register C entry.
+[ASM](../../sharc-cces/source/nam/pipeline/nam_a2_full_pipeline.asm), [ABI](../../sharc-cces/source/nam/pipeline/nam_pipeline_abi.asm), [loader](../../sharc-cces/source/nam/pipeline/nam_pipeline_loader.c), [application LDF](../../sharc-cces/cp100fx.ldf), [packer](../../sharc-cces/source/nam/tools/nam_a2_full_pack.py), [N2P1](a2-full-n2p1-format.md). Debug and SDRAM retain the original kernel. Release includes the original kernel and the new test schedule with the same ABI. [Application layout and checks](production-memory.md). Caller must reset after load. Test bridge non-reentrant, masks interrupts, assumes scalar primary-register C entry.
 
 ## Owner-run validation
 

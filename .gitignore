@@ -16,5 +16,6 @@ sharc-cces/tests/nam/test_a2_ref
 sharc-cces/tests/nam/test_a2_blob
 sharc-cces/tests/nam/test_a2_scalar
 sharc-cces/tests/nam/test_memory
+sharc-cces/tests/nam/test_profile
 sharc-cces/tests/nam/*.exe
 __pycache__/

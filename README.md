@@ -2,7 +2,9 @@
 
 Прошивка ADSP-21489 для CP100FX. Основной проект [sharc-cces/](sharc-cces/). STM32F405 управляет устройством, SHARC обрабатывает аудио, AK4621 — стерео ADC/DAC. Базовый аудиотракт DEV_BOARD PN_EB_V1A подтверждён владельцем на устройстве.
 
-**NAM A2-Full:** A2-Full 8ch/23 layers, isolated CCES 2.12.1 Release ADSP-21489 Cycle Accurate Simulator PASS: 17444 checks, max abs error 1.19209289e-7, 8221 cycles/sample average, rounded maximum 8222, worst observed spare 31813 cycles/32-frame block (10.79%). Isolated SRAM map verified. Synthetic model and masked interrupts; production SRAM, IRQ/DMA and board deadline remain open.
+**[Профиль A2-Full при 400 МГц](docs/nam/profile-400.md)**. По умолчанию Release запускает штатный аудиотракт без NAM. Профиль включается отдельно. На DEV_BOARD вариант folded занял максимум 227 805 тактов из 262 144 на блок (запас 13,10%). На синтетической модели выход совпал с baseline побитно. Проверка обученных весов на плате и замер полного аудиотракта ещё предстоят.
+
+Базовую идею оптимизации вычислений NAM на SHARC мы заимствовали у [nocaseguy](https://github.com/nocaseguy), автора [hx-stomp-nam](https://github.com/nocaseguy/hx-stomp-nam). Для CP100FX мы адаптировали SIMD-ядро A2-Full и упаковку весов, затем разработали варианты scheduled и folded. [Исходные файлы и лицензия](THIRD_PARTY_NOTICES.md).
 
 - [Совместный запуск с STM32](docs/sharc-dsp.md) — обновить обе прошивки DEV_BOARD.
 - [Карта памяти и проверка SDRAM](docs/nam/production-memory.md) — конфигурации CCES, размещение NAM, диагностика.
