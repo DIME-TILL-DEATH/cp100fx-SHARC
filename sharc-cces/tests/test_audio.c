@@ -1,6 +1,6 @@
 #include <assert.h>
 
-#include "../source/cp100fx_audio.h"
+#include "../source/audio/audio.h"
 
 int main(void)
 {
@@ -19,22 +19,22 @@ int main(void)
 	assert(cp100fx_get_expression_volume() == 127u);
 	assert(cp100fx_get_effective_volume() == 0u);
 
-	assert(cp100fx_handle_parameter(127u, 21u) == 1);
+	cp100fx_set_expression_volume(127u);
 	assert(cp100fx_get_master_volume() == 0u);
 	assert(cp100fx_get_expression_volume() == 127u);
 	assert(cp100fx_get_effective_volume() == 0u);
 
-	assert(cp100fx_handle_parameter(64u, 19u) == 1);
+	cp100fx_set_master_volume(64u);
 	assert(cp100fx_get_master_volume() == 64u);
 	assert(cp100fx_get_effective_volume() == 64u);
 
-	assert(cp100fx_handle_parameter(32u, 21u) == 1);
+	cp100fx_set_expression_volume(32u);
 	assert(cp100fx_get_master_volume() == 64u);
 	assert(cp100fx_get_expression_volume() == 32u);
 	assert(cp100fx_get_effective_volume() == 16u);
 
 	/* STM32 sets expression to 127 when expression control is disabled. */
-	assert(cp100fx_handle_parameter(127u, 21u) == 1);
+	cp100fx_set_expression_volume(127u);
 	assert(cp100fx_get_master_volume() == 64u);
 	assert(cp100fx_get_effective_volume() == 64u);
 
@@ -64,8 +64,6 @@ int main(void)
 
 	cp100fx_set_master_volume(200u);
 	assert(cp100fx_get_master_volume() == 127u);
-	assert(cp100fx_handle_parameter(0x0102u, 21u) == 0);
-	assert(cp100fx_handle_parameter(127u, 20u) == 0);
 
 	return 0;
 }

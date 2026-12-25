@@ -1,7 +1,7 @@
-#include "cp100fx_sdram.h"
+#include "sdram.h"
 
 #if CP100FX_STAGE_EXTERNAL
-#include "cp100fx_sdram_hw.h"
+#include "sdram_hw.h"
 
 /* ADSP-214xx HRM rev 1.1 tables A-3, A-4, A-9, A-13..15.
  * MT48LC16M16 on MS0, 4 banks, 13 row / 9 column, x16, CL3.

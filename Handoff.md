@@ -13,15 +13,17 @@ DEV_BOARD PN_EB_V1A, ADSP-21489 -4B, 400 MHz, CLKIN 25 MHz, fs 48828.125 Hz, 32 
 
 ## Build and ownership
 
-CCES 2.12.1, Debug/Release internal staging, SDRAM standalone external staging. Checked-in test defines off; ordinary audio gain-only until production transport/activation. For listening set CP100FX_NAM_AUDIO_TEST=1 in Release C and generate ignored fixture with prepare_audio.py. Comparative flags separate. Permanent audio_perf always on. One audio ISR, control polling; load/reset/prewarm before inference, no concurrent mutation. Snapshot/reset API for future STM32 telemetry. No STM32 protocol change yet.
+CCES 2.12.1, Debug/Release internal staging, SDRAM standalone external staging. Checked-in test defines off; ordinary audio gain-only until production transport/activation. For listening set CP100FX_NAM_AUDIO_TEST=1 in Release C and generate ignored fixture with prepare_audio.py. Comparative flags separate. Permanent audio_perf always on. One audio ISR, control polling; load/reset/prewarm before inference, no concurrent mutation. The paired build exposes coherent performance snapshots to STM32.
 
 ## Current branch: DSP module framework
 
-Static stereo float32 chain and NAM module implemented in source; [contract and tests](docs/dsp-module-framework.md). Baked startup preserved; hard enable/disable at block boundaries, 4-block ramp and 224 live-input warm blocks on re-enable, no runtime foreground raw call. Default no-model stays integer gain-only. Focused host lifecycle tests (with/without model, GCC and UBSan) passed; new CCES build/MAP/target acceptance pending; prior audio numbers remain historical. No STM32 changes.
+Static stereo float32 chain and NAM module implemented in source; [contract and tests](docs/dsp-module-framework.md). Baked startup preserved; hard enable/disable at block boundaries, 4-block ramp and 224 live-input warm blocks on re-enable, no runtime foreground raw call. Default no-model stays integer gain-only. Focused host lifecycle tests (with/without model, GCC and UBSan) passed; new CCES build/MAP/target acceptance pending; prior audio numbers remain historical.
 
-## Проект управления
+## Первый транспорт управления
 
-[Решения аудита](docs/spi-control-v1.md) для этой ветки и STM32 `feature/dsp-spi-control`. Единый файл обновления, совместимость с legacy runtime не нужна. Короткие кадры без CRC, PARAMS вместе с ENABLE, блочные IR и NAM с CRC, уровни по SPI. Формат модели открыт, N2P1 пока эталон. На хосте проверены синтетическая раскладка без адресов и модель задержки. Обмен не включён. Проверить READY под CS, сброс кодека и реакцию управления на стенде.
+[Реализация и проверка](docs/spi-control-v1.md) в feature/dsp-module-framework с парной STM32 feature/dsp-spi-control. Оба проекта с DSP_SPI_CONTROL=1 для стенда. По умолчанию запуск без обмена. Новые каталоги board, control, audio, memory и dsp, активный memory.ldf. Заменена заглушка SHARC. Работают на хосте операции MASTER, SYS.INFO/BUDGET/LOAD/FAULTS, чтение IN/OUT и признак недоступности других сечений. Одна транзакция на CS, нет CRC коротких кадров. В оригинальный серийный LDR это не входит.
+
+Host PASS — run_control.sh, test и sanitize-ubsan в tests/nam, парный тест STM32 с 117 выборами DSP. На стенде в первую очередь проверить READY, переключение RX/TX DMA, первый ответ MISO, уровень громкости и новую MAP. CCES и аппаратный тест не выполнялись. Бинарный NAM и его загрузка по SPI отложены.
 
 ## Next
 

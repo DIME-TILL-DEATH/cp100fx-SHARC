@@ -125,12 +125,7 @@
 #define CP100FX_AUDIO_BLOCK_FRAMES 32u
 #endif
 
-/*
- * Set to 1 (project define -DCP100FX_STANDALONE_BRINGUP=1) to start audio
- * without waiting for the STM32 startup preset stream, e.g. on the bench with
- * only JTAG attached. The master volume starts at the value below (0..127)
- * instead of mute, so keep the analog output safe when enabling it.
- */
+/* Standalone JTAG audio starts at the bench gain. */
 #ifndef CP100FX_STANDALONE_BRINGUP
 #define CP100FX_STANDALONE_BRINGUP 1
 #endif
@@ -138,26 +133,12 @@
 #define CP100FX_BRINGUP_MASTER_VOLUME 32u
 #endif
 
-/*
- * SPI only. Standalone DEV_BOARD holds READY low after audio startup.
- * Width of the active-low ready pulse on DAI_P07 (STM32 PC15 on DEV_BOARD,
- * PB9 on production MONO/STEREO; falling edge). Verify on a logic analyser.
- */
-#ifndef CP100FX_READY_PULSE_LOOPS
-#define CP100FX_READY_PULSE_LOOPS 100u
+/* Paired CCES / STM32 control bench. Keep the independent audio build. */
+#ifndef DSP_SPI_CONTROL
+#define DSP_SPI_CONTROL 0
 #endif
-
-/* Polls (~tens of microseconds) SSEL must stay low to be treated as a bulk transfer. */
-#ifndef CP100FX_SSEL_SETTLE_POLLS
-#define CP100FX_SSEL_SETTLE_POLLS 2000u
-#endif
-
-/*
- * A SPI pair that stalls with SSEL asserted for this many polls is reported
- * as an error (about 2 s). While SSEL is inactive the driver waits forever.
- */
-#ifndef CP100FX_SPI_PAIR_TIMEOUT_POLLS
-#define CP100FX_SPI_PAIR_TIMEOUT_POLLS 50000000u
+#if DSP_SPI_CONTROL && !defined(DEV_BOARD)
+#error "SPI control bench requires DEV_BOARD"
 #endif
 
 #endif

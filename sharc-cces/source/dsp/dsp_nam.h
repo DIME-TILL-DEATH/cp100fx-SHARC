@@ -1,6 +1,6 @@
 #ifndef CP100FX_DSP_NAM_H
 #define CP100FX_DSP_NAM_H
-#include "cp100fx_dsp_chain.h"
+#include "dsp_chain.h"
 
 enum {
     CP100FX_NAM_OFF = 0, CP100FX_NAM_WARMING = 1,

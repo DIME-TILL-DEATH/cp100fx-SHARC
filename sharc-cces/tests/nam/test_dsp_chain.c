@@ -14,9 +14,9 @@ static unsigned int test_mode1 = 0x01011800u;
 #if CP100FX_NAM_AUDIO_TEST
 static const unsigned long nam_audio_image[12639] = { [6] = NAM_AUDIO_FIXTURE_CRC };
 #endif
-#include "../../source/dsp/cp100fx_dsp_nam.c"
-#include "../../source/dsp/cp100fx_dsp_chain.c"
-#include "../../source/cp100fx_audio.h"
+#include "../../source/dsp/dsp_nam.c"
+#include "../../source/dsp/dsp_chain.c"
+#include "../../source/audio/audio.h"
 
 static unsigned long staging[12639];
 static unsigned int loads, resets, calls, fail;

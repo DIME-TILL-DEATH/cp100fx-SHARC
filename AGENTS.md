@@ -18,7 +18,7 @@ SHARC использует SPORT3 RX/DMA для приёма ADC-потока и
 
 ## Аппаратные варианты
 
-В `sharc-cces/source/cp100fx_config.h` выбирается ровно один вариант: `MONO_MODEL`, `STEREO_MODEL` или `DEV_BOARD`. Если явно не задан другой вариант, bring-up configuration использует DEV_BOARD. Одновременный выбор нескольких вариантов должен приводить к compile-time error.
+В `sharc-cces/source/config.h` выбирается ровно один вариант: `MONO_MODEL`, `STEREO_MODEL` или `DEV_BOARD`. Если явно не задан другой вариант, bring-up configuration использует DEV_BOARD. Одновременный выбор нескольких вариантов должен приводить к compile-time error.
 
 DEV_BOARD соответствует схеме Pangea PN-2 Evaluation Board PN_EB_V1A:
 - CLKIN 25 MHz;
@@ -34,15 +34,14 @@ MONO/STEREO сохраняют legacy firmware mapping. Схемы этих се
 
 ## Карта исходников
 
-- `cp100fx_config.h` — board selector, clocks, frame/slot settings.
-- `cp100fx_app.c` — выбор standalone или штатного SPI startup/runtime flow и opt-in NAM callback.
-- `cp100fx_platform.c` — platform init, ready/SPI and audio startup.
-- `cp100fx_sru_data_routes.c` — codec data pins и PCG clock routes.
-- `cp100fx_sru_spi_routes.c`, `cp100fx_spi_slave.c` — runtime SPIA slave.
-- `cp100fx_audio_hw.c` — SPORT3 RX / SPORT0 TX, DMA, ISR, sample packing and permanent telemetry.
-- `cp100fx_audio.c` — legacy integer gain-only and volume controls.
-- `dsp/cp100fx_dsp_chain.c` — static stereo float module chain, final gain/quantization; `dsp/cp100fx_dsp_nam.c` — NAM lifecycle and kernel adapter.
-- `cp100fx_protocol.c` — startup/runtime parser.
+- `config.h` — board selector, clocks, frame/slot settings.
+- `cp100fx_app.c` — startup и audio callback. Новые имена файлов без префикса cp100fx_.
+- `board/` — platform, SRU и SPIA DMA.
+- `control/` — wire.h, регистры и автомат обмена.
+- `memory/` — SDRAM и защита конфигураций.
+- `audio/` — SPORT, ISR, gain и измерители.
+- `dsp/dsp_chain.c` и `dsp/dsp_nam.c` — цепочка и NAM lifecycle.
+
 - `sharc-cces/tests/` — host unit tests; не подтверждают периферию или работу на плате.
 
 ## Связь с STM32
@@ -52,10 +51,10 @@ STM32 firmware находится в [pangaea_cp100fx](https://github.com/DIME-T
 Для DEV_BOARD:
 - SHARC запускается через CCES;
 - STM32 инициализирует доступную периферию и AK4621;
-- STM32 не сбрасывает/загружает SHARC, ожидает постоянный низкий READY на PC15 для запуска AK4621 и не передаёт runtime SPI-команды DSP;
+- STM32 не сбрасывает/загружает SHARC, ожидает постоянный низкий READY на PC15 для запуска AK4621 и по умолчанию не передаёт runtime SPI-команды DSP. В парном режиме [DSP_SPI_CONTROL=1](docs/spi-control-v1.md) PC15 внутри транзакции выдаёт разрешение передачи тела;
 - STM32 I2S3 работает slave, тактовый master — SHARC PCG.
 
-Для MONO/STEREO сохраняется штатный STM32-controlled SHARC boot и SPI protocol. Изменения общего протокола должны быть согласованы в обоих репозиториях.
+MONO/STEREO пока используют встроенные в серийную STM32 образы LDR. Новый стенд предназначен для DEV_BOARD. Изменения общего протокола должны быть согласованы в обоих репозиториях.
 
 ## Правила разработки
 

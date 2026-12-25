@@ -35,7 +35,7 @@ static int stuck, disable_failed;
 #define LATCH_DIVIDERS(value) (pll = (value) & ~APPLY_DIVIDERS)
 static void wait_sdc(void);
 #define WAIT_SDC() wait_sdc()
-#include "../source/cp100fx_sdram.c"
+#include "../source/memory/sdram.c"
 
 static void wait_sdc(void)
 {

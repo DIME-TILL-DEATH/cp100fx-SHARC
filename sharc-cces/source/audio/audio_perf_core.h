@@ -1,6 +1,6 @@
 #ifndef CP100FX_AUDIO_PERF_CORE_H
 #define CP100FX_AUDIO_PERF_CORE_H
-#include "cp100fx_audio_perf.h"
+#include "audio_perf.h"
 /* Pure arithmetic shared by host regression and target. */
 typedef struct {
     unsigned int prev_start, prev_half, have_previous;

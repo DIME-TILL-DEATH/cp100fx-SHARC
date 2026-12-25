@@ -102,7 +102,7 @@ class FullPipelinePackTests(unittest.TestCase):
             self.assertEqual(set(source.get("excluding", "").split("|")),
                              {"nam/nam_a2_ref.c", "nam/nam_a2_blob.c", "nam/nam_a2_scalar.c"})
             ldf = config.find(".//option[@superClass='linker.option.ldfprocessing.ldffile']")
-            self.assertEqual(ldf.get("value"), '"${ProjDirPath}/cp100fx.ldf"')
+            self.assertEqual(ldf.get("value"), '"${ProjDirPath}/memory.ldf"')
             self.assertEqual(config.find(".//option[@superClass='linker.option.gensymbolmap']").get("value"), "true")
             probe = config.find(".//listOptionValue[@value='CP100FX_SDRAM_BRINGUP=1']")
             self.assertEqual(probe is not None, config.get("name") == "SDRAM")
@@ -114,7 +114,7 @@ class FullPipelinePackTests(unittest.TestCase):
 
 
     def test_physical_placement(self):
-        ldf = (TOOLS.parents[2] / "cp100fx.ldf").read_text()
+        ldf = (TOOLS.parents[2] / "memory.ldf").read_text()
         regions = re.findall(r"(mem_\w+)\s+\{[^}]*?START\((0x\w+)\) END\((0x\w+)\) WIDTH\((\d+)\)", ldf)
         self.assertEqual(len(regions), 14)
         spans = []
@@ -138,7 +138,7 @@ class FullPipelinePackTests(unittest.TestCase):
     def test_pipeline_application_memory_reservations(self):
         project = pathlib.Path(__file__).resolve().parents[2] / "source" / "nam" / "pipeline"
         asm = (project / "nam_a2_full_pipeline.asm").read_text()
-        ldf = (TOOLS.parents[2] / "cp100fx.ldf").read_text()
+        ldf = (TOOLS.parents[2] / "memory.ldf").read_text()
         self.assertIn(".SECTION/DM namscr;", asm)
         self.assertIn(".SECTION/PM/NW namcode;", asm)
         self.assertNotIn(".equ", asm.lower())

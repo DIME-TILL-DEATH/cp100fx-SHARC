@@ -1,7 +1,7 @@
-#include "cp100fx_dsp_chain.h"
-#include "cp100fx_dsp_nam.h"
-#include "../cp100fx_audio.h"
-#include "../cp100fx_config.h"
+#include "dsp_chain.h"
+#include "dsp_nam.h"
+#include "../audio/audio.h"
+#include "../config.h"
 #include "../nam/pipeline/nam_profile_mode.h"
 
 /* Fixed order, no runtime allocation or graph edits. Add module descriptors

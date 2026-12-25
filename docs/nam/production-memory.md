@@ -1,6 +1,6 @@
 # A2-Full: память, linker и квалификация SDRAM
 
-Активный [cp100fx.ldf](../../sharc-cces/cp100fx.ldf) вне генератора CCES. system.svc генерирует startup и запасной app.ldf. Сохранять фиксированные диапазоны, IVT, stack/heap и KEEP. Debug/Release используют внутренний staging; SDRAM — отдельная оптимизированная standalone DEV_BOARD конфигурация с CP100FX_SDRAM_BRINGUP=1 и разрушающим тестом MS0 до DMA. Все сборки включают folded ASM/ABI и N2P1 loader. Без опционального CP100FX_NAM_AUDIO_TEST штатное аудио gain-only; тестовый профиль включается отдельно.
+Активный [memory.ldf](../../sharc-cces/memory.ldf) вне генератора CCES. system.svc генерирует startup и запасной app.ldf. Сохранять фиксированные диапазоны, IVT, stack/heap и KEEP. Debug/Release используют внутренний staging; SDRAM — отдельная оптимизированная standalone DEV_BOARD конфигурация с CP100FX_SDRAM_BRINGUP=1 и разрушающим тестом MS0 до DMA. Все сборки включают folded ASM/ABI и N2P1 loader. Без опционального CP100FX_NAM_AUDIO_TEST штатное аудио gain-only; тестовый профиль включается отдельно.
 
 ## Проверенная MAP: Release baked NAM
 
@@ -37,14 +37,14 @@ nam_workspace — один объект 12639 слов образа N2P1 + 50 з
 
 Ёмкость кристалла 16M × 16 = 32 МиБ. Контроллер упаковывает две передачи x16 в одно 32-битное слово. В LDF открыт только диапазон 0x00200000–0x002031FF (12800 логических слов). Назначение `nam_ext` строго через `NO_INIT`. Загрузчик и CRT не должны записывать туда даже нули до инициализации. Общего размещения кода и данных во внешней области нет. Оба варианта буфера используют один объект `nam_workspace`.
 
-[Код настройки](../../sharc-cces/source/cp100fx_sdram.c) следует [HRM Rev. 1.1](https://www.analog.com/media/en/dsp-documentation/processor-manuals/adsp-214xx_hwr_rev1.1.pdf?isDownload=true), разделы 4-36…43, 4-156…159 и таблицы A-3, A-4, A-9, A-13…15, и [ADSP-21489 Rev. I](https://www.analog.com/media/en/technical-documentation/data-sheets/ADSP-21483_21486_21487_21488_21489.pdf), таблицы 20 и параметров SDRAM.
+[Код настройки](../../sharc-cces/source/memory/sdram.c) следует [HRM Rev. 1.1](https://www.analog.com/media/en/dsp-documentation/processor-manuals/adsp-214xx_hwr_rev1.1.pdf?isDownload=true), разделы 4-36…43, 4-156…159 и таблицы A-3, A-4, A-9, A-13…15, и [ADSP-21489 Rev. I](https://www.analog.com/media/en/technical-documentation/data-sheets/ADSP-21483_21486_21487_21488_21489.pdf), таблицы 20 и параметров SDRAM.
 
 - Частота рассчитывается из CLKIN и текущих PLLM, INDIV, PLLD. Меняется только делитель внешнего порта, SDCLK = CCLK / 4. Прошивка не устанавливает 450 МГц. Например, при 400 МГц ожидаются 100 МГц, при 450 МГц ожидаются 112,5 МГц.
 - Профиль 13 строковых и 9 столбцовых разрядов, четыре банка, CL3, tRAS 8, tRP 4, tRCD 4, tWR 3, tRFC = tRC = 12 тактов. При 112,5 МГц это соответственно 71,1 / 35,6 / 35,6 / 26,7 / 106,7 нс. SDCTL до SDPSS равен 0x2C071483 без учёта резервного бита 3. Проверить минимумы и допустимость CL3 по паспорту установленной детали.
 - RDIV = floor(SDCLK в Гц / 256000) − 12 для 8192 обновлений за 32 мс. Примеры для 100 и 112,5 МГц дают 378 и 427. Контроллер запускается после стабилизации тактов, установки EPCTL.B0SD и SDRRC, задержки минимум 200 мкс, установки SDPSS и первого чтения. Раздел 4-157 и таблица A-15 описывают SDRS по-разному. Код проверяет занятость, SDPUA и фактическую запись/чтение.
 - Тест проверяет бегущий бит и его инверсию, два взаимно обратных адресных шаблона, затем очищает рабочую область. В конфигурации SDRAM между первой записью шаблона и чтением есть выдержка минимум 64 мс. Проверяется только выделенная область. Доступ DMA к SDRAM не используется и не проверен.
 
-В [cp100fx_sdram_hw.h](../../sharc-cces/source/cp100fx_sdram_hw.h) макрос `CP100FX_SDSTAT0` читает регистр состояния IOP по адресу 0x1803 (HRM B-4, таблица A-15). Это адрес регистра контроллера. Данные в SDRAM начинаются с 0x00200000. В [main](../../sharc-cces/source/cp100fx_app.c) вызов `nam_pipeline_memory_init()` выполняется до старта аудио DMA.
+В [sdram_hw.h](../../sharc-cces/source/memory/sdram_hw.h) макрос `CP100FX_SDSTAT0` читает регистр состояния IOP по адресу 0x1803 (HRM B-4, таблица A-15). Это адрес регистра контроллера. Данные в SDRAM начинаются с 0x00200000. В [main](../../sharc-cces/source/cp100fx_app.c) вызов `nam_pipeline_memory_init()` выполняется до старта аудио DMA.
 
 ## Подтверждённое состояние SDRAM и диагностика
 

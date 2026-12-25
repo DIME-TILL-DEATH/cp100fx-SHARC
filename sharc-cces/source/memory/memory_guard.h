@@ -1,7 +1,7 @@
 #ifndef CP100FX_MEMORY_GUARD_H
 #define CP100FX_MEMORY_GUARD_H
 
-#include "cp100fx_config.h"
+#include "../config.h"
 
 /* Standalone SDRAM configuration is for destructive JTAG qualification.
  * Regular builds require explicit sign-off for the fitted part and wiring. */

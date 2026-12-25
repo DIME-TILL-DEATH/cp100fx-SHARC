@@ -4,14 +4,14 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <sysreg.h>
-#include "cp100fx_audio_perf_core.h"
+#include "audio_perf_core.h"
 #include <services/int/adi_int.h>
 
-#include "cp100fx_audio.h"
-#include "cp100fx_audio_hw.h"
-#include "cp100fx_config.h"
-#include "cp100fx_platform.h"
-#include "cp100fx_sru_data_routes.h"
+#include "audio.h"
+#include "audio_hw.h"
+#include "../config.h"
+#include "../board/platform.h"
+#include "../board/sru_data_routes.h"
 
 #define FRAMES CP100FX_AUDIO_BLOCK_FRAMES
 #define BLOCK_WORDS (2u * FRAMES) /* interleaved L,R words per half-buffer */

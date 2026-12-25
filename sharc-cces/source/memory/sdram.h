@@ -1,7 +1,7 @@
 #ifndef CP100FX_SDRAM_H
 #define CP100FX_SDRAM_H
 
-#include "cp100fx_memory_guard.h"
+#include "memory_guard.h"
 
 enum {
 	CP100FX_SDRAM_OFF, CP100FX_SDRAM_CHECKING, CP100FX_SDRAM_READY,

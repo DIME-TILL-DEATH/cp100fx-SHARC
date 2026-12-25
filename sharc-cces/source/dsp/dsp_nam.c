@@ -1,5 +1,5 @@
-#include "cp100fx_dsp_nam.h"
-#include "../cp100fx_config.h"
+#include "dsp_nam.h"
+#include "../config.h"
 #include "../nam/pipeline/nam_profile_mode.h"
 
 #if !CP100FX_NAM_PROFILE

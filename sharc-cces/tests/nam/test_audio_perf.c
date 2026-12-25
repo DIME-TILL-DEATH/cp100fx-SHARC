@@ -1,5 +1,5 @@
 #include <assert.h>
-#include "../../source/cp100fx_audio_perf_core.h"
+#include "../../source/audio/audio_perf_core.h"
 
 int main(void)
 {

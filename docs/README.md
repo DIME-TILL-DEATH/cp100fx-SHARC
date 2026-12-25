@@ -7,7 +7,7 @@
 | [AGENTS.md](../AGENTS.md) | Инженерные принципы, границы ответственности и карта исходников |
 | [board-pinout.md](board-pinout.md) | DEV_BOARD PN_EB_V1A: pin map и перемычки |
 | [sharc-electrical-and-firmware-guide.md](sharc-electrical-and-firmware-guide.md) | Электрическая архитектура, питание, codec/clock ownership и firmware |
-| [spi-control-v1.md](spi-control-v1.md) | Проект управления, готовность, время реакции, IR, варианты NAM, уровни |
+| [spi-control-v1.md](spi-control-v1.md) | Первый SPI-транспорт, управление, телеметрия и проверка стенда |
 | [sharc-dsp.md](sharc-dsp.md) | STM32 ↔ SHARC SPI protocol, пакеты и runtime параметры |
 | [nam-sharc-porting.md](nam-sharc-porting.md) | Текущая NAM architecture, N2/N2P1, ограничения и production integration |
 | [nam/production-memory.md](nam/production-memory.md) | Размещение NAM, границы SRAM, проверенная Release MAP, SDRAM и проверка DXE |

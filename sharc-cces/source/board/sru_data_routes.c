@@ -1,8 +1,8 @@
 #include <def21489.h>
 #include <sru.h>
 
-#include "cp100fx_config.h"
-#include "cp100fx_sru_data_routes.h"
+#include "../config.h"
+#include "sru_data_routes.h"
 
 /*
  * Confirmed sheet connections:
@@ -22,7 +22,7 @@ void cp100fx_configure_codec_data_routes(void)
 }
 
 /*
- * Audio clocks from the PCG (see cp100fx_config.h):
+ * Audio clocks from the PCG (see config.h):
  *   PCG A clock  -> BICK (DAI_P06 on DEV_BOARD, DAI_P05 on MONO/STEREO)
  *   PCG A sync   -> LRCK, DAI_P09, and the SPORT0/SPORT3 frame syncs
  *   PCG B clock  -> MCLK, DAI_P08 (jumper to MCLKI on DEV_BOARD)
@@ -87,21 +87,11 @@ void cp100fx_configure_ready_output(void)
 	SRU(HIGH, PBEN07_I);
 }
 
-#if defined(DEV_BOARD) && CP100FX_STANDALONE_BRINGUP
-/* Persistent active-low level, also visible to an MCU that starts later. */
-void cp100fx_assert_audio_ready(void)
+void board_ready_high(int high)
 {
-	SRU(LOW, DAI_PB07_I);
-}
-#endif
-
-/* One active-low pulse: STM32 waits for falling edge on PC15 (DEV_BOARD) or PB9 (production). */
-void cp100fx_ready_falling_edge(void)
-{
-	volatile unsigned int delay;
-
-	SRU(LOW, DAI_PB07_I);
-	for (delay = 0u; delay < CP100FX_READY_PULSE_LOOPS; ++delay)
-		;
-	SRU(HIGH, DAI_PB07_I);
+    if (high) {
+        SRU(HIGH, DAI_PB07_I);
+    } else {
+        SRU(LOW, DAI_PB07_I);
+    }
 }

@@ -5,7 +5,7 @@
  * production SPI model transport and activation remain separate.
  */
 #include "nam_pipeline_loader.h"
-#include "../../cp100fx_sdram.h"
+#include "../../memory/sdram.h"
 #include "nam_profile_mode.h"
 
 /* Host regression supplies arrays for the SHARC word address space. */

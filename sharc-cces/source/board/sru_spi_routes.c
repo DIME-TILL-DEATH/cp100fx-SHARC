@@ -10,7 +10,7 @@
  * DEV_BOARD connects these signals through header XP4.
  *
  * This is the SRU2 routing only. The caller must configure SPIA itself as
- * 16-bit, MSB-first, mode-3 slave and must not drive the select pin.
+ * 8-bit, MSB-first, mode-3 slave and must not drive the select pin.
  */
 void cp100fx_configure_runtime_spi_routes(void)
 {

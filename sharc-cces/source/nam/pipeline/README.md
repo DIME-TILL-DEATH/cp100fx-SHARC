@@ -6,4 +6,4 @@ Use nam_pipeline_staging(), fill the canonical N2P1, call nam_pipeline_load(), t
 
 [Placement and SDRAM](../../../../docs/nam/production-memory.md), [N2P1](../../../../docs/nam/a2-full-n2p1-format.md), [historical harness](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/tree/b01bc07e191fd6696a3228c5e411615795f15c47/sharc-cces/experiments/nam).
 
-Runtime adapter is now [source/dsp/cp100fx_dsp_nam.c](../../dsp/cp100fx_dsp_nam.c) in the [static DSP chain](../../../../docs/dsp-module-framework.md); the former nam_audio_test.h is retired. Baked fixture and isolated comparison generator remain independent.
+Runtime adapter is now [source/dsp/dsp_nam.c](../../dsp/dsp_nam.c) in the [static DSP chain](../../../../docs/dsp-module-framework.md); the former nam_audio_test.h is retired. Baked fixture and isolated comparison generator remain independent.

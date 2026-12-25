@@ -1,5 +1,7 @@
 # Управление SHARC DSP
 
+Актуальный режим управления DEV_BOARD с DSP_SPI_CONTROL=1 описан в [SPI v1](spi-control-v1.md). Далее приведён независимый режим без обмена и историческая справка об оригинальном серийном протоколе.
+
 ## Запуск DEV_BOARD через READY
 
 Для Debug, Release и SDRAM использовать `DEV_BOARD`, `CP100FX_STANDALONE_BRINGUP=1` и [согласованную STM32 dev](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/tree/dev) с `MODIFICATION=DEV_BOARD`. Старый standalone SHARC оставляет линию высокой, поэтому с новым STM32 кодек останется в сбросе. Нужна перемычка XP2-43 ↔ XP2-30.
