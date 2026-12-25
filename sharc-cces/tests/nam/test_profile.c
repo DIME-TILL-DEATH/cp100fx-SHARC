@@ -99,7 +99,7 @@ void nam_process_c(void)
 	for (unsigned long i = 0; i < NAM_N[0]; ++i) NAM_OUT[i] = render(NAM_IN[i]);
 }
 
-/* Optional external comparison. Text hex words keep stdin portable. */
+/* Reference fixture generator uses portable hexadecimal words on stdin. */
 static unsigned long read_word(void)
 {
 	unsigned long word;

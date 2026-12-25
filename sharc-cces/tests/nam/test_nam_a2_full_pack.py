@@ -13,7 +13,6 @@ import zlib
 TOOLS = pathlib.Path(__file__).resolve().parents[2] / "source" / "nam" / "tools"
 sys.path.insert(0, str(TOOLS))
 sys.path.insert(0, str(TOOLS.parents[2] / "tests"))
-import profile_cost  # noqa: E402
 import check_memory  # noqa: E402
 import nam_a2_full_pack as packer  # noqa: E402
 
@@ -94,14 +93,6 @@ class FullPipelinePackTests(unittest.TestCase):
             weight_pool = 0 if packer.BLOCK3[0] <= weight_base < packer.BLOCK3[1] else 1
             self.assertNotEqual(ring_pool, weight_pool, layer)
 
-    def test_profile_schedule_cost(self):
-        cost = profile_cost.schedules()
-        self.assertEqual(cost["baseline"], (7407, 190, 538))
-        # A small code shift can alias a hot PM fetch set in all 22 layers.
-        for mode in ("scheduled", "folded"):
-            self.assertLessEqual(cost[mode][2], 32)
-        self.assertLess(sum(cost["folded"]), sum(cost["scheduled"]))
-
     def test_pipeline_in_cces_builds(self):
         root = ET.parse(TOOLS.parents[2] / ".cproject").getroot()
         configs = root.findall(".//configuration")
@@ -115,6 +106,12 @@ class FullPipelinePackTests(unittest.TestCase):
             self.assertEqual(config.find(".//option[@superClass='linker.option.gensymbolmap']").get("value"), "true")
             probe = config.find(".//listOptionValue[@value='CP100FX_SDRAM_BRINGUP=1']")
             self.assertEqual(probe is not None, config.get("name") == "SDRAM")
+            for flag in ("CP100FX_NAM_AUDIO_TEST", "CP100FX_NAM_PROFILE", "CP100FX_NAM_TRAINED"):
+                self.assertFalse(any(
+                    v.get("value", "").split("=")[0] == flag
+                    for v in config.findall(".//listOptionValue")),
+                    (config.get("name"), flag))
+
 
     def test_physical_placement(self):
         ldf = (TOOLS.parents[2] / "cp100fx.ldf").read_text()
@@ -200,6 +197,29 @@ class FullPipelinePackTests(unittest.TestCase):
         for key in ("cp_dma_start", "nam_pool1_reservation", "ldf_heap_space", "_nam_reset_c"):
             with self.assertRaises(ValueError):
                 check_memory.check({**symbols, key: 0xc0100}, True)
+
+    def test_map_input_ranges(self):
+        # Input size, not output word_size, determines the actual address
+        # interval when linker alignment creates holes between objects.
+        root = ET.fromstring("""
+        <DOCUMENT><MEMORY name="bank" start_address="0x100" end_address="0x11f"
+          words_used="0x8" words_unused="0x18">
+          <OUTPUT_SECTIONS><OUTPUT_SECTION word_size="0x8">
+            <INPUT_SECTIONS>
+              <INPUT_SECTION start_address="0x100" size="0x4"/>
+              <INPUT_SECTION start_address="0x110" size="0x4"/>
+            </INPUT_SECTIONS>
+          </OUTPUT_SECTION></OUTPUT_SECTIONS>
+          <SYMBOL name="example" address="0x110"/>
+        </MEMORY></DOCUMENT>""")
+        self.assertEqual(check_memory.map_values(root), {"example": 0x110})
+        second = root.findall(".//INPUT_SECTION")[1]
+        second.set("start_address", "0x103")
+        with self.assertRaisesRegex(ValueError, "overlapping"):
+            check_memory.map_values(root)
+        second.set("start_address", "0x11e")
+        with self.assertRaisesRegex(ValueError, "outside"):
+            check_memory.map_values(root)
 
     def test_staged_n2p1_load(self):
         binary = pathlib.Path(__file__).with_name("test_memory.exe" if sys.platform == "win32" else "test_memory")

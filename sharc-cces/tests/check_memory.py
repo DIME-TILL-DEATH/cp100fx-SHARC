@@ -10,7 +10,7 @@ def check(values, external):
     def within(name, first, last):
         value = values.get(name)
         if value is None:
-            raise ValueError(f"{name} missing from elfsyms output")
+            raise ValueError(f"{name} missing from symbol table")
         if not first <= value <= last:
             raise ValueError(f"{name} = {value:#x}, expected {first:#x}..{last:#x}")
         return value
@@ -47,6 +47,28 @@ def check(values, external):
     return lengths
 
 
+def map_values(root):
+    """Read MAP symbols and validate actual input intervals in each bank."""
+    values = {s.attrib["name"]: int(s.attrib["address"], 16)
+              for s in root.iter("SYMBOL")}
+    for memory in root.iter("MEMORY"):
+        first = int(memory.attrib["start_address"], 16)
+        limit = int(memory.attrib["end_address"], 16) + 1
+        ranges = []
+        for section in memory.findall("./OUTPUT_SECTIONS/OUTPUT_SECTION"):
+            for item in section.findall("./INPUT_SECTIONS/INPUT_SECTION"):
+                size = int(item.attrib["size"], 16)
+                start = int(item.attrib["start_address"], 16)
+                if size:
+                    if not first <= start < start + size <= limit:
+                        raise ValueError("input section outside " + memory.attrib["name"])
+                    ranges.append((start, start + size))
+        ranges.sort()
+        if any(a[1] > b[0] for a, b in zip(ranges, ranges[1:])):
+            raise ValueError("overlapping inputs in " + memory.attrib["name"])
+    return values
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dxe", help="CCES .dxe or .map.xml")
@@ -54,24 +76,12 @@ def main():
     parser.add_argument("--elfsyms", default="elfsyms")
     args = parser.parse_args()
     if args.dxe.lower().endswith(".xml"):
-        root = ET.parse(args.dxe).getroot()
-        values = {s.attrib["name"]: int(s.attrib["address"], 16)
-                  for s in root.iter("SYMBOL")}
+        try:
+            root = ET.parse(args.dxe).getroot()
+            values = map_values(root)
+        except (ET.ParseError, OSError, ValueError, KeyError) as exc:
+            parser.error(str(exc))
         for memory in root.iter("MEMORY"):
-            first = int(memory.attrib["start_address"], 16)
-            limit = int(memory.attrib["end_address"], 16) + 1
-            ranges = []
-            for section in memory.findall("./OUTPUT_SECTIONS/OUTPUT_SECTION"):
-                for item in section.findall("./INPUT_SECTIONS/INPUT_SECTION"):
-                    size = int(item.attrib["size"], 16)
-                    start = int(item.attrib["start_address"], 16)
-                    if size:
-                        if not first <= start < start + size <= limit:
-                            parser.error("input section outside " + memory.attrib["name"])
-                        ranges.append((start, start + size))
-            ranges.sort()
-            if any(a[1] > b[0] for a, b in zip(ranges, ranges[1:])):
-                parser.error("overlapping inputs in " + memory.attrib["name"])
             print(memory.attrib["name"], "used/free words",
                   int(memory.attrib["words_used"], 16),
                   int(memory.attrib["words_unused"], 16))
