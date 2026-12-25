@@ -6,9 +6,8 @@
  * Define exactly one of MONO_MODEL, STEREO_MODEL or DEV_BOARD in the
  * compiler preprocessor settings. If none is supplied, DEV_BOARD is used.
  *
- * DEV_BOARD has a schematic-derived pin/clock map in this configuration.
- * MONO_MODEL and STEREO_MODEL retain the existing production-board map;
- * verify those maps against their schematics before changing them.
+ * DEV_BOARD: PN_EB_V1A. MONO_MODEL: PN_FX_V2B_Mod01.
+ * STEREO_MODEL retains the legacy clock plan.
  */
 #if !defined(MONO_MODEL) && !defined(STEREO_MODEL) && !defined(DEV_BOARD)
 #define DEV_BOARD 1

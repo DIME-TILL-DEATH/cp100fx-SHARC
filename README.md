@@ -2,7 +2,7 @@
 
 Прошивка ADSP-21489 для CP100FX. [CCES project](sharc-cces/), STM32F405 управляет устройством, SHARC выполняет real-time DSP, AK4621 — стерео ADC/DAC. DEV_BOARD PN_EB_V1A подтверждена на плате.
 
-**[Единый запуск DEV_BOARD](docs/sharc-dsp.md)** с парной STM32 feature/dsp-spi-control. Обычная прошивка всегда запускает [SPI](docs/spi-control-v1.md). До записи MASTER выход заглушён. Для работы после снятия питания загрузить DXE через CCES. Автономный загрузчик нового образа пока отсутствует.
+**[Холодный старт DEV_BOARD и MONO](docs/sharc-dsp.md)** с STM32 `feature/dsp-spi-control`. STM32 однократно выдаёт `Pangaea_CP100FX_NAM.ldr`, затем проверяет [SPI](docs/spi-control-v1.md) и запускает кодек. Стартовый MASTER/EXPRESSION 127/127. Для отладки можно заменить DXE через CCES без сброса STM32. Образ готовит владелец под конкретную плату. Аппаратная проверка новой пары впереди.
 
 **NAM A2-Full folded работает в реальном аудиотракте при 400 МГц.** Владелец подтвердил хороший звук Peavey 5150 Full, горячий перезапуск, 1125746 блоков без измеренных нарушений deadline/DMA/MODE1. Консервативный максимум 230444/262144 тактов на 32 кадра (87,91%, 12,09% измеренного резерва), без библиотечного dispatcher. [Аудиотест и постоянная телеметрия](docs/nam/audio-isr.md), [проверенная MAP](docs/nam/production-memory.md), [сравнение и ABI](docs/nam/trained-abi.md).
 

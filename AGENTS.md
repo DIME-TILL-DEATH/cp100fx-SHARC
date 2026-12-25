@@ -30,7 +30,7 @@ DEV_BOARD соответствует схеме Pangea PN-2 Evaluation Board PN_
 
 Полная таблица: [docs/board-pinout.md](docs/board-pinout.md).
 
-MONO/STEREO сохраняют legacy firmware mapping. Схемы этих серийных вариантов должны быть источником проверки физических назначений; не считать legacy mapping подтверждённой схемой.
+MONO_MODEL сверен с PN_FX_V2B_Mod01 по CLKIN, аудио, SPI и READY. Для STEREO сохраняется старый LDR в STM32.
 
 ## Карта исходников
 
@@ -48,13 +48,7 @@ MONO/STEREO сохраняют legacy firmware mapping. Схемы этих се
 
 STM32 firmware находится в [pangaea_cp100fx](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx).
 
-Для DEV_BOARD:
-- SHARC запускается через CCES;
-- STM32 инициализирует доступную периферию и AK4621;
-- STM32 не сбрасывает и не загружает SHARC. [Единый запуск](docs/sharc-dsp.md) требует READY, INFO и подтверждения MASTER до снятия PDN. Внутри кадра PC15 разрешает передачу тела.
-- STM32 I2S3 работает slave, тактовый master — SHARC PCG.
-
-MONO/STEREO пока используют встроенные в серийную STM32 образы LDR. Новый стенд предназначен для DEV_BOARD. Изменения общего протокола должны быть согласованы в обоих репозиториях.
+DEV_BOARD и MONO используют [парный запуск](docs/sharc-dsp.md). При старте STM32 загружает LDR один раз. Через 64 аудиоблока SHARC готовит SPI и опускает READY. STM32 проверяет INFO и пишет MASTER.PARAMS без чтения. На холодном старте оба уровня 127. Для отладки перезапускать только SHARC через CCES с сохранением последней пары в STM32. Синхронизировать изменения в обоих репозиториях.
 
 ## Правила разработки
 

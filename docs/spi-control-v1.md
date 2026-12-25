@@ -1,6 +1,6 @@
 # CP100FX · Управление STM32 ↔ SHARC по SPI
 
-**Первый этап реализован для DEV_BOARD.** SHARC `feature/dsp-module-framework` запускается из CCES, STM32 `feature/dsp-spi-control` обслуживает кодек и управление. На DEV_BOARD [согласованный запуск](sharc-dsp.md) обязателен. Загрузка LDR и пресетов в этот этап не входит. Сравнение ниже относится только к [оригинальному MONO](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/tree/581c294/docs/legacy_firmware) и новой паре.
+**DEV_BOARD и MONO.** SHARC `feature/dsp-module-framework` и STM32 `feature/dsp-spi-control` используют [парный запуск](sharc-dsp.md) с LDR без пресетов. Сравнение ниже относится только к [оригинальному MONO](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/tree/581c294/docs/legacy_firmware) и новой паре.
 
 Исходники — [контракт](../sharc-cces/source/control/wire.h), [регистры](../sharc-cces/source/control/registers.c), [автомат](../sharc-cces/source/control/transport.c), [SPIA](../sharc-cces/source/board/spi_port.c), [измерение пиков](../sharc-cces/source/audio/meters.c). Копия wire.h на STM32 проверяется побайтно в tests/dsp/run.sh. После реорганизации проекта сделать Refresh и Clean в CCES. Активный LDF теперь memory.ldf.
 
@@ -39,7 +39,7 @@ SPI mode 3, 8 бит, MSB first внутри октета. Многобайтн�
 
 ## 3. Пауза готовности без дополнительного провода
 
-Протокол парной сборки на [DEV_BOARD](board-pinout.md). Вывод DAI_P07 → PC15. STM32 выбирает DSP через PB14. Сигнал меняет смысл только внутри ограниченной по времени операции. На серийных вариантах сопоставить выводы со схемой отдельно.
+На диаграмме приведены [выводы DEV_BOARD](board-pinout.md). Для MONO заменить READY PC15 на PB9, CS PB14 на PA1, PDN PB8 на PA10 и CS кодека PB9 на PC7. Обе платы используют DAI_P07 и DPI_P05.
 
 ```text
              заголовок       ожидание        тело       проверка
@@ -114,4 +114,4 @@ LOAD содержит sequence, blocks, budget_cycles, windows, avg_256_cycles, 
 
 На хосте из SHARC выполнить `sh sharc-cces/tests/run_control.sh`, `make -C sharc-cces/tests/nam test` и `make -C sharc-cces/tests/nam sanitize-ubsan`. Из соседнего STM32 выполнить `sh tests/dsp/run.sh` и `sh tests/codec/run.sh`. Проверки проходят с имитацией периферии. Сборка CCES и аппаратное подтверждение пока отсутствуют.
 
-Первый запуск — DEV_BOARD, обычная Release без модели, STM32 с MODIFICATION=DEV_BOARD. Звук проверять с безопасной громкостью. После 64 аудиоблоков PC15 должен опуститься. До снятия PDN должны пройти INFO, запись и сверка MASTER.PARAMS. На анализаторе проверить PB14, PB13, PC3, PC2, PC15, PB8 и CS кодека PB9. Первые кадры 80 00, 01 7F, 81 7F. В LOAD по смещению 8 ожидать 00 00 04 00 при 262144 тактах. Изменить громкость, проверить ответ 81 7F и рост control_stats.reads/writes. Оборвать CS в каждой фазе, добавить лишний октет, проверить восстановление после ошибки. Исправный обмен не должен сбрасывать кодек. Повторить оба порядка запуска и сброс обеих сторон. После проверки обычной сборки повторить с baked NAM. Проверить новую MAP, максимум ISR, ошибки DMA и MODE1. Исторический бюджет не доказывает запас новой сборки.
+Первый запуск на DEV_BOARD с парным LDR. Стартовый уровень 127/127. После 64 аудиоблоков PC15 должен опуститься. До снятия PDN должны пройти INFO и запись MASTER.PARAMS. На анализаторе проверить PB14, PB13, PC3, PC2, PC15, PB8 и CS кодека PB9. Первые кадры `80 00` и `01 7F 7F 7F`. В LOAD по смещению 8 ожидать 00 00 04 00 при 262144 тактах. Изменить громкость, проверить рост control_stats.reads/writes. Оборвать CS в каждой фазе, добавить лишний октет, проверить восстановление после ошибки. Исправный обмен не должен сбрасывать кодек. Повторить холодный старт и замену DXE без сброса STM32 на обеих платах. После проверки обычной сборки повторить с baked NAM. Проверить новую MAP, максимум ISR, ошибки DMA и MODE1. Исторический бюджет не доказывает запас новой сборки.

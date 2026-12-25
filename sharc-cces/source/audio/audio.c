@@ -48,7 +48,7 @@ void cp100fx_set_volumes(unsigned int master, unsigned int expression)
 
 void cp100fx_audio_init(void)
 {
-    cp100fx_set_volumes(0u, CP100FX_VOLUME_MAX);
+    cp100fx_set_volumes(CP100FX_VOLUME_MAX, CP100FX_VOLUME_MAX);
 }
 
 void cp100fx_set_master_volume(unsigned int volume)

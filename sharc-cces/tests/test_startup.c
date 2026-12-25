@@ -14,7 +14,7 @@ cp100fx_stats_t cp100fx_stats;
 
 int cp100fx_platform_init_safe(void)
 {
-    assert(stage == 0 && cp100fx_get_master_volume() == 0);
+    assert(stage == 0 && cp100fx_get_master_volume() == 127);
     stage = 1;
     return 0;
 }
@@ -31,7 +31,7 @@ int cp100fx_platform_start_audio_dma(void)
     if (dma_failure) return -1;
     for (unsigned i = 0; i < 64; ++i) {
         cp100fx_audio_dma_callback(&input, &input, &l, &r, 1);
-        assert(!l && !r);
+        assert(l == input && r == input);
         ++cp100fx_stats.audio_blocks;
     }
     stage = 4;
@@ -41,9 +41,9 @@ void control_start(void)
 {
     meter_sample_t sample;
     assert(stage == 4 && cp100fx_stats.audio_blocks == 64);
-    assert(cp100fx_get_master_volume() == 0);
+    assert(cp100fx_get_master_volume() == 127);
     assert(meters_snapshot(METER_INPUT, &sample) && sample.left == 123456);
-    assert(meters_snapshot(METER_OUTPUT, &sample) && !sample.left);
+    assert(meters_snapshot(METER_OUTPUT, &sample) && sample.left == 123456);
     stage = 5;
 }
 void control_poll(void) { assert(stage == 5); longjmp(polling, 1); }
@@ -59,6 +59,6 @@ int main(void)
         dsp_main();
         assert(0);
     }
-    puts("Muted DSP startup, DMA failure and metering PASS");
+    puts("Unity-gain DSP startup, DMA failure and metering PASS");
     return 0;
 }

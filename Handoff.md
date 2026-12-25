@@ -19,11 +19,11 @@ CCES 2.12.1, Debug/Release internal staging, SDRAM test with external staging. C
 
 Static stereo float32 chain and NAM module implemented in source; [contract and tests](docs/dsp-module-framework.md). Baked startup preserved; hard enable/disable at block boundaries, 4-block ramp and 224 live-input warm blocks on re-enable, no runtime foreground raw call. Default no-model stays integer gain-only. Focused host lifecycle tests (with/without model, GCC and UBSan) passed; new CCES build/MAP/target acceptance pending; prior audio numbers remain historical.
 
-## Первый транспорт управления
+## Холодный старт и отладка
 
-[Единый запуск](docs/sharc-dsp.md) в feature/dsp-module-framework с парной STM32 feature/dsp-spi-control. Для DEV_BOARD используется Release из CCES, SPI всегда активен после 64 блоков, MASTER при сбросе нулевой. До снятия PDN STM32 проверяет INFO, записывает и сверяет MASTER.PARAMS. После перезапуска только SHARC повторяет последовательность без пресетов. Для автоматического запуска от питания нужен источник нового LDR. Встроенные серийные LDR к этому протоколу не подходят.
+[Последовательность](docs/sharc-dsp.md) согласована с STM32 `feature/dsp-spi-control` для DEV_BOARD и MONO. Владелец добавляет соответствующий плате `Pangaea_CP100FX_NAM.ldr` в STM32. Образ выдаётся один раз при старте MCU. После READY идут INFO и запись MASTER.PARAMS без чтения. Холодный старт 127/127. При замене DXE в CCES STM32 восстанавливает последние уровни и mute. Пресеты и передача модели отложены.
 
-Хостовые проверки парного обмена и кодека прошли для обоих порядков запуска, обрыва связи и перезагрузки DSP. Проверить на плате PC15, PB8, SPIA DMA, MISO, восстановление громкости, MAP и бюджет ISR. CCES и аппаратный тест этой версии не выполнялись. Передача NAM отложена.
+По PN_EB_V1A и PN_FX_V2B_Mod01 исправлены SRU2 и контроль CS. DPI 1/2/3/5 соответствуют MOSI/MISO/SCK/CS. Хостовые тесты маршрутов, запуска, обеих сторон SPI и кодека прошли. Сборка CCES, проверка MAP, загрузки LDR с питания, SPIA DMA, CS, MISO, звука, ресурса ISR и перезапуска только DSP на плате остаются открытыми.
 
 ## Next
 

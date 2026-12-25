@@ -9,10 +9,10 @@
 | DAC data (SDTI) | SPORT0 TX → DAI_P20 | — | Через RN12, 22 Ω |
 | SHARC READY | DAI_P07, выход | PC15, вход | Через RN10, низкий в покое, высокий разрешает тело SPI |
 | SHARC RESET | RESET | PC0 | Сеть RESET_DSP через D6, не использовать для ADC педали |
-| SHARC SPI CS | DPI_P01 | PB14 | XP4 pin 9 |
-| SHARC SPI MOSI | DPI_P02 | PC3 / SPI2_MOSI | XP4 pin 8 |
-| SHARC SPI MISO | DPI_P03 | PC2 / SPI2_MISO | XP4 pin 7 |
-| SHARC SPI CLK | DPI_P04 | PB13 / SPI2_SCK | XP4 pin 10 |
+| SHARC SPI CS | DPI_P05 | PB14 | XP4 pin 9 |
+| SHARC SPI MOSI | DPI_P01 | PC3 / SPI2_MOSI | XP4 pin 8 |
+| SHARC SPI MISO | DPI_P02 | PC2 / SPI2_MISO | XP4 pin 7 |
+| SHARC SPI CLK | DPI_P03 | PB13 / SPI2_SCK | XP4 pin 10 |
 | AK4621 PDN | — | PB8 | Прямое соединение |
 | AK4621 CS | — | PB9 | Прямое соединение |
 | AK4621 control CLK | — | PB13 / SPI2_SCK | Общая SPI2 линия |
@@ -20,9 +20,9 @@
 
 ## Отличия от MONO_MODEL / STEREO_MODEL
 
-Значения MONO/STEREO ниже — текущие legacy-настройки firmware. Отдельная сверка SDRAM по схемам DEV_BOARD и STEREO приведена ниже.
+Сверены листы 1 PN_EB_V1A (RN15/RN16) и PN_FX_V2B_Mod01 (RN14D). На обеих платах DPI_P01/02/03/05 соответствуют MOSI/MISO/SCK/CS. XP4 на DEV_BOARD даёт точки измерения. Во время SPI Master Boot SHARC управляет SCK и CS (SPI_FLG0), STM32 передаёт LDR по MISO. В рабочем режиме STM32 тактирует шину и выбирает SHARC. На MONO MCLK идёт с DAI_P08 через RN12D. Стереовариант STM32 использует отдельный прежний образ.
 
-| Назначение | DEV_BOARD PN_EB_V1A | MONO/STEREO firmware |
+| Назначение | DEV_BOARD PN_EB_V1A | MONO PN_FX_V2B_Mod01 |
 |---|---|---|
 | SHARC BICK | DAI_P06 | DAI_P05 |
 | ADSP CLKIN | 25 MHz | 24.576 MHz |
@@ -37,7 +37,7 @@
 
 ## SDRAM на DEV_BOARD и STEREO
 
-Сверены лист 1 предоставленной схемы `PN_EB_V1A-circuit.PDF` (D2.2, D4) и лист 1 [PN_FXS_V3A, STEREO Rev. 3A](PN_FXS_V3A-circuit.PDF) (D1D.2, D4D). На обеих схемах ADSP-21489 в корпусе LQFP_EP на 176 выводов и MT48LC16M16 (16M × 16, 32 МиБ). Отдельной схемы MONO в доступных материалах нет. Совпадение настроек прошивки не подтверждает её разводку.
+Сверены лист 1 предоставленной схемы `PN_EB_V1A-circuit.PDF` (D2.2, D4) и лист 1 [PN_FXS_V3A, STEREO Rev. 3A](PN_FXS_V3A-circuit.PDF) (D1D.2, D4D). На обеих схемах ADSP-21489 в корпусе LQFP_EP на 176 выводов и MT48LC16M16 (16M × 16, 32 МиБ). Эта таблица SDRAM относится только к двум перечисленным схемам.
 
 | Цепь | DEV_BOARD | STEREO |
 |---|---|---|

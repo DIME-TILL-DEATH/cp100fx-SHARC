@@ -23,7 +23,7 @@
 #endif
 
 unsigned int port_cycles(void) { return __builtin_emuclk(); }
-int port_selected(void) { return (*pDPI_PIN_STAT & DPI_PB01) == 0; }
+int port_selected(void) { return (*pDPI_PIN_STAT & DPI_PB05) == 0; }
 int port_released(void) { return (SPI_IOP(0x1c32u) & CS_RISE) != 0; }
 void port_signal(int high) { board_ready_high(high); }
 
@@ -42,9 +42,9 @@ void port_init(void)
     *pSPIFLG = 0u;
     *pSPIBAUD = 0u;
     cp100fx_configure_runtime_spi_routes();
-    /* SRU2_INPUT4 bits 19:15 = DPI_PB01_O (2). DPI_IRPTL is read-to-clear.
+    /* SRU2_INPUT4 bits 19:15 = DPI_PB05_O (6). DPI_IRPTL is read-to-clear.
      * CPU DPI interrupt remains masked. This is the sole DPI latch consumer. */
-    SPI_IOP(0x1c04u) = (SPI_IOP(0x1c04u) & ~(31u << 15)) | (2u << 15);
+    SPI_IOP(0x1c04u) = (SPI_IOP(0x1c04u) & ~(31u << 15)) | (6u << 15);
     SPI_IOP(0x1c35u) |= CS_RISE;
 }
 

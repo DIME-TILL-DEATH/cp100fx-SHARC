@@ -15,14 +15,14 @@ int main(void)
 	assert(cp100fx_sign_extend_24(0xffffffu) == -1);
 
 	cp100fx_audio_init();
-	assert(cp100fx_get_master_volume() == 0u);
+	assert(cp100fx_get_master_volume() == 127u);
 	assert(cp100fx_get_expression_volume() == 127u);
-	assert(cp100fx_get_effective_volume() == 0u);
+	assert(cp100fx_get_effective_volume() == 127u);
 
 	cp100fx_set_expression_volume(127u);
-	assert(cp100fx_get_master_volume() == 0u);
+	assert(cp100fx_get_master_volume() == 127u);
 	assert(cp100fx_get_expression_volume() == 127u);
-	assert(cp100fx_get_effective_volume() == 0u);
+	assert(cp100fx_get_effective_volume() == 127u);
 
 	cp100fx_set_master_volume(64u);
 	assert(cp100fx_get_master_volume() == 64u);

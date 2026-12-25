@@ -32,7 +32,7 @@ int main(void)
     cp100fx_dsp_chain_init(); /* Module load/reset/prewarm, before DMA. */
     if (cp100fx_platform_start_audio_dma() != 0)
         return 4;
-    /* Stay muted until the MCU writes MASTER. Arm SPI before READY falls. */
+    /* STM32 holds the codec in reset. Arm SPI before READY falls. */
     while (cp100fx_stats.audio_blocks < 64u)
         ;
     control_start();

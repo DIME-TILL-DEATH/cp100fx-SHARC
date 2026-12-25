@@ -2,8 +2,9 @@
 #include <stdio.h>
 #include "../source/board/spi_port.c"
 
-static int routes, ready;
-void cp100fx_configure_runtime_spi_routes(void) { ++routes; }
+#include "../source/board/sru_spi_routes.c"
+
+static int ready;
 void board_ready_high(int high) { ready = high; }
 
 int main(void)
@@ -11,13 +12,18 @@ int main(void)
     volatile unsigned int buf[32];
     dpi[4] = ~0u;
     dpi[0x35] = 4;
+    for (unsigned i = 0; i < ROUTE_COUNT; ++i) routes[i] = -1;
     port_init();
-    assert(routes == 1 && dma == 0 && stat == 0x56);
-    assert(dpi[4] == ((~(31u << 15)) | (2u << 15)));
+    assert(dma == 0 && stat == 0x56);
+    assert(routes[SPI_MOSI_I] == DPI_PB01_O && routes[DPI_PB02_I] == SPI_MISO_O);
+    assert(routes[SPI_CLK_I] == DPI_PB03_O && routes[SPI_DS_I] == DPI_PB05_O);
+    assert(routes[DPI_PBEN01_I] == LOW && routes[DPI_PBEN02_I] == SPI_MISO_PBEN_O);
+    assert(routes[DPI_PBEN03_I] == LOW && routes[DPI_PBEN05_I] == LOW);
+    assert(dpi[4] == ((~(31u << 15)) | (6u << 15)));
     assert(dpi[0x35] == 0x24 && port_cycles() == 12345);
-    pins = DPI_PB01;
+    pins = DPI_PB05;
     assert(!port_selected() && !port_released());
-    pins = 0;
+    pins = 1; /* MOSI high with CS still low */
     dpi[0x32] = 0x20;
     assert(port_selected() && port_released());
     port_arm(buf, 2, 0);
