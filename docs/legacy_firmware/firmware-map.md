@@ -104,3 +104,7 @@ FL128234..1283BC, ring BCEE8..BD6E7, cursor BD6EA, previous wet BD6E9, waveform 
 ## Stage7D Reverb verified windows
 
 Original layout windows1284B8..1286AD (Hall),12BF50..12C122 (Room),12A290..12A451 (Plate),12B523..12B71E (Gate/Reverse); exact96-word comparison DM83A418..83A477. Spring Time12CAA7..12CB07, BD7F6..FC. Core windows1286BC..128E56,12C133..12CA62,12A462..12AA2F,12CB10..12D0D5,12B731..12BF2F (end exclusive). F4 input, phase83A412, cursor83A478, A/B C00C8/C00C9. Actual modulo196608 in restricted interpreter. [Evidence/tests](reverb-reconstruction.md). Default and wrapper open.
+
+## Stage7F Default
+
+Core12AD26..12AF03, alternate branches12B103/12B08A, DM78266F selector; 16 comb lines78668C..7F6D2B stride0x706A, 8 diffusion7F6D2C..80A2DB stride0x26B6; short input delay80A2F6..80A3F5; C00CC..DB gains, DC..EB histories, FC..10B comb lengths,10C..113 diffusion lengths,114..123 and124..12B indices. C00C8/C9 outputs. Coefficient setup12ABA6/12AAEC/12AC88/12AB60 still open. [Evidence/tests](reverb-default-reconstruction.md).
