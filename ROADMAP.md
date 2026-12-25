@@ -1,5 +1,5 @@
 # CP100FX — Roadmap
-> [A2-Full 400 MHz](docs/nam/profile-400.md) — DEV_BOARD profile v2 passed on 37a7268. Worst observed spare before DMA was 10.83% for scheduled and 13.10% for folded, with bit-identical synthetic outputs. **Release profiles before DMA without audio.** Next validate folded on trained weights and measure the complete callback after IRQ/ABI review. The previous x2 experiment is closed.
+> [A2-Full 400 MHz](docs/nam/profile-400.md) — DEV_BOARD profile v2 passed on 37a7268. Worst observed spare before DMA was 10.83% for scheduled and 13.10% for folded, with bit-identical synthetic outputs. Release starts normal audio by default. Only the opt-in NAM profile stops before DMA. Next validate folded on trained weights and measure the complete callback after IRQ/ABI review. The previous x2 experiment is closed.
 
 ## Current baseline (25.12.2026)
 

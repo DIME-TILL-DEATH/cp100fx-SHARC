@@ -1,5 +1,5 @@
 # HANDOFF — CP100FX SHARC
-> [Профиль 400 МГц](docs/nam/profile-400.md), ветка `feature/a2-full-400mhz`. Владелец подтвердил на DEV_BOARD профиль v2 (37a7268), status 5, 120 блоков. Максимумы baseline / scheduled / folded составили 260894 / 233761 / 227805 тактов на блок. Выходы на синтетике совпали побитно. У folded осталось 13,10% до DMA. На хосте пиковая ошибка folded относительно baseline на публичной A2.nam составила 1,19 × 10⁻⁷. Дальше проверить обученную модель на плате, IRQ/ABI и полный аудиотракт с folded. Эксперимент x2 закрыт. В этой ветке **Release останавливается после теста до запуска DMA, без звука**. Перед слиянием отключить профиль по умолчанию.
+> [Профиль 400 МГц](docs/nam/profile-400.md). Владелец подтвердил на DEV_BOARD профиль v2 (37a7268), status 5, 120 блоков. Максимумы baseline / scheduled / folded составили 260894 / 233761 / 227805 тактов на блок. Выходы на синтетике совпали побитно. У folded осталось 13,10% до DMA. На хосте пиковая ошибка folded относительно baseline на публичной A2.nam составила 1,19 × 10⁻⁷. Дальше проверить обученную модель на плате, IRQ/ABI и полный аудиотракт с folded. Эксперимент x2 закрыт. Release по умолчанию запускает аудио без NAM. Для теста задать CP100FX_NAM_PROFILE=1 в C и ASM.
 
 > **Этап 1.** В основную сборку добавлены размещение A2-Full и конфигурация SDRAM. [Карта и проверка](docs/nam/production-memory.md). Сборки Debug, Release и SDRAM подтверждены владельцем. Обе MAP проверены. Инициализация SDRAM и тест 12789 слов на DEV_BOARD подтверждены. Повторный READY и SDCLK 100 МГц подтверждены. Открыты проверка DXE и [отложенная проверка холодного старта AK4621 через READY](docs/sharc-dsp.md). Изолированный результат ниже относится к предыдущему этапу.
 
@@ -29,7 +29,7 @@ map(2): 187 NW kernel + 362 NW ABI words; 198 scratch, 696 MODEL, both hot pools
 
 ## Основная сборка
 
-Debug/Release/SDRAM link `sharc-cces/source/nam/pipeline/` via `sharc-cces/cp100fx.ldf`. Debug/Release use internal staging. SDRAM is an explicit standalone JTAG configuration with MS0 qualification. No NAM audio dispatch or model transport. Release profiles NAM before audio startup. The original C reference, N2 loader and scalar code are host-only. ABI masks interrupts.
+Debug/Release/SDRAM link `sharc-cces/source/nam/pipeline/` via `sharc-cces/cp100fx.ldf`. Debug/Release use internal staging. SDRAM is an explicit standalone JTAG configuration with MS0 qualification. No NAM audio dispatch or model transport. Release starts normal audio by default. Only the opt-in NAM profile stops before DMA. The original C reference, N2 loader and scalar code are host-only. ABI masks interrupts.
 
 Host checks passed with `make -C sharc-cces/tests/nam test` and `make -C sharc-cces/tests/nam sanitize-ubsan` (5 C programs, 21 Python tests, emulated registers and memory). The audio and protocol host tests also passed. No CCES toolchain or production MAP in this workspace.
 

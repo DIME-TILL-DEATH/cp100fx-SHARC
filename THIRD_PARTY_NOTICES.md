@@ -5,6 +5,7 @@
 The A2-Full SHARC SIMD pipeline and model-layout packer in this repository are
 adapted from the following GPL-3.0 project:
 
+- Author: [nocaseguy](https://github.com/nocaseguy)
 - Project: https://github.com/nocaseguy/hx-stomp-nam
 - Upstream files:
   - `src/sharc/nam_a2_simd.asm`
