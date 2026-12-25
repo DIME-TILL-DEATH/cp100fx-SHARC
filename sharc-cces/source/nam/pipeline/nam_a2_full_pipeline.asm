@@ -4,11 +4,7 @@
 // Upstream: https://github.com/nocaseguy/hx-stomp-nam
 // See repository LICENSE and THIRD_PARTY_NOTICES.md.
 //
-// Complete two-PE pipeline validated in the isolated ADSP-21489 Release
-// simulator harness (25 Dec 2026). Only the default schedule is validated.
-#ifndef NAM_DOT_X2
-#define NAM_DOT_X2 0
-#endif
+// Reference schedule and a Release-only A/B/C experiment (see docs/nam/profile-400.md).
 // Code, scratch and fixed MODEL require the HX-style linker reservations.
 // Linked into the application; audio dispatch awaits IRQ/ABI review.
 
@@ -97,10 +93,10 @@
 
 #include "nam_profile_mode.h"
 #if CP100FX_NAM_PROFILE
-// C writes this selector. A stale baseline-only object must fail to link.
+// Version the selector so a stale object from the x2 test cannot link.
 .SECTION/DM seg_dmda;
-.VAR _nam_profile_variant = 0;
-.GLOBAL _nam_profile_variant;
+.VAR _nam_profile_variant_v2 = 0;
+.GLOBAL _nam_profile_variant_v2;
 #endif
 
 .SECTION/DM namscr;
@@ -115,47 +111,13 @@
 .GLOBAL _nam_process, _nam_reset;
 #if CP100FX_NAM_PROFILE
 _nam_process:
-        R0 = DM(_nam_profile_variant);
+        R0 = DM(_nam_profile_variant_v2);
         R0 = R0 + R0;
-        IF NE JUMP _nam_process_x2;
+        IF NE JUMP _nam_process_fast;
 #define _nam_process _nam_process_base
 #include "nam_process.inc"
 #undef _nam_process
-#undef NAM_DOT_X2
-#define NAM_DOT_X2 1
-#define _nam_process _nam_process_x2
-#define rech rech_x2
-#define push_sample push_sample_x2
-#define dot0 dot0_x2
-#define dot1 dot1_x2
-#define dot2 dot2_x2
-#define dot3 dot3_x2
-#define res0 res0_x2
-#define res2 res2_x2
-#define res1 res1_x2
-#define res3 res3_x2
-#define layer layer_x2
-#define hacc hacc_x2
-#define hsum hsum_x2
-#define hdot hdot_x2
-#define sample sample_x2
-#include "nam_process.inc"
-#undef _nam_process
-#undef rech
-#undef push_sample
-#undef dot0
-#undef dot1
-#undef dot2
-#undef dot3
-#undef res0
-#undef res2
-#undef res1
-#undef res3
-#undef layer
-#undef hacc
-#undef hsum
-#undef hdot
-#undef sample
+#include "nam_fast.inc"
 #else
 #include "nam_process.inc"
 #endif

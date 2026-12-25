@@ -3,7 +3,7 @@
 
 /* Single translation unit, debugger-only, before SPORT/DMA. */
 #include "nam_pipeline_loader.h"
-#include <stdint.h>
+#include "nam_profile_layout.h"
 
 extern const float dm *NAM_IN;
 extern float dm *NAM_OUT;
@@ -18,18 +18,21 @@ static float dm profile_output[32];
 
 #include "nam_profile_image.h"
 
-extern volatile unsigned long nam_profile_variant;
+extern volatile unsigned long nam_profile_variant_v2;
 typedef struct {
-	unsigned long min, avg, max, cycles[40];
+	unsigned long min, avg, max;
+	unsigned long mismatches, first_mismatch, invalid, changes;
+	float max_abs_error, esr;
+	unsigned long cycles[40];
 } profile_stats_t;
 
 volatile struct {
 	int status;
-	unsigned long blocks, mismatches, first_mismatch, invalid, changes;
-	profile_stats_t baseline, x2;
+	unsigned long version, blocks;
+	profile_stats_t baseline, scheduled, folded;
 } g_nam_profile;
 
-static unsigned long baseline_words[1280];
+static profile_word_t baseline_words[1280];
 
 static unsigned long profile_weight(unsigned long i)
 {
@@ -65,7 +68,9 @@ static void profile_expand(unsigned long dm *image)
 static void profile_pass(unsigned long variant, volatile profile_stats_t *stats)
 {
 	unsigned long block, i, start, elapsed, total = 0;
-	nam_profile_variant = variant;
+	float error_energy = 0.0f, signal_energy = 0.0f;
+	uint32_t previous = 0;
+	nam_profile_variant_v2 = variant;
 	nam_reset_c();
 	stats->min = 0xfffffffful;
 	stats->max = 0;
@@ -85,46 +90,67 @@ static void profile_pass(unsigned long variant, volatile profile_stats_t *stats)
 		if (elapsed < stats->min) stats->min = elapsed;
 		if (elapsed > stats->max) stats->max = elapsed;
 		for (i = 0; i < 32; ++i) {
-			union { float value; uint32_t bits; } sample;
+			profile_word_t sample;
 			unsigned long index = 32 * block + i;
 			sample.value = profile_output[i];
-			if ((sample.bits & 0x7f800000ul) == 0x7f800000ul || sample.value == 12345.0f)
-				++g_nam_profile.invalid;
+			if ((sample.bits & 0x7f800000ul) == 0x7f800000ul || sample.value == 12345.0f) {
+				++stats->invalid;
+				continue;
+			}
+			if (index && previous != sample.bits)
+				++stats->changes;
+			previous = sample.bits;
 			if (!variant) {
-				baseline_words[index] = sample.bits;
-				if (index && baseline_words[index - 1] != sample.bits)
-					++g_nam_profile.changes;
-			} else if (baseline_words[index] != sample.bits) {
-				if (!g_nam_profile.mismatches)
-					g_nam_profile.first_mismatch = index;
-				++g_nam_profile.mismatches;
+				baseline_words[index] = sample;
+			} else {
+				float ref = baseline_words[index].value;
+				float diff = sample.value - ref;
+				signal_energy += ref * ref;
+				error_energy += diff * diff;
+				if (diff < 0.0f) diff = -diff;
+				if (diff > stats->max_abs_error) stats->max_abs_error = diff;
+				if (baseline_words[index].bits != sample.bits) {
+					if (!stats->mismatches) stats->first_mismatch = index;
+					++stats->mismatches;
+				}
 			}
 		}
 		++g_nam_profile.blocks;
 	}
 	stats->avg = total / 40;
+	if (signal_energy > 0.0f) stats->esr = error_energy / signal_energy;
 }
 
 static void nam_profile_run(void)
 {
 	unsigned long dm *image = nam_pipeline_staging();
-	int result;
+	unsigned int variant;
+	g_nam_profile.version = 2;
 	g_nam_profile.status = 1;
 	if (!image) {
 		g_nam_profile.status = -1;
 		return;
 	}
 	profile_expand(image);
-	result = nam_pipeline_load(image, NAM_N2P1_WORDS);
-	if (result) {
-		g_nam_profile.status = -10 - result;
-		return;
+	for (variant = 0; variant < 3; ++variant) {
+		volatile profile_stats_t *stats = variant == 0 ? &g_nam_profile.baseline :
+			(variant == 1 ? &g_nam_profile.scheduled : &g_nam_profile.folded);
+		int result = nam_pipeline_load(image, NAM_N2P1_WORDS);
+		if (result) {
+			g_nam_profile.status = -10 - result;
+			return;
+		}
+		g_nam_profile.status = 2 + variant;
+		if (variant) nam_profile_prepare(variant == 2);
+		profile_pass(variant, stats);
+		if (stats->invalid || !stats->changes || !stats->min) {
+			g_nam_profile.status = -2;
+			return;
+		}
 	}
-	g_nam_profile.status = 2;
-	profile_pass(0, &g_nam_profile.baseline);
-	g_nam_profile.status = 3;
-	profile_pass(1, &g_nam_profile.x2);
-	g_nam_profile.status = (g_nam_profile.invalid || !g_nam_profile.changes ||
-		g_nam_profile.mismatches) ? -2 : 4;
+	/* This synthetic input and the first layer are dyadic with short
+	 * mantissas. Even the folded path should agree bit for bit here. */
+	g_nam_profile.status = (g_nam_profile.scheduled.mismatches ||
+		g_nam_profile.folded.mismatches) ? -3 : 5;
 }
 #endif

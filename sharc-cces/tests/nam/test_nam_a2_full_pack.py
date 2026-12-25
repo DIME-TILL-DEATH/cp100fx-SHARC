@@ -13,6 +13,7 @@ import zlib
 TOOLS = pathlib.Path(__file__).resolve().parents[2] / "source" / "nam" / "tools"
 sys.path.insert(0, str(TOOLS))
 sys.path.insert(0, str(TOOLS.parents[2] / "tests"))
+import profile_cost  # noqa: E402
 import check_memory  # noqa: E402
 import nam_a2_full_pack as packer  # noqa: E402
 
@@ -92,6 +93,14 @@ class FullPipelinePackTests(unittest.TestCase):
             ring_pool = 0 if packer.BLOCK3[0] <= ring_base < packer.BLOCK3[1] else 1
             weight_pool = 0 if packer.BLOCK3[0] <= weight_base < packer.BLOCK3[1] else 1
             self.assertNotEqual(ring_pool, weight_pool, layer)
+
+    def test_profile_schedule_cost(self):
+        cost = profile_cost.schedules()
+        self.assertEqual(cost["baseline"], (7407, 190, 538))
+        # A small code shift can alias a hot PM fetch set in all 22 layers.
+        for mode in ("scheduled", "folded"):
+            self.assertLessEqual(cost[mode][2], 32)
+        self.assertLess(sum(cost["folded"]), sum(cost["scheduled"]))
 
     def test_pipeline_in_cces_builds(self):
         root = ET.parse(TOOLS.parents[2] / ".cproject").getroot()
