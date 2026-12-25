@@ -1,0 +1,35 @@
+# Legacy MONO Power Amp coefficient banks
+
+2026-12-25. LDR Git blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. SW 127A13 parameter selects type 0..22 (bound23). All raw DM data read directly from tag4 records. No original symbols or full execution. Names 0..13 from current MONO [GuiModules::createAmpMenu](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/gui/menus/modulesmenu/guimodules.cc); later names not assigned. Current STEREO menu/comments are not proof for MONO binary.
+
+| Type | MONO UI name if present | SW case | Source DM | Destination / action |
+|---:|---|---|---|---|
+| 0 | PP 6L6 | 127A36 | B20D0 | E44D0, copy loop |
+| 1 | PP EL34 | 127A46 | B24D0 | E44D0, copy loop |
+| 2 | SE 6L6 | 127A5C | B28D0 | E44D0, 1.5 scaling path (B) |
+| 3 | SE EL34 | 127A78 | B2CD0 | E44D0, 1.5 scaling path (B) |
+| 4 | AMT TC-3 | 127A94 | B30D0 | E44D0, copy loop |
+| 5 | California | 127AAA | B34D0 | E44D0, copy loop |
+| 6 | British M | 127AC0 | B38D0 | E44D0, copy loop |
+| 7 | British L | 127AD6 | B3CD0 | E44D0, copy loop |
+| 8 | Flat | 127AEC | — | B78D6=1, no coefficient copy |
+| 9 | Calif mod | 127AF6 | B40D0 | E44D0, copy loop |
+| 10 | Calif vint | 127B0C | B44D0 | E44D0, copy loop |
+| 11 | PVH PR0RS0 | 127B22 | B48D0 | E44D0, copy loop |
+| 12 | PVH PR5RS5 | 127B38 | B4CD0 | E44D0, copy loop |
+| 13 | PVH PR8RS7 | 127B4E | B50D0 | E44D0, copy loop |
+| 14 | unknown | 127B64 | B54D0 | E44D0, copy loop |
+| 15 | unknown | 127B7A | B58D0 | E44D0, copy loop |
+| 16 | unknown | 127B90 | B5CD0 | E44D0, copy loop |
+| 17 | unknown | 127BA6 | B60D0 | E44D0, copy loop |
+| 18 | unknown | 127BBC | B64D0 | E44D0, copy loop |
+| 19 | unknown | 127BD2 | B68D0 | E44D0, copy loop |
+| 20 | unknown | 127BE8 | B6CD0 | E44D0, copy loop |
+| 21 | unknown | 127BFE | B70D0 | E44D0, copy loop |
+| 22 | unknown | 127C14 | B74D0 | E44D0, copy loop |
+
+LDR initialized DM B20D0..B78CF count0x5800 = 22528 float32 words = 22*1024 = 88 KiB. Every float finite. Each 1024-word block has an oscillatory/decaying impulse-like shape. Example first four B20D0 words 1,0.100327,-0.142789,0.0346297, tail ~-0.0002. Strong evidence response/FIR coefficient banks, not scalar nonlinear transfer curves. Normal branch loop uses `0C04 0000 0006` and parallel loads/stores; count1024 candidate, exact DAG and accelerator handoff still open. Types2/3 load float1.5 (3FC00000), loop with 1023 candidate count and separate endpoints; do not assume all coefficients scaled identically until delay slots and parallel operands verified. Type8 Flat only sets B78D6, shared setup clears it for normal types.
+
+Raw word comparison across all1024 elements proves two pairs of identical banks: B40D0=B58D0 (types9/15), B54D0=B74D0 (types14/22). 22 banks, at most20 distinct coefficient sequences from these equalities; no claim other pairs exhaustively compared. Do not deduplicate automatically; retain original type IDs and state semantics. Source blobs not republished in this stage. Reproducible extraction: parse LDR tag4 DM records, copy range B20D0+i*0x400 through +0x3FF for i0..21, compare uint32 words rather than formatted float strings.
+
+Destination E44D0 is contiguous with data used around E44B8/E44D0 in audio initialization. Related setup127C2A writes E0000/E000E/E001C descriptors and IOP501C/5000; full accelerator descriptor semantics still need exact register decode. This is not yet a complete Amp algorithm; nonlinear Master processing, cabinet/amp response separation and actual FIR scheduling remain open. No user IR or production memory changes.

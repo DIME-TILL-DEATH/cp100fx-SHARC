@@ -34,3 +34,7 @@ Source [accessors](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/tree/dev/s
 Pre/post state: Phaser pos7 case12A286 writes B7997 at12A288, Flanger pos7 case1284AE writes B7998 at1284B0, EQ pos12 case129761 writes B78DA. [Audio dataflow](audio-dataflow.md) establishes first/second selector gates.
 
 Remaining: each case exact argument type and coefficient law, shared preset loader and enable behavior, value bounds and actual consumers. This map is not full reconstruction of 134 cases.
+
+## Stage 4C parameter semantics
+
+[Remaining module controls](remaining-controls.md) maps current MCU positions across CH/FL/PH/EQ/RV/ER/CAB/AMP/PR/GT/CM/RF to recovered equations, raw state or explicit partial/unresolved helper anchors. [AMP bank map](amp-type-tables.md) binds all 23 type selectors to coefficient banks/Flat. Not all 134 nested entries have complete math; no inferred unknown Reverb11/12 names.

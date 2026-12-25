@@ -76,3 +76,7 @@ DM 0x5000 writes at 126090/126095 and 127C56; 127C3D–127C56 also uses 2001/501
 ## Stage 4 milestone B: half-rate effects and nested tables
 
 12AA5E foreground audio processing: 12AA64→1270AB Delay, 12AABE→12790D ER, 12AAA0→12ACB7 Reverb candidate, shared D7EA..D7F5. B78E5 modulo2 toggler and parity0 publication B78F1; nominal 24k time-domain path, 48k ISR mix. Delay SDRAM 77264C..78264B 65536 words. Phaser 129FDB and Flanger 128234 each called from two selector-gated slots. Tremolo output gain126693/1266BE follows common wet/dry path; stage order strong ordinary-route evidence, alternate modes open. [Dataflow](audio-dataflow.md), [Delay](delay-reconstruction.md), [nested table map](parameter-case-map.md).
+
+## Stage 4C additional anchors
+
+[Remaining controls](remaining-controls.md): common modulation mix, EQ signed F/Q states BD738..742, Reverb scalar/helper states 80A400..404, Gate126DDD, Compressor126C74 nested B7E15, RF129DD1. [Amp banks](amp-type-tables.md): DM B20D0..B78CF 22*1024 floats; ID23 cases copy to E44D0, Flat B78D6. Full filter-helper and accelerator CFG still open.

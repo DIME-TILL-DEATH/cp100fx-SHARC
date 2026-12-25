@@ -13,6 +13,8 @@
 
 | Документ | Содержание |
 |---|---|
+| [remaining-controls.md](remaining-controls.md) | Parameter-level pass across remaining module families, equations, state and unresolved helpers |
+| [amp-type-tables.md](amp-type-tables.md) | 23 amp-type cases, 22 original coefficient banks and Flat branch |
 | [delay-reconstruction.md](delay-reconstruction.md) | Delay control laws, half-rate memory, global tempo, host reference |
 | [parameter-case-map.md](parameter-case-map.md) | 13 nested tables, 134 bounded case/type entries |
 | [audio-dataflow.md](audio-dataflow.md) | Foreground time effects, Tremolo placement and pre/post slots |
@@ -55,3 +57,5 @@ Stage 3 result: [LED reconstruction](led-reconstruction.md). Core logic mapped; 
 Stage 4 in progress: Tremolo coefficient equations and nested case table recovered, isolated header reference and host checks PASS; waveform math and full state/chain remain open. Delay nested table and TAP timing decoded; remaining Delay/global tempo and other module coefficients next.
 
 Stage 4 milestone B: Delay laws + host test, 13 nested tables, global tempo handling, half-rate foreground DSP and early/late modulation slots. See new documents above. Next decode remaining per-module controls and complete CFG/audio dataflow.
+
+Stage 4 milestone C: remaining module families analyzed; isolated algebraic subset host test PASS 4862 checks. See [remaining controls](remaining-controls.md) and [amp banks](amp-type-tables.md). Complex filter and state-dependent parameters remain explicitly open; no full module equivalence claimed.

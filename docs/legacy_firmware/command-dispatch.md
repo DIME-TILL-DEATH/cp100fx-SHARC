@@ -79,3 +79,7 @@ ID8 pos11: 12758D `023e 0000 0821` R2=R1<<8; 127593 store DM 772631. Pos12 12759
 ## Stage 4 milestone B
 
 [Delay parameter laws](delay-reconstruction.md) now link all 14 cases to state, including half-rate memory and global tempo packed flag. [Nested tables](parameter-case-map.md) records 13 tables / 134 bounded entries, including 23 amp-type choices. Pre/post state: B7997 Phaser, B7998 Flanger, B78DA EQ. [Audio dataflow](audio-dataflow.md) gives foreground Delay/ER/Reverb and late Tremolo anchors. Full semantics and complete CFG remain open.
+
+## Stage 4C
+
+See [remaining module controls](remaining-controls.md) for all remaining audio module families, and [Power Amp banks](amp-type-tables.md) for 23 types. Main controls ID19/21 and candidate ID1 use normalized square; mono CAB ID3 positions1..5 are return paths. Exact shared helper and preset/streaming state machine remain open.
