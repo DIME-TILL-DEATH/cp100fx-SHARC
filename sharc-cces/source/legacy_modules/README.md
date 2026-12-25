@@ -13,3 +13,5 @@
 [legacy_biquad_dynamics.h](legacy_biquad_dynamics.h): mathematical peaking/shelf, six Preamp tone arguments, peaking-specific SHARC packing, compressor recurrence/makeup and static clip reference. [Evidence](../../../docs/legacy_firmware/biquad-dynamics-reconstruction.md). Actual host PASS25640 checks. No target/legacy execution or production integration.
 
 [legacy_modulation_er.h](legacy_modulation_er.h): FL/PH source-assisted sample cores, ER 30-tap network and wrapper. [Evidence](../../../docs/legacy_firmware/modulation-er-reconstruction.md). Host PASS3935; ER limited original-instruction comparison separately reproducible via tests/legacy/verify_er.mjs. No target execution or production integration.
+
+[legacy_delay_core.h](legacy_delay_core.h): explicit-position Delay sample core, default corrected HPF→LPF feedback, diagnostic original overwrite. [Evidence/tests](../../../docs/legacy_firmware/delay-core-reconstruction.md). Host PASS34536 normal + ASan/UBSan, restricted original window 40 cases with abstract modulo. No production integration or complete phase/tail wrapper.

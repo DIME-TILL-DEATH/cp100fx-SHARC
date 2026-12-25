@@ -66,3 +66,5 @@ Reconstruct complete modulation/filter math, ring index and reverse behavior dur
 ## Stage7B sample trace
 
 [Delay core reconstruction](delay-core-reconstruction.md) supersedes the earlier lack of ring/interpolation/reverse mapping: active N modulus, two fractional taps, three reverse fades, separate HPF/LPF state writing the same feedback variable (LPF overwrites HPF when both enabled), output/feedback and cursor/enable anchors. Static decode; no complete state machine or new executable reference yet.
+
+Stage7C: [sample core and owner correction](delay-core-reconstruction.md). HPF→LPF now required in reconstructed feedback; original overwrite diagnostic only. Restricted LDR comparison 40 cases, max3.10e-8 with abstract modulo; C core both modes PASS34536 with ASan/UBSan. Wrapper/phase open.
