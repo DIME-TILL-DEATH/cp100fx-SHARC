@@ -1,6 +1,6 @@
 # Инструкции AI-агенту: CP100FX SHARC
 
-> [Trained A2-Full / IRQ ABI](docs/nam/trained-abi.md): opt-in trained profile and source review prepared in feature/nam-trained-abi; hardware and dispatcher validation pending. Default audio unchanged.
+> [Trained A2-Full / IRQ ABI](docs/nam/trained-abi.md): owner confirmed isolated target PASS v3 at bbee023 (672 blocks, CRC D21B657F, folded max 227805 cycles, error vs baseline 6.14673e-8, no MODE1 failures). Trained MAP and actual ISR/dispatcher validation pending. Default Release audio unchanged.
 
 ## Начало работы
 
