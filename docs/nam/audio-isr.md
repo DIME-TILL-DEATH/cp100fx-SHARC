@@ -1,6 +1,6 @@
 # Folded A2-Full: audio listening test and persistent ISR measurements
 
-Branch feature/nam-audio-isr starts from dev e4edee4 (PR #7). Source implementation prepared; new CCES build, MAP, target sound and measured deadline pending. No changes to STM32, SPORT/PCG/SRU routing, DMA buffer geometry, sample rate or shared SPI protocol.
+Branch feature/nam-audio-isr starts from dev e4edee4 (PR #7). Owner confirmed initial Release target audio run (ac38b38), good audible NAM and measured handler below budget. MAP and sustained DMA stability acceptance remain pending. No changes to STM32, SPORT/PCG/SRU routing, DMA buffer geometry, sample rate or shared SPI protocol.
 
 ## Local baked model
 
@@ -65,4 +65,38 @@ At 400 MHz on DEV_BOARD: budget=262144 cycles, 8192/sample, 655.36 us. Load (%)=
 4. Repeat same optimized Release without NAM define for real gain-only baseline. Use snapshot/reset from foreground in later control integration; do not read external SDRAM in ISR.
 5. Before merge remove temporary .cproject listening define or retain as separate optional configuration per owner; do not make a local ignored model required by default production build. Preserve permanent instrumentation.
 
-Host regression test_audio_perf covers PLL/budget, unsigned tick wrap, average/peak, over-budget, repeated half and late-entry, pathological sum protection. Local C arithmetic copy passed with GCC and UBSan; no full repo/CCES or hardware run was performed here. The exact SHARC handler instructions, DMA index interpretation, and new timing are target gates.
+Host regression test_audio_perf covers PLL/budget, unsigned tick wrap, average/peak, over-budget, repeated half and late-entry, pathological sum protection. Local C arithmetic copy passed with GCC and UBSan; no full repo/CCES or hardware run was performed by the implementing agent; owner's hardware report follows. The exact SHARC handler instructions, DMA index interpretation, and new timing are target gates.
+
+## First real audio target result (owner, 25 Dec 2026, ac38b38)
+
+Owner reports audio is working and sounds good. Release baked Peavey 5150 Full, status=2, CRC=3914360977 (0xE9506891). NAM blocks=44713, clips=0, MODE1 before/after=16848896 (0x01011800). No claim of independent listening or per-sample parity in this real audio run. Previous trained numerical parity remains the isolated v3 test on a different model.
+
+| cp100fx_audio_perf v1 field | Observed |
+|---|---:|
+| sequence | 89426 |
+| core_hz | 400000000 |
+| budget_cycles | 262144 |
+| blocks | 44713 |
+| last_cycles | 230288 |
+| min_cycles | 230285 |
+| max_cycles | 230334 |
+| avg_256_cycles | 230293 |
+| window_max_cycles | 230300 |
+| windows | 174 |
+| last_handler_cycles | 230400 |
+| max_handler_cycles | 230444 |
+| handler_over_budget | 0 |
+| last_period_cycles | 262142 |
+| max_period_cycles | 440037 |
+| over_budget | 0 |
+| late_entry | 1 |
+| repeated_half | 1 |
+| rx_reused | 1 |
+| tx_active_at_pack | 1 |
+| tx_active_after_pack | 1 |
+| entry_mode1, exit_mode1 | 0x01011800 |
+| mode1_failures | 0 |
+
+44713 blocks = 1430816 mono NAM samples, 29.3031 s of nominal audio. Peak near-return body 576.11 us, 7201.375 cycles/sample, 87.9074% of block budget; last completed window average body 87.8498%. Absolute measured headroom 31700 cycles/block (79.25 us; 990.625 cycles/sample). With 10% total budget reserve, additional measured work is bounded by 5485 cycles/block (13.7125 us; 171.40625 cycles/sample), before accounting for dispatcher/final publication costs not timed. Relative to historical isolated folded max 227805, the observed max delta is 2639 cycles/block; not a controlled isolation of ISR overhead because fixture, code layout and DMA environment differ.
+
+First audible integration and actual C-ISR MODE1 observations successful. Deadline counters zero, but DMA/late-entry indicators each equal one; max entry period 440037 cycles = 1100.0925 us (1.679 budgets). Their correlation, cause and whether debugger halt/startup was involved cannot be established from aggregate counters. Not a clean zero-event DMA acceptance. Next cold run without breakpoints for several minutes; capture coherent stats once at end, or request reset at a block boundary and measure a fresh uninterrupted epoch. If these indicators recur, check RX/TX phase, index boundary and actual dispatcher before changing kernel. No target code changes made for this report. MAP, both-channel/dry check and true gain-only Release CPU baseline still not reported. Do not equate body timing with vector-to-RTI or assume all 31700 cycles are safe for additional effects.
