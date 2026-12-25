@@ -1,5 +1,5 @@
 # HANDOFF — CP100FX SHARC
-> [400 MHz profiling](docs/nam/profile-400.md) — opt-in pre-DMA A/B, baseline and dot x2. Host control flow checked with mocks. CCES timing and output comparison pending. Default audio unchanged.
+> [400 MHz profiling](docs/nam/profile-400.md) — **Release runs the standalone A/B test before DMA and stops without audio** on this branch. Synthetic N2P1 loader and mock comparison checked on host. CCES build and timing pending. Remove both profile defines before merging.
 
 > **Этап 1.** В основную сборку добавлены размещение A2-Full и конфигурация SDRAM. [Карта и проверка](docs/nam/production-memory.md). Сборки Debug, Release и SDRAM подтверждены владельцем. Обе MAP проверены. Инициализация SDRAM и тест 12789 слов на DEV_BOARD подтверждены. Повторный READY и SDCLK 100 МГц подтверждены. Открыты проверка DXE и [отложенная проверка холодного старта AK4621 через READY](docs/sharc-dsp.md). Изолированный результат ниже относится к предыдущему этапу.
 

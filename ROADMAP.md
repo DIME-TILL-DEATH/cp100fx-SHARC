@@ -1,5 +1,5 @@
 # CP100FX — Roadmap
-> [400 MHz profiling](docs/nam/profile-400.md) — opt-in pre-DMA A/B, baseline and dot x2. Host control flow checked with mocks. CCES timing and output comparison pending. Default audio unchanged.
+> [400 MHz profiling](docs/nam/profile-400.md) — **Release runs the standalone A/B test before DMA and stops without audio** on this branch. Synthetic N2P1 loader and mock comparison checked on host. CCES build and timing pending. Remove both profile defines before merging.
 
 ## Current baseline (25.12.2026)
 
