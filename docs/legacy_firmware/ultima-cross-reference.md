@@ -162,3 +162,7 @@ Use the verified source as a guide for CP assembly, with per-block evidence and 
 ## Stage7A sample-level refinement
 
 [Modulation and ER](modulation-er-reconstruction.md): CP FL one tap, two waveform families; PH actual loop count raw+3 and one fixed stage, ramp applied. CP ER network matches early1 addresses and weights but not input*4; actual 236-instruction restricted interpretation vs network confirms outputs and memory on 10 synthetic states. No U2 wholesale port or bit-exact claim.
+
+## Stage7B refinement
+
+[Reverb](reverb-reconstruction.md): 72/73 distinct per-mode sign-masked literal magnitudes match CP (Hall 11/11, Room15/15, Plate9/9, Gate/Reverse20/20, Spring17/18). CP Default is a distinct network, not U2 early1; shared tables do not imply shared full execution. [Delay core](delay-core-reconstruction.md): CP reverse has three multiplicative fades, foreground HPF and LPF operate independently on selected first tap and write same feedback variable. Preserve CP float ring, 24k and routing differences. Full executable kernels still open.

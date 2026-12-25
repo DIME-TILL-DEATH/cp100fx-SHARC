@@ -62,3 +62,7 @@ Actual host check on identical text: PASS 128 UI values x9 comparisons, 2730 tim
 ## 5. Next
 
 Reconstruct complete modulation/filter math, ring index and reverse behavior during per-module work. [Nested case map](parameter-case-map.md) and [audio dataflow anchors](audio-dataflow.md) give the next steps. Stage4 remains active; do not claim a full Delay implementation.
+
+## Stage7B sample trace
+
+[Delay core reconstruction](delay-core-reconstruction.md) supersedes the earlier lack of ring/interpolation/reverse mapping: active N modulus, two fractional taps, three reverse fades, separate HPF/LPF state writing the same feedback variable (LPF overwrites HPF when both enabled), output/feedback and cursor/enable anchors. Static decode; no complete state machine or new executable reference yet.

@@ -96,3 +96,7 @@ DM 0x5000 writes at 126090/126095 and 127C56; 127C3D–127C56 also uses 2001/501
 ## Stage7A sample cores
 
 FL128234..1283BC, ring BCEE8..BD6E7, cursor BD6EA, previous wet BD6E9, waveform table66002A. PH129FDB..12A154, E48D5 loop count, fixed E48F0 + loop E48E4, E48DF feedback, E48E1 coefficient. ER12764F..1278DF core, B7E7E..BBE7D ring, cursor BBE7E, outputs BBE81/82, wet/ramp BBE84/85. [Evidence, interpreter and host reference](modulation-er-reconstruction.md).
+
+## Stage7B time-effects anchors
+
+[Reverb](reverb-reconstruction.md): setup dispatch12B42B, runtime12B4B3, Default12AD27, Hall1286BC, Room12C133, Plate12A462, Spring12CB10, Gate/Reverse12B731; mode tables DM80A405..80A410, ring80A412..83A411, cursor83A478; predelay ring78268A..786689. [Delay core](delay-core-reconstruction.md): 1270AB..127337; reverse1271D7..127248, HPF/LPF feedback127255..1272B4, D2/pan/write1272B5..127337. Static anchors, not complete verified function semantics.

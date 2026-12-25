@@ -72,3 +72,5 @@ Stage4E: [Biquad/dynamics](biquad-dynamics-reconstruction.md), host reference 25
 Stages5/6 milestone A: [FIR/IR](fir-ir-reconstruction.md), three accelerator channels 4096+4096+1024 taps, 24-frame staging, ordinary MONO cabinet sum and input routing, startup/runtime IR storage, 29 static original-data assertions PASS. Exact impulse alignment, timing and alternative modes not verified.
 
 Stage7A: [FL/PH/ER](modulation-er-reconstruction.md), source-assisted modulation cores and original-instruction-compared ER network. Host PASS3935; ER restricted interpreter 236 instructions/10 synthetic states. No original target execution.
+
+Stage7B: [Reverb modes and networks](reverb-reconstruction.md) (72/73 per-mode literal magnitudes match U2, Default separate), [Delay sample trace](delay-core-reconstruction.md) (fractional taps, three reverse fades, feedback filter routing, ring and tails). Static evidence checkpoint; full kernels and original comparison remain open.

@@ -1,0 +1,59 @@
+# MONO Reverb — stage 7B, mode and network evidence
+
+Original STM32 LDR blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. Comparison source: [Ultima U2 pinned d5828215](https://github.com/DIME-TILL-DEATH/ultima_u2_src/tree/d5828215fdbca7ad89335309e34c4568112802b3). All addresses hexadecimal SW (instruction) or DM (word data). Foreground processing nominal 24 kHz. This is a static reconstruction checkpoint, not a complete Reverb port or target test.
+
+## Dispatch and allocation
+
+Type DM782669, wrapper SW12ACB7. At 12AD1A the type is loaded; zero continues into the dedicated Default network, nonzero branches to 12B17F and dispatch12B4B3. Setup dispatch12B42B. Initialized tables:
+
+| Type | Setup slot DM / target SW | Setup routine | Runtime slot DM / target SW | Core |
+|---|---|---|---|---|
+|0 Default|separate|12AACE clear / default coefficient helpers|separate|12AD27 onward|
+|1 Hall|80A405 / 12B46D|1284B8|80A40B / 12B4C6|1286BC|
+|2 Room|80A406 / 12B47E|12BF50|80A40C / 12B4FB|12C133|
+|3 Plate|80A407 / 12B48F|12A290|80A40D / 12B505|12A462|
+|4 Spring|80A408 / 12B477|no mode-specific setup call in this slot|80A40E / 12B50F|12CB10|
+|5 Gate|80A409 / 12B4A0|12B523|80A40F / 12B519|12B731|
+|6 Reverse|80A40A / 12B4A0|12B523|80A410 / 12B519|12B731|
+
+12B419 clear loop raw starts 0F14 0080 A412 0F02 0003 0000 0D02 0000 0003 9980: ring DM80A412..83A411, 0x30000=196608 float words (768 KiB). Cursor DM83A478, reload 0x30000 and decrement at 12B4DC..12B4F7; phase DM83A412 is updated by C012C in 12B4CC..12B4DB (comparison with 2.0; exact phase folding not fully checked). Do not substitute U2 buffer sizes/rate.
+
+Pre-delay ring DM78268A..786689 (0x4000 words), cursor78668A, delay78668B. Wrapper 12ACF0..12AD09 masks an index to 14 bits, reloads cursor 0x4000. Setter 12B3C8..12B3D5 contains 43010000 (129.0) and stores integer to78668B. At 24k, 129*v samples =5.375*v ms (0..682.625 ms for v=0..127). Exact read/write alignment at zero delay still to compare.
+
+## Mode-specific layout
+
+Hall and Plate use identical 15 base lengths:
+214,342,105,644,4715,1246,3449,2360,2326,711,3976,1256,3429,1571,2442 (BD6F6/E48F8).
+Room and Gate/Reverse:
+191,304,93,573,4191,1107,3057,2098,2068,632,3534,1116,3048,1397,2171 (E4928/E4968).
+See [cross-reference](ultima-cross-reference.md) for all 18 exact integer-array matches. Scaled plan DM83A418, left/right output tap arrays83A428/83A43C, injection shifts83A450, segment state83A458..83A475, modulation offsets83A476/77. Setup paths show Hall 14-loop + prefetched first (128530), Room 19 outputs and 15-plan guard (12BFA2), Plate 15-plan and 11-output guard (12A2E2), Gate/Reverse 14+first (12B59D), eight conditional shifts (12B5D5..12B603). Candidate semantic layout from U2 is start=13; end=start+trunc(base*size); next=end+1, 15 consecutive segments (three initial all-passes, two modulated sections and ten delay segments). CP initial 13/14 and cumulative address updates support this; exact per-segment DM ordering not fully traced.
+
+Hall, Plate and Gate/Reverse modulation offsets 195*size and 228*size (43430000/43640000); Room 159/189 (431F0000/433D0000). Plate single injection shift1953*size (44F42000 at12A32C). Type6 selects E4958 shift table (29,2277,4277,6900,402,1277,3277,6000); type5 E4960 (290,2277,4277,6900,302,2077,4077,6400). Gate/Reverse clear modulation width in setup12B4AB. Hall 15 output taps/channel, Room19, Plate11. No assertion of identical output impulse response.
+
+## Runtime network cross-reference — additional static comparison
+
+Comparison executed against actual initialized SW words: for each U2 mode extract distinct magnitudes of nonzero, nonunit decimal literal coefficients on RAP/RZP/WZP/WAP/RCP/WCP/WBPC/WBP/RAPB/WAPC/WZPB/WZPC source lines; convert to float32, search matching sign-masked 32-bit immediate following 0F00..0F0F within the corresponding CP handler span. This intentionally does NOT check signs, order, computed coefficients, nonliteral coefficients or full instruction boundaries. Results:
+
+| Mode | Distinct matched/total | Representative CP SW / value |
+|---|---:|---|
+|Hall|11/11|12874D 73/127; 128765 126/127; 128772 125/127; 12887F 46/127; 128885 56/127; 128C69 64/127; 128CC0 48/127; 128E42 49/127|
+|Room|15/15|12C221 86/127; 12C2C4 33/127; 12C2CA 43/127; 12C665 82/127; 12C9F3 44/127|
+|Plate|9/9|12A4D5/4EB/4F6 common initial coefficients; 12A5AC and 12A743 115/127|
+|Gate/Reverse|20/20|12B77B 86/127; 12B77E 80/127; 12B8AF 12/127; 12BA49 140/127; 12BA73 120/127; 12BBEA 1.504; 12BBE7 121/127|
+|Spring|17/18|12CBAA 7/127; 12CC11 91/127; 12CC5C 108/127; 12CD42 124/127; 12CEB9 1/127; 12CFFB 90/127|
+
+Total 72/73; Spring 44/127 (0.3464567065) not found by this literal search; might be synthesized or genuinely different. Not a proof of absence. Counts are per-mode unique magnitudes, not independent samples or audio comparisons.
+
+Source-assisted network guide: Hall common input shaping, three all-pass diffusers, two modulated all-passes and distributed delay/injection branches, 15 weighted outputs/channel; Room uses 19 outputs and distinct returns; Plate shares Hall lengths but single injection shift and 11 outputs; Gate/Reverse same processing entry with mode-specific injection tables; Spring fixed delay offsets and seven time-dependent coefficients. These are guides for tracing operand-by-operand, NOT transcriptions of all CP kernels. Preserve original accumulator order, memory writes, signs and fractional phase behavior.
+
+## Default differs from U2 early1
+
+CP type0 core 12AD27..12AF2A has its own phase80A3F6, modulation step C012C, table80A2F6, interpolated phase region12AD4A..12AD7A and state80A3F8/F9/FA/FB. Two groups of 7 and 3 hardware-loop iterations: 12ADAD→12ADD0 (7),12AE04→12AE24 (3),12AE89→12AEAB (7),12AEDC→12AEF9 (3). Coefficient/address groups C00CC/C00D4/C00DC/C00E4/C00EC/C00FC/C0104/C010C/C0114/C011C/C0124/C0128. Memory anchors78668C,7F6D2C,7BE9DC,800804. 12AACE clears 0x706A0 words at78668C, then0x135B0 at7F6D2C (contiguous to80A2DC). Distinct from ER 30-tap core12764F. Do not copy U2 early1 as CP Default.
+
+## Control refinements and open items
+
+- Size80A404 = 0.3+5.7*(v/127)^2 (12B2B7). Setup12B42B obtains 1e-5/size and doubles to80A3FE; 80A3FF=255*size. Separate Default size path12B24B→12AC88 uses int(24+80*sqrt(v/127)); coefficient conversion beyond this remains open.
+- Time12B20E→12AAEC (Default helper), stores sqrt(v/127) to80A400 at12B236, calls Spring helper12CAA7. Damping paired normalized weights at80A402/403 (complement / direct); extra Default damping conversion12AB60 remains to trace.
+- Spring helper12CAA7..12CB0F writes BD7F6..BD7FC. U2 seven candidate equations in order: (127-v)/127^2+1/127; 21*v/127^2+71/127; 19*v/127^2+75/127; 20*v/127^2+76/127; 17*v/127^2+83/127; 16*v/127^2+87/127; 13*v/127^2+95/127. CP literal fingerprints support these; complete operand and parallel-store tracing still required. No claim exact conversion arithmetic.
+- Diffusion .7*(1-v/127), Detune phase step 1e-7 + v*3.937007875e-7 (12B395..12B3AC). Extra Reverb cases11/12 still open.
+- Next: reconstruct separate per-mode kernels with restricted instruction comparison where feasible; trace Default coefficient generation and exact damping/time behavior; validate full ring wrap, sign/order and IRs. No C port, new host test, full interpreter comparison, CCES or hardware result in this checkpoint.
