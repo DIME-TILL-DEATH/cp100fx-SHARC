@@ -5,10 +5,15 @@
  */
 #include "nam_pipeline_loader.h"
 #include "../../cp100fx_sdram.h"
+#include "nam_profile_mode.h"
 
 /* Host regression supplies arrays for the SHARC word address space. */
 #ifndef NAM_DM_AT
 #define NAM_DM_AT(address) ((volatile unsigned long dm *)(address))
+#endif
+
+#if !CP100FX_NAM_PROFILE
+#include "nam_profile_layout.h"
 #endif
 
 #define MODEL 0xC0100ul
@@ -86,7 +91,7 @@ static unsigned long crc_words(const unsigned long dm *p, unsigned long n)
     return crc ^ 0xfffffffful;
 }
 
-int nam_pipeline_load(const unsigned long dm *image, unsigned long words)
+static int nam_pipeline_load_raw(const unsigned long dm *image, unsigned long words)
 {
     unsigned long pos=HEADER, a, n, offset, i, j;
     const unsigned long dm *table;
@@ -153,4 +158,16 @@ int nam_pipeline_load(const unsigned long dm *image, unsigned long words)
     }
     /* Ring initialization belongs to nam_reset_c(), before inference. */
     return 0;
+}
+
+int nam_pipeline_load(const unsigned long dm *image, unsigned long words)
+{
+    int result = nam_pipeline_load_raw(image, words);
+#if !CP100FX_NAM_PROFILE
+    /* Normal builds have only the folded kernel. Transform the freshly
+     * copied SRAM layout once, never the canonical staging image. */
+    if (!result)
+        nam_profile_prepare(1);
+#endif
+    return result;
 }

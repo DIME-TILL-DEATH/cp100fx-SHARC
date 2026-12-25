@@ -4,7 +4,7 @@
 // Upstream: https://github.com/nocaseguy/hx-stomp-nam
 // See repository LICENSE and THIRD_PARTY_NOTICES.md.
 //
-// Reference schedule and a Release-only A/B/C experiment (see docs/nam/profile-400.md).
+// Folded production schedule; baseline and scheduled are profile-only comparators.
 // Code, scratch and fixed MODEL require the HX-style linker reservations.
 // Linked into the application; audio dispatch awaits IRQ/ABI review.
 
@@ -119,7 +119,10 @@ _nam_process:
 #undef _nam_process
 #include "nam_fast.inc"
 #else
-#include "nam_process.inc"
+// No comparison dispatch or baseline code in normal builds.
+#define _nam_process_fast _nam_process
+#include "nam_fast.inc"
+#undef _nam_process_fast
 #endif
 
 _nam_reset:

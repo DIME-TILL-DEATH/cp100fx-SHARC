@@ -1,7 +1,8 @@
 #ifndef NAM_PROFILE_LAYOUT_H
 #define NAM_PROFILE_LAYOUT_H
 
-/* Private transformation of a freshly validated, exclusively owned SRAM
+/* Folded production layout and scheduled comparison transformation of a
+ * freshly validated, exclusively owned SRAM
  * copy. Never apply twice. Reload N2P1 before changing the schedule.
  * This header is shared with the host layout tests. */
 #include <stdint.h>

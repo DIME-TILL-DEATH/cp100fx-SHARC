@@ -7,6 +7,9 @@
 #include "../../source/nam/nam_a2_ref.h"
 
 #define dm
+#ifndef CP100FX_NAM_PROFILE
+#define CP100FX_NAM_PROFILE 1 /* comparative host model */
+#endif
 static unsigned long ram[0xe8000];
 #define NAM_DM_AT(a) (ram + (a))
 #include "../../source/nam/pipeline/nam_pipeline_loader.c"

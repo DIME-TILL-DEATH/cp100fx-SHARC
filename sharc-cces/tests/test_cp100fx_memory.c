@@ -47,6 +47,9 @@ int main(int argc, char **argv)
 {
 	unsigned long *p;
 	unsigned int i;
+#if !CP100FX_NAM_PROFILE
+	unsigned int j;
+#endif
 	assert(!nam_pipeline_staging());
 	assert(!sdclk_hz(0u) && !sdclk_hz(18u | PLL_BYPASS));
 	assert(!sdclk_hz(19u) && !sdclk_hz(18u | APPLY_DIVIDERS));
@@ -183,13 +186,37 @@ int main(int argc, char **argv)
 		assert(model[0] == 0);
 		p[7] ^= 1ul;
 		p[6] = saved;
-		assert(nam_pipeline_load(p, NAM_N2P1_WORDS) == 0);
+		/* Raw layout remains independently checkable before transformation. */
+		assert(nam_pipeline_load_raw(p, NAM_N2P1_WORDS) == 0);
 		for (i = 0; i < SEGMENTS; ++i)
 		{
 			range_t r = nam_workspace.data.ranges[i];
 			assert(!memcmp(host_dm(r.base), p + r.offset, r.count * sizeof(*p)));
 		}
 		assert(model[0] == 8 && model[1] == 23);
+#if !CP100FX_NAM_PROFILE
+		/* Public normal-build loader prepares folded exactly once per load.
+		 * Preserve the canonical N2P1 CRC and repeat the same fresh load. */
+		for (unsigned int pass = 0; pass < 2; ++pass) {
+			const unsigned long *original = p + HEADER + 2;
+			assert(nam_pipeline_load(p, NAM_N2P1_WORDS) == 0);
+			assert(model[11+1] == 6 && model[11+5] == 6);
+			assert(model[11+6] == 0xfffffffful);
+			assert(model[11+7] == original[11+7] + 336);
+			for (i = 1; i < 23; ++i) {
+				unsigned long *d = model + 11 + 24*i;
+				const unsigned long *o = original + 11 + 24*i;
+				unsigned long row = 2*(d[5]+1);
+				unsigned long *w = host_dm(d[7]);
+				assert(d[2] == o[2]-2);
+				for (j = 0; j < 3; ++j) {
+					assert(w[(j+1)*row-2] == o[8+4*(j+1)]);
+					assert(w[(j+1)*row-1] == o[9+4*(j+1)]);
+				}
+			}
+			assert(p[6] == saved && crc_words(p+7, NAM_N2P1_WORDS-7) == saved);
+		}
+#endif
 	}
 	return 0;
 }
