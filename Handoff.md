@@ -1,6 +1,6 @@
 # HANDOFF — CP100FX SHARC
 
-> **25.12.2026 — FULL A2-FULL PIPELINE TARGET PASS; isolated memory gate closed.** Next: production SRAM layout, IRQ/ABI, N2P1 loading/STM32 compatibility and audio-path deadline. No repeated work on closed tests or discarded SIMD kernels. Validated isolated pipeline is the baseline for production integration on dev; PR #5 covers the kernel milestone.
+> **Этап 1.** В основную сборку добавлены размещение A2-Full и конфигурация SDRAM. [Карта и проверка](docs/nam/production-memory.md). Сборки Debug, Release и SDRAM подтверждены владельцем. Обе MAP проверены. Инициализация SDRAM и тест 12789 слов на DEV_BOARD подтверждены. Повторный READY и SDCLK 100 МГц подтверждены. Открыты проверка DXE и [отложенная проверка холодного старта AK4621 через READY](docs/sharc-dsp.md). Изолированный результат ниже относится к предыдущему этапу.
 
 ## Репозитории и правила
 
@@ -8,7 +8,7 @@
 
 ## Аппаратная база
 
-DEV_BOARD PN_EB_V1A audio confirmed. CLKIN 25 MHz; MCLK DAI_P08, BICK DAI_P06, LRCK DAI_P09; ADC SDTO DAI_P10 → SPORT3 RX/DMA, SPORT0 TX/DMA → DAI_P20 DAC SDTI; jumper XP2-43 ↔ XP2-30. Standalone master/expression gain, not bit-exact bypass. MONO/STEREO retain legacy mapping and STM32-controlled boot. [Pinout](docs/board-pinout.md), [protocol](docs/sharc-dsp.md). Keep SPORT/DMA/SRU and 32-frame block.
+DEV_BOARD PN_EB_V1A audio confirmed at Audio_poth_work and after an MCU reset in SDRAM. CLKIN 25 MHz; MCLK DAI_P08, BICK DAI_P06, LRCK DAI_P09; ADC SDTO DAI_P10 → SPORT3 RX/DMA, SPORT0 TX/DMA → DAI_P20 DAC SDTI; jumper XP2-43 ↔ XP2-30. Standalone master/expression gain, not bit-exact bypass. MONO/STEREO retain legacy mapping and STM32-controlled boot. [Pinout](docs/board-pinout.md), [protocol](docs/sharc-dsp.md). Keep SPORT/DMA, audio routes and 32-frame block.
 
 ## Подтверждённый результат
 
@@ -26,13 +26,17 @@ A2 full-pipeline target test: PASS
 
 map(2): 187 NW kernel + 362 NW ABI words; 198 scratch, 696 MODEL, both hot pools 32768 words reserved, topology uses 30218/32586. X=0xC0004, AL=0xC000C. N2P1 12639 words / 50556 octets. Block 2 remainder used 22611 incl fixture and ABI, free 9205. External memory unused. [Full results](docs/nam/a2-full-sharc-plan.md), [PASS commit](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/commit/84d6aab87df4ce4ecc4e345b2d480af933244413), [map commit](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/commit/b01bc07e191fd6696a3228c5e411615795f15c47).
 
-## Исходники после cleanup
+## Основная сборка
 
-`sharc-cces/source/nam/pipeline/`: continuous ASM (instructions unchanged), exact ABI, loader minus test-only ring poison/check, reference LDF minus fixture section. Excluded in Debug/Release; production LDF unchanged. Mandatory reset after load. Packer retained, [N2P1 format](docs/nam/a2-full-n2p1-format.md); N2 v1 converter/blob/reference/scalar retained for reference and Lite; host regression Makefile retained minus obsolete targets. Removed isolated projects/harnesses, fixture generator, runner, failed ring-SIMD and dependent microkernel/streaming-layer experiments. All original evidence and sources in [pinned pre-cleanup history](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/tree/b01bc07e191fd6696a3228c5e411615795f15c47). Cleanup is not a new target build or run.
+Debug/Release/SDRAM link `sharc-cces/source/nam/pipeline/` via `sharc-cces/cp100fx.ldf`. Debug/Release use internal staging. SDRAM is an explicit standalone JTAG configuration with MS0 qualification. No active NAM inference or model transport. The original C reference, N2 loader and scalar code are host-only. ABI masks interrupts.
+
+Host checks passed with `make -C sharc-cces/tests/nam test` and `make -C sharc-cces/tests/nam sanitize-ubsan` (4 C programs, 20 Python tests, emulated registers and memory). The audio and protocol host tests also passed. No CCES toolchain or production MAP in this workspace.
+
+Removed isolated projects/harnesses, fixture generator, runner, failed ring-SIMD and dependent microkernel/streaming-layer experiments. All original evidence and sources in [pinned pre-cleanup history](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/tree/b01bc07e191fd6696a3228c5e411615795f15c47). Cleanup is not a new target build or run.
 
 ## Следующие задачи
 
-1. Inspect production application LDF, map, DMA, stack/heap and state; transplant verified hot reservations, allocate non-overlapping N2P1 staging (12639 words for fixed image) and ABI save. No test fixture or duplicate reference weights/history in production.
+1. [Application memory layout](docs/nam/production-memory.md) implemented in source. Owner confirmed Debug build on `0b77312`. Fixed SDRAM cc0020 (undefined `pSDSTAT0`) using ADSP-21489 IOP 0x1803. Owner reported Release and SDRAM builds without errors or warnings. Both XML maps passed symbol checks. SDRAM moves 12789 words out of Block 2, leaving 31232 words in mem_block2_pm32_rest. Direct DXE checks and board qualification pending. DEV_BOARD and STEREO schematics agree on MS0. DEV_BOARD initially returned BUSY (5) before SDRAM setup. D2 confirmed -4B (400 MHz). Check D4 timing grade. Confirmed EPCTL=0xF1 (B0SD set), SDSTAT0=8 on entry. SDCTL/SDRRC preset observed before ___lib_setup_c. Standalone SDRAM now handles the exact DEV_BOARD preset destructively. Owner confirmed first READY (2) on 29ea80e with all 12789 words passing. Repeat READY and 100 MHz SDCLK on R5 confirmed. Resetting STM32 after SHARC started restored audio. Verify [active-low audio READY](docs/sharc-dsp.md) with the matching STM32 dev firmware in both startup orders and after a DXE reload. Then profile A2-Full and target at most 7000 cycles/sample before measuring the integrated audio callback with IRQ/DMA.
 2. Review IRQ/ABI ownership and interrupt dispatch. The isolated bridge masks interrupts, assumes scalar primary-register C entry and is non-reentrant. Do not mask an entire audio block blindly.
 3. Coordinate STM32 transport and word order; validate host topology and complete target image before writing hot memory. Load/reset/activate outside callback, no concurrent mutation; safe bypass/failure handling.
 4. Verify integrated Release map and trained-model parity; measure complete 32-frame callback with ISR/DMA contention in simulator and on DEV_BOARD, no underrun/overrun and measured headroom. Production integration is a separate milestone; isolated PASS does not close the production gates.

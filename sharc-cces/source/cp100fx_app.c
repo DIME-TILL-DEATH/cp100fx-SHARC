@@ -1,8 +1,11 @@
 #include "cp100fx_audio.h"
 #include "cp100fx_config.h"
-#include "cp100fx_memory_guard.h"
+#include "nam/pipeline/nam_pipeline_loader.h"
 #include "cp100fx_platform.h"
 #include "cp100fx_protocol.h"
+#if defined(DEV_BOARD) && CP100FX_STANDALONE_BRINGUP
+#include "cp100fx_sru_data_routes.h"
+#endif
 
 static int receive_pair(unsigned int *word0, unsigned int *word1)
 {
@@ -64,16 +67,26 @@ int main(void)
 	if (cp100fx_platform_init_safe() != 0)
 		return 1;
 
+	nam_pipeline_memory_init();
+
 #if CP100FX_STANDALONE_BRINGUP
 	/*
-	 * Bench bring-up without the STM32 preset stream: clocks, SPORT and DMA
-	 * start immediately and the codec path runs as a volume-scaled
-	 * pass-through. A runtime parameter write from the STM32 still works.
+	 * PCG clocks are running. Start SPORT and DMA after memory setup.
+	 * The codec path runs as a volume-scaled pass-through without STM32
+	 * presets or runtime commands.
 	 */
 	if (cp100fx_platform_start_audio_dma() != 0)
 		return 4;
 	cp100fx_set_master_volume(CP100FX_BRINGUP_MASTER_VOLUME);
-	/* SPI is not polled here, so a missing STM32 cannot mute the output. */
+#if defined(DEV_BOARD)
+	/* PCG drives both SPORTs even while AK4621 is held in reset.
+	 * Keep READY inactive for 64 completed blocks (~42 ms) so the MCU
+	 * can observe a CCES reload even without a board power cycle. */
+	while (cp100fx_stats.audio_blocks < 64u)
+		;
+	cp100fx_assert_audio_ready();
+#endif
+	/* No runtime SPI polling in standalone mode. */
 	for (;;)
 	{
 	}

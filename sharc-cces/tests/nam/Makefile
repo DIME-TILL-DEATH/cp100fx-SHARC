@@ -18,6 +18,7 @@ NAM_INCLUDE = ../../source/nam
 TEST_REF = test_a2_ref$(EXEEXT)
 TEST_BLOB = test_a2_blob$(EXEEXT)
 TEST_SCALAR = test_a2_scalar$(EXEEXT)
+TEST_MEMORY = test_memory$(EXEEXT)
 
 .PHONY: all test test-c test-python sanitize sanitize-ubsan sanitize-address clean
 
@@ -25,12 +26,13 @@ all: test
 
 test: test-c test-python
 
-test-c: $(TEST_REF) $(TEST_BLOB) $(TEST_SCALAR)
+test-c: $(TEST_REF) $(TEST_BLOB) $(TEST_SCALAR) $(TEST_MEMORY)
 	./$(TEST_REF)
 	./$(TEST_BLOB)
 	./$(TEST_SCALAR)
+	./$(TEST_MEMORY)
 
-test-python:
+test-python: $(TEST_MEMORY)
 	$(PYTHON) -m unittest -v test_nam_a2_convert.py test_nam_a2_full_pack.py
 
 $(TEST_REF): $(REF_SRC) $(NAM_INCLUDE)/nam_a2_ref.h test_a2_ref.c
@@ -41,6 +43,12 @@ $(TEST_BLOB): $(BLOB_SRC) $(NAM_INCLUDE)/nam_a2_blob.h test_a2_blob.c
 
 $(TEST_SCALAR): $(REF_SRC) ../../source/nam/nam_a2_scalar.c $(NAM_INCLUDE)/nam_a2_ref.h $(NAM_INCLUDE)/nam_a2_scalar.h test_a2_scalar.c
 	$(CC) $(CFLAGS) $(REF_SRC) ../../source/nam/nam_a2_scalar.c test_a2_scalar.c -lm -o $@
+
+$(TEST_MEMORY): ../test_cp100fx_memory.c ../../source/cp100fx_sdram.c \
+		../../source/cp100fx_sdram.h ../../source/cp100fx_memory_guard.h \
+		../../source/cp100fx_config.h $(NAM_INCLUDE)/pipeline/nam_pipeline_loader.c \
+		$(NAM_INCLUDE)/pipeline/nam_pipeline_loader.h
+	$(CC) $(CFLAGS) -Wno-unknown-pragmas $< -o $@
 
 sanitize:
 	$(MAKE) clean
@@ -53,4 +61,4 @@ sanitize-address:
 	$(MAKE) test CFLAGS="-std=c99 -O1 -g -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined"
 
 clean:
-	$(PYTHON) -c "from pathlib import Path; import shutil; [p.unlink() for p in (Path('test_a2_ref'), Path('test_a2_ref.exe'), Path('test_a2_blob'), Path('test_a2_blob.exe'), Path('test_a2_scalar'), Path('test_a2_scalar.exe')) if p.exists()]; [shutil.rmtree(p) for p in (Path('__pycache__'), Path('../../source/nam/tools/__pycache__')) if p.exists()]"
+	$(PYTHON) -c "from pathlib import Path; import shutil; [p.unlink() for p in (Path('test_a2_ref'), Path('test_a2_ref.exe'), Path('test_a2_blob'), Path('test_a2_blob.exe'), Path('test_a2_scalar'), Path('test_a2_scalar.exe'), Path('test_memory'), Path('test_memory.exe')) if p.exists()]; [shutil.rmtree(p) for p in (Path('__pycache__'), Path('../../source/nam/tools/__pycache__')) if p.exists()]"

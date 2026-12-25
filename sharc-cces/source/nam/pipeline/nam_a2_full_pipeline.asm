@@ -7,7 +7,7 @@
 // Complete two-PE pipeline validated in the isolated ADSP-21489 Release
 // simulator harness (25 Dec 2026). Instructions unchanged on relocation.
 // Code, scratch and fixed MODEL require the HX-style linker reservations.
-// Excluded from the application build until production integration.
+// Linked into the application; audio dispatch awaits IRQ/ABI review.
 
 // nam_a2_simd.asm - NAM A2-Full (8 channels) using both processing elements.
 //

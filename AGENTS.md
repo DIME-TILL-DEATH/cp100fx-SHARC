@@ -49,7 +49,7 @@ STM32 firmware находится в [pangaea_cp100fx](https://github.com/DIME-T
 Для DEV_BOARD:
 - SHARC запускается через CCES;
 - STM32 инициализирует доступную периферию и AK4621;
-- STM32 не сбрасывает/загружает SHARC, не ожидает READY и не передаёт runtime SPI-команды DSP;
+- STM32 не сбрасывает/загружает SHARC, ожидает постоянный низкий READY на PC15 для запуска AK4621 и не передаёт runtime SPI-команды DSP;
 - STM32 I2S3 работает slave, тактовый master — SHARC PCG.
 
 Для MONO/STEREO сохраняется штатный STM32-controlled SHARC boot и SPI protocol. Изменения общего протокола должны быть согласованы в обоих репозиториях.
@@ -75,6 +75,6 @@ STM32 firmware находится в [pangaea_cp100fx](https://github.com/DIME-T
 ## NAM: актуальная граница разработки
 
 - A2-Full 8ch/23 layers, isolated CCES 2.12.1 Release ADSP-21489 Cycle Accurate Simulator PASS: 17444 checks, max abs error 1.19209289e-7, 8221 cycles/sample average, rounded maximum 8222, worst observed spare 31813 cycles/32-frame block (10.79%). Isolated SRAM map verified. Synthetic model and masked interrupts; production SRAM, IRQ/DMA and board deadline remain open. [Результаты](docs/nam/a2-full-sharc-plan.md).
-- Сохранять HX-style ASM/ABI и N2P1; `sharc-cces/source/nam/pipeline/` пока исключён из application Debug/Release. GPL-3.0-only attribution сохраняется.
-- Следующий этап: production memory layout, IRQ/ABI, согласованный со STM32 model transfer, полный audio deadline. Не менять SPORT/DMA/SRU и block=32 без обоснования.
+- Сохранять HX-style ASM/ABI и N2P1; `sharc-cces/source/nam/pipeline/` включён в Debug, Release и SDRAM через `sharc-cces/cp100fx.ldf`. [Карта памяти](docs/nam/production-memory.md). GPL-3.0-only attribution сохраняется.
+- Следующий этап: проверка MAP и SDRAM на плате, IRQ/ABI, согласованный со STM32 model transfer, полный audio deadline. Не менять SPORT/DMA/SRU и block=32 без обоснования.
 - Не восстанавливать удалённые SIMD/streaming-layer эксперименты, генератор fixture, отдельные test projects или старый runner. Не повторять закрытые проверки без изменений затронутого кода. Оставленные host regression tests и эталонный C нужны для будущих изменений. Cleanup не является новой target validation.

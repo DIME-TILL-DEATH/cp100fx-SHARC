@@ -16,7 +16,8 @@
 #define SPI_SLAVE_CTL \
 	(SPIEN | ISSEN | TIMOD2 | SENDZ | WL16 | MSBF | CPHASE | CLKPL)
 
-/* DMA target; stays in internal data memory (default section). */
+/* DMA target; stays in internal memory alongside the SPORT buffers. */
+#pragma section("cp_dma", ZERO_INIT)
 static volatile unsigned int rx_pair[2];
 
 void cp100fx_spi_slave_init(void)

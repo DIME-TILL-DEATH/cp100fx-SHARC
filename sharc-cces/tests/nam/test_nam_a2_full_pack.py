@@ -2,7 +2,9 @@
 """Host invariants for the HX-style A2-Full ring and memory layout."""
 
 import pathlib
+import re
 import struct
+import subprocess
 import sys
 import unittest
 import xml.etree.ElementTree as ET
@@ -10,6 +12,8 @@ import zlib
 
 TOOLS = pathlib.Path(__file__).resolve().parents[2] / "source" / "nam" / "tools"
 sys.path.insert(0, str(TOOLS))
+sys.path.insert(0, str(TOOLS.parents[2] / "tests"))
+import check_memory  # noqa: E402
 import nam_a2_full_pack as packer  # noqa: E402
 
 
@@ -89,21 +93,46 @@ class FullPipelinePackTests(unittest.TestCase):
             weight_pool = 0 if packer.BLOCK3[0] <= weight_base < packer.BLOCK3[1] else 1
             self.assertNotEqual(ring_pool, weight_pool, layer)
 
-    def test_pending_pipeline_is_excluded_from_default_cces_builds(self):
-        project_file = pathlib.Path(__file__).resolve().parents[2] / ".cproject"
-        root = ET.parse(project_file).getroot()
-        root_entries = root.findall(
-            ".//sourceEntries/entry[@kind='sourcePath'][@name='source']"
-        )
-        self.assertEqual(len(root_entries), 2)  # Debug and Release
-        for entry in root_entries:
-            excluded = set(entry.attrib.get("excluding", "").split("|"))
-            self.assertIn("nam/pipeline", excluded)
+    def test_pipeline_in_cces_builds(self):
+        root = ET.parse(TOOLS.parents[2] / ".cproject").getroot()
+        configs = root.findall(".//configuration")
+        self.assertCountEqual([c.get("name") for c in configs], ["Debug", "Release", "SDRAM"])
+        for config in configs:
+            source = config.find("sourceEntries/entry[@name='source']")
+            self.assertEqual(set(source.get("excluding", "").split("|")),
+                             {"nam/nam_a2_ref.c", "nam/nam_a2_blob.c", "nam/nam_a2_scalar.c"})
+            ldf = config.find(".//option[@superClass='linker.option.ldfprocessing.ldffile']")
+            self.assertEqual(ldf.get("value"), '"${ProjDirPath}/cp100fx.ldf"')
+            self.assertEqual(config.find(".//option[@superClass='linker.option.gensymbolmap']").get("value"), "true")
+            probe = config.find(".//listOptionValue[@value='CP100FX_SDRAM_BRINGUP=1']")
+            self.assertEqual(probe is not None, config.get("name") == "SDRAM")
 
-    def test_pipeline_reference_memory_reservations(self):
+    def test_physical_placement(self):
+        ldf = (TOOLS.parents[2] / "cp100fx.ldf").read_text()
+        regions = re.findall(r"(mem_\w+)\s+\{[^}]*?START\((0x\w+)\) END\((0x\w+)\) WIDTH\((\d+)\)", ldf)
+        self.assertEqual(len(regions), 14)
+        spans = []
+        for name, lo, hi, width in regions:
+            start, end = int(lo, 16), int(hi, 16) + 1
+            self.assertGreater(end, start)
+            if int(width) == 48:
+                # Translate NW to SW16 in Block 0 before comparing aliases.
+                start, end = [0x124000 + 3 * (a - 0x8c000) for a in (start, end)]
+            spans.append((start, end, name))
+        spans.sort()
+        for left, right in zip(spans, spans[1:]):
+            self.assertLessEqual(left[1], right[0], (left, right))
+        self.assertIn((0x200000, 0x203200, "mem_sdram_cold"), spans)
+        self.assertRegex(ldf, r"nam_external\s+NO_INIT\s*\{\s*INPUT_SECTIONS\( \$OBJECTS\(nam_ext\) \)\s*\} > mem_sdram_cold")
+        self.assertEqual(ldf.count("> mem_sdram_cold"), 1)
+        for symbol in ("nam_process_c", "nam_reset_c", "nam_pipeline_load",
+                       "nam_pipeline_staging", "nam_workspace"):
+            self.assertIn(f"KEEP(_{symbol})", ldf)
+
+    def test_pipeline_application_memory_reservations(self):
         project = pathlib.Path(__file__).resolve().parents[2] / "source" / "nam" / "pipeline"
         asm = (project / "nam_a2_full_pipeline.asm").read_text()
-        ldf = (project / "nam_a2_full_layout.ldf").read_text()
+        ldf = (TOOLS.parents[2] / "cp100fx.ldf").read_text()
         self.assertIn(".SECTION/DM namscr;", asm)
         self.assertIn(".SECTION/PM/NW namcode;", asm)
         self.assertNotIn(".equ", asm.lower())
@@ -111,7 +140,9 @@ class FullPipelinePackTests(unittest.TestCase):
         self.assertIn("START(0x0008C200) END(0x0008C7FF)", ldf)
         self.assertIn("START(0x000C0000) END(0x000C00FF)", ldf)
         self.assertIn("START(0x000C0100) END(0x000C03B7)", ldf)
-        self.assertIn("START(0x000C03B8) END(0x000C7FFF)", ldf)
+        self.assertIn("START(0x000C03B8) END(0x000C03F7)", ldf)
+        self.assertIn("START(0x000C0400) END(0x000C05FF)", ldf)
+        self.assertIn("START(0x000C0600) END(0x000C7FFF)", ldf)
         self.assertIn("START(0x000B2000) END(0x000B9FFF)", ldf)
         self.assertIn("START(0x000E0000) END(0x000E7FFF)", ldf)
         self.assertIn("START(0x000BA000) END(0x000BBFFF)", ldf)
@@ -136,6 +167,38 @@ class FullPipelinePackTests(unittest.TestCase):
         self.assertTrue((project / "nam_pipeline_abi.asm").is_file())
         self.assertTrue((project / "nam_pipeline_loader.c").is_file())
         self.assertEqual(len(packer.encode_image(segments, rings)), 50556)
+
+    def test_symbol_checker(self):
+        symbols = {
+            "_NAM_IN": 0xc0000, "_NAM_OUT": 0xc0001, "_NAM_N": 0xc0002,
+            "nam_model_reservation": 0xc0100, "nam_model_reservation_length": 696,
+            "nam_pool1_reservation": 0xb2000, "nam_pool1_reservation_length": 32768,
+            "nam_pool3_reservation": 0xe0000, "nam_pool3_reservation_length": 32768,
+            "nam_abi_start": 0xc03b8, "nam_abi_limit": 0xc03eb,
+            "cp_dma_start": 0xc0400, "cp_dma_limit": 0xc0592, "nam_scratch_limit": 0xc00c6,
+            "_nam_process": 0x8c200, "_nam_reset": 0x8c260,
+            "_nam_process_c": 0x8c300, "_nam_reset_c": 0x8c400,
+            "_nam_pipeline_load": 0x125800, "_nam_pipeline_staging": 0x126000,
+            "ldf_stack_space": 0xba500, "ldf_stack_end": 0xbbffe, "ldf_stack_length": 0x1afe,
+            "ldf_heap_space": 0xbc000, "ldf_heap_end": 0xbdffe, "ldf_heap_length": 0x1ffe,
+            "_nam_workspace": 0xc0600,
+        }
+        check_memory.check(symbols, False)
+        with self.assertRaises(ValueError):
+            check_memory.check(symbols, True)
+        symbols["_nam_workspace"] = 0x200000
+        check_memory.check(symbols, True)
+        for key in ("cp_dma_start", "nam_pool1_reservation", "ldf_heap_space", "_nam_reset_c"):
+            with self.assertRaises(ValueError):
+                check_memory.check({**symbols, key: 0xc0100}, True)
+
+    def test_staged_n2p1_load(self):
+        binary = pathlib.Path(__file__).with_name("test_memory.exe" if sys.platform == "win32" else "test_memory")
+        if not binary.exists():
+            self.skipTest("build test_memory with make test")
+        image = packer.encode_image(*packer.place(synthetic_weights(), 8, packer.MODEL_BASE))
+        words = "".join(f"{word:x}\n" for word, in struct.iter_unpack("<I", image))
+        subprocess.run([str(binary.resolve()), "--image"], input=words, text=True, check=True)
 
     def test_n2p1_header_and_crc(self):
         segments, rings = packer.place(synthetic_weights(), 8, packer.MODEL_BASE)

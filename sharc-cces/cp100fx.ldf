@@ -1,22 +1,9 @@
-/* Integration reference only: derived from passing isolated Release LDF.
-** Test fixture section removed; no longer an active CCES project LDF.
-** Do not substitute for system/startup_ldf/app.ldf without production review.
-*/
-/*
-** ADSP-21489 linker description file generated on Nov 27, 2026 at 11:13:06.
+/* CP100FX application layout, maintained outside system.svc generation.
+** Based on the CCES startup LDF and the isolated A2-Full Release map.
+** Keep startup symbols in sync with system/startup_ldf/app.ldf.
 */
 /*
 ** Copyright (C) 2000-2023 Analog Devices Inc., All Rights Reserved.
-**
-** This file is generated automatically based upon the options selected
-** in the System Configuration utility. Changes to the LDF configuration
-** should be made by modifying the appropriate options rather than editing
-** this file. To access the System Configuration utility, double-click the
-** system.svc file from a navigation view.
-**
-** Custom additions can be inserted within the user-modifiable sections. These
-** sections are bounded by comments that start with "$VDSG". Only changes
-** placed within these sections are preserved when this file is re-generated.
 **
 ** Product      : CrossCore Embedded Studio
 ** Tool Version : 6.2.5.2
@@ -124,7 +111,7 @@ MEMORY
    */
    /* Same two hot pools as HX nam_pack.place(); never allocate C data here. */
    mem_nam_pool1           { TYPE(DM RAM) START(0x000B2000) END(0x000B9FFF) WIDTH(32) }
-   /* Use the upper 16K words for the isolated CCES C runtime. */
+   /* Use the upper 16K words for the application stack, heap and data. */
    mem_block1_dm32         { TYPE(DM RAM) START(0x000BA000) END(0x000BBFFF) WIDTH(32) }
    mem_block1_heap32       { TYPE(DM RAM) START(0x000BC000) END(0x000BDFFF) WIDTH(32) }
 
@@ -136,7 +123,9 @@ MEMORY
    */
    mem_nam_scratch         { TYPE(PM RAM) START(0x000C0000) END(0x000C00FF) WIDTH(32) }
    mem_nam_model           { TYPE(PM RAM) START(0x000C0100) END(0x000C03B7) WIDTH(32) }
-   mem_block2_pm32_rest    { TYPE(PM RAM) START(0x000C03B8) END(0x000C7FFF) WIDTH(32) }
+   mem_nam_abi             { TYPE(DM RAM) START(0x000C03B8) END(0x000C03F7) WIDTH(32) }
+   mem_dma                 { TYPE(DM RAM) START(0x000C0400) END(0x000C05FF) WIDTH(32) }
+   mem_block2_pm32_rest    { TYPE(PM RAM) START(0x000C0600) END(0x000C7FFF) WIDTH(32) }
 
    /*
    ** -------------------------- BLOCK 3 ---------------------------------------
@@ -145,9 +134,9 @@ MEMORY
    ** 0x001C 0000 to 0x001C FFFF  Short word (16)  Space (1 Mbit RAM)
    */
    mem_nam_pool3           { TYPE(DM RAM) START(0x000E0000) END(0x000E7FFF) WIDTH(32) }
-   mem_sram                { TYPE(DM RAM ASYNCHRONOUS) START(0x0C000000) END(0x0C07FFFF) WIDTH(16) }
-   mem_flash               { TYPE(DM RAM ASYNCHRONOUS) START(0x04000000) END(0x043FFFFF) WIDTH(8) }
-   
+   /* MS0, x16 data packing. Expose only the first 12800 logical words. */
+   mem_sdram_cold          { TYPE(DM RAM SYNCHRONOUS) START(0x00200000) END(0x002031FF) WIDTH(32) }
+
    /*$VDSG<insert-new-memory-segments>                          */
    /* Text inserted between these $VDSG comments will be preserved */
    /*$VDSG<insert-new-memory-segments>                          */
@@ -160,6 +149,11 @@ PROCESSOR p0
    KEEP(_main)
    KEEP(_nam_process)
    KEEP(_nam_reset)
+   KEEP(_nam_process_c)
+   KEEP(_nam_reset_c)
+   KEEP(_nam_pipeline_load)
+   KEEP(_nam_pipeline_staging)
+   KEEP(_nam_workspace)
    KEEP(_NAM_IN)
    KEEP(_NAM_OUT)
    KEEP(_NAM_N)
@@ -283,6 +277,11 @@ PROCESSOR p0
       /* Text inserted between these $VDSG comments will be preserved */
       /*$VDSG<insert-new-sections-at-mem_block2_pm32>           */
       
+      nam_internal NO_INIT
+      {
+         INPUT_SECTIONS( $OBJECTS(nam_int) )
+      } > mem_block2_pm32_rest
+
       dxe_block2_pm_data
       {
          
@@ -526,49 +525,30 @@ PROCESSOR p0
          
       } > mem_block2_pm32_rest
       
-      dxe_flash
-      {
-         
-         /*$VDSG<insert-input-sections-at-the-start-of-dxe_flash>  */
-         /* Text inserted between these $VDSG comments will be preserved */
-         /*$VDSG<insert-input-sections-at-the-start-of-dxe_flash>  */
-         
-         INPUT_SECTIONS( $OBJS_LIBS(seg_flash) )
-         
-         /*$VDSG<insert-input-sections-at-the-end-of-dxe_flash>  */
-         /* Text inserted between these $VDSG comments will be preserved */
-         /*$VDSG<insert-input-sections-at-the-end-of-dxe_flash>  */
-         
-      } > mem_flash
-      
-      dxe_sram
-      {
-         
-         /*$VDSG<insert-input-sections-at-the-start-of-dxe_sram>  */
-         /* Text inserted between these $VDSG comments will be preserved */
-         /*$VDSG<insert-input-sections-at-the-start-of-dxe_sram>  */
-         
-         INPUT_SECTIONS( $OBJS_LIBS(seg_sram) )
-         
-         /*$VDSG<insert-input-sections-at-the-end-of-dxe_sram>  */
-         /* Text inserted between these $VDSG comments will be preserved */
-         /*$VDSG<insert-input-sections-at-the-end-of-dxe_sram>  */
-         
-      } > mem_sram
-      
-      
-      /*$VDSG<insert-new-sections-at-the-end>                   */
-      /* Text inserted between these $VDSG comments will be preserved */
-      /*$VDSG<insert-new-sections-at-the-end>                   */
-      
-
       /* ABI save area in Block 2, outside MODEL and scratch. */
       nam_pipeline_abi_data
       {
+         nam_abi_start = .;
          INPUT_SECTIONS( $OBJECTS(namabi) )
-      } > mem_block2_pm32_rest
+         nam_abi_limit = .;
+      } > mem_nam_abi
 
-      /* Dedicated HX-style A2-Full experimental sections. */
+      /* DMA buffers and callback work arrays never spill to external RAM. */
+      cp100fx_dma ZERO_INIT
+      {
+         cp_dma_start = .;
+         INPUT_SECTIONS( $OBJECTS(cp_dma) )
+         cp_dma_limit = .;
+      } > mem_dma
+
+      /* Exactly one workspace, selected by the C build. Never initialize
+      ** external memory from the boot stream or C startup. */
+      nam_external NO_INIT
+      {
+         INPUT_SECTIONS( $OBJECTS(nam_ext) )
+      } > mem_sdram_cold
+
+      /* Dedicated HX-style A2-Full sections. */
       nam_pipeline_code PM
       {
          INPUT_SECTIONS( $OBJECTS(namcode) )
@@ -577,6 +557,7 @@ PROCESSOR p0
       nam_pipeline_scratch
       {
          INPUT_SECTIONS( $OBJECTS(namscr) )
+         nam_scratch_limit = .;
       } > mem_nam_scratch
 
       /* 11 header + 5 initial ring + 23*24 layer table + 128 head ring. */

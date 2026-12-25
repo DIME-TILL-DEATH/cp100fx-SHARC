@@ -30,7 +30,9 @@
 #define SPORT_RX_CTL (SPORT_COMMON | DTYPE1)
 #define SPORT_TX_CTL (SPORT_COMMON | SPTRAN)
 
+#pragma section("cp_dma", ZERO_INIT)
 static int rx_buf[2][BLOCK_WORDS];
+#pragma section("cp_dma", ZERO_INIT)
 static int tx_buf[2][BLOCK_WORDS];
 
 /*
@@ -38,12 +40,18 @@ static int tx_buf[2][BLOCK_WORDS];
  * pointer register and the chain pointer words hold the address of the last
  * element (index), as in ADI's SPORT chained-DMA examples.
  */
+#pragma section("cp_dma", ZERO_INIT)
 static unsigned int rx_tcb[2][4];
+#pragma section("cp_dma", ZERO_INIT)
 static unsigned int tx_tcb[2][4];
 
+#pragma section("cp_dma", ZERO_INIT)
 static int left_in[FRAMES];
+#pragma section("cp_dma", ZERO_INIT)
 static int right_in[FRAMES];
+#pragma section("cp_dma", ZERO_INIT)
 static int left_out[FRAMES];
+#pragma section("cp_dma", ZERO_INIT)
 static int right_out[FRAMES];
 
 static unsigned int tcb_pointer(const unsigned int *tcb)

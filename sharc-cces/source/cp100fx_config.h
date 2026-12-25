@@ -134,6 +134,7 @@
 #endif
 
 /*
+ * SPI only. Standalone DEV_BOARD holds READY low after audio startup.
  * Width of the active-low ready pulse on DAI_P07 (STM32 PC15 on DEV_BOARD,
  * PB9 on production MONO/STEREO; falling edge). Verify on a logic analyser.
  */

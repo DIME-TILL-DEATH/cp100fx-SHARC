@@ -87,6 +87,14 @@ void cp100fx_configure_ready_output(void)
 	SRU(HIGH, PBEN07_I);
 }
 
+#if defined(DEV_BOARD) && CP100FX_STANDALONE_BRINGUP
+/* Persistent active-low level, also visible to an MCU that starts later. */
+void cp100fx_assert_audio_ready(void)
+{
+	SRU(LOW, DAI_PB07_I);
+}
+#endif
+
 /* One active-low pulse: STM32 waits for falling edge on PC15 (DEV_BOARD) or PB9 (production). */
 void cp100fx_ready_falling_edge(void)
 {

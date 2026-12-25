@@ -4,6 +4,12 @@
  * Not yet connected to production SPI or the audio callback.
  */
 #include "nam_pipeline_loader.h"
+#include "../../cp100fx_sdram.h"
+
+/* Host regression supplies arrays for the SHARC word address space. */
+#ifndef NAM_DM_AT
+#define NAM_DM_AT(address) ((volatile unsigned long dm *)(address))
+#endif
 
 #define MODEL 0xC0100ul
 #define HEAD (MODEL+568ul)
@@ -13,7 +19,41 @@
 #define MAGIC 0x3150324Eul
 
 typedef struct { unsigned long base, count, offset; } range_t;
-static range_t ranges[SEGMENTS+RINGS];
+/* Only this object may be placed off chip. The raw view is for the
+ * destructive power-up test, before a transport can obtain the buffer. */
+typedef struct {
+    unsigned long image[NAM_N2P1_WORDS];
+    range_t ranges[SEGMENTS+RINGS];
+} workspace_t;
+
+#if CP100FX_STAGE_EXTERNAL
+#pragma section("nam_ext", NO_INIT)
+#else
+#pragma section("nam_int", NO_INIT)
+#endif
+union {
+    workspace_t data;
+    unsigned long raw[sizeof(workspace_t)/sizeof(unsigned long)];
+} nam_workspace;
+
+static int memory_ready;
+
+void nam_pipeline_memory_init(void)
+{
+    memory_ready = 0;
+#if CP100FX_STAGE_EXTERNAL
+    if (cp100fx_sdram_init(nam_workspace.raw,
+            sizeof(nam_workspace.raw)/sizeof(unsigned long)) != 0)
+        return;
+#endif
+    nam_workspace.data.image[0] = 0ul;
+    memory_ready = 1;
+}
+
+unsigned long dm *nam_pipeline_staging(void)
+{
+    return memory_ready ? nam_workspace.data.image : 0;
+}
 
 static const unsigned int kernels[23] = {
     6,6,6,6,6,6,6,6,6,6,6,6,6,6,15,15,6,6,6,6,6,6,6
@@ -50,7 +90,9 @@ int nam_pipeline_load(const unsigned long dm *image, unsigned long words)
 {
     unsigned long pos=HEADER, a, n, offset, i, j;
     const unsigned long dm *table;
-    if (!image || words < HEADER || image[0]!=MAGIC || image[1]!=1ul ||
+    range_t *ranges = nam_workspace.data.ranges;
+    if (!memory_ready || image != nam_workspace.data.image ||
+        words != NAM_N2P1_WORDS || image[0]!=MAGIC || image[1]!=1ul ||
         image[2]!=MODEL || image[3]!=SEGMENTS || image[4]!=RINGS ||
         (image[5]&3ul) || image[5]/4ul!=words-HEADER)
         return 1;
@@ -75,7 +117,7 @@ int nam_pipeline_load(const unsigned long dm *image, unsigned long words)
                 return 5;
     }
     if (pos!=words) return 3;
-    table=image+ranges[0].offset;
+    table=image+HEADER+2u; /* first segment follows its address and count */
     if (table[0]!=8ul || table[1]!=23ul || table[2]!=MODEL+11ul ||
         table[3]!=ranges[1].base || table[4]!=ranges[1].base+8ul ||
         table[6]!=HEAD || table[7]!=128ul || table[8]!=HEAD ||
@@ -91,15 +133,23 @@ int nam_pipeline_load(const unsigned long dm *image, unsigned long words)
             return 7;
         if (i<23ul) {
             const range_t *w=&ranges[2ul+i];
-            if (desc[5]!=8ul*k || desc[6]!=(0ul-(8ul*k+1ul)) ||
+            if (desc[5]!=8ul*k || desc[6]!=(0xfffffffful-8ul*k) ||
                 desc[7]!=w->base || w->count!=64ul*k+80ul+(i==22ul?2ul:0ul) ||
                 nam_hot_pool_id(ring->base,ring->count)==nam_hot_pool_id(w->base,w->count))
                 return 8;
         }
     }
     for (i=0;i<SEGMENTS;++i) {
-        volatile unsigned long dm *dst=(volatile unsigned long dm *)ranges[i].base;
-        for (j=0;j<ranges[i].count;++j) dst[j]=image[ranges[i].offset+j];
+        /* Snapshot the cold descriptor. A bad SDRAM reread must not turn
+         * into an unchecked store outside the reserved pools. */
+        const range_t *r = &ranges[i];
+        volatile unsigned long dm *dst;
+        a = r->base; n = r->count; offset = r->offset;
+        if (offset>words || n>words-offset ||
+            (i==0 ? (a!=MODEL || n!=568ul) : nam_hot_pool_id(a,n)<0))
+            return 9;
+        dst = NAM_DM_AT(a);
+        for (j=0;j<n;++j) dst[j]=image[offset+j];
     }
     /* Ring initialization belongs to nam_reset_c(), before inference. */
     return 0;

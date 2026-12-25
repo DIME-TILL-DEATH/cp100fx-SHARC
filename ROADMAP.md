@@ -2,7 +2,7 @@
 
 ## Current baseline (25.12.2026)
 
-- DEV_BOARD PN_EB_V1A audible ADC → SPORT3 RX/DMA → SHARC → SPORT0 TX/DMA → DAC confirmed on board. No repeat bring-up needed.
+- DEV_BOARD PN_EB_V1A audible ADC → SPORT3 RX/DMA → SHARC → SPORT0 TX/DMA → DAC confirmed at Audio_poth_work (27d1f26). SDRAM audio recovered after STM32 reset. Paired firmware test pending.
 - Common A2-Lite/Full C reference, N2 v1 converter and word loader validated on host and target simulator. Scalar baseline retained for future Lite/reference, not Full real-time path.
 - A2-Full 8ch/23 layers, isolated CCES 2.12.1 Release ADSP-21489 Cycle Accurate Simulator PASS: 17444 checks, max abs error 1.19209289e-7, 8221 cycles/sample average, rounded maximum 8222, worst observed spare 31813 cycles/32-frame block (10.79%). Isolated SRAM map verified. Synthetic model and masked interrupts; production SRAM, IRQ/DMA and board deadline remain open. [Details](docs/nam/a2-full-sharc-plan.md).
 - N2P1 host packer/isolated loader validated with synthetic Full fixture; production transport and audio integration pending.
@@ -10,15 +10,15 @@
 
 ## Fixed resources
 
-STM32F405 controls device/UI/model transfer, ADSP-21489 real-time DSP, AK4621 stereo ADC/DAC. Internal SRAM 5 Mbit (640 KiB) for hot weights/history/scratch, code and DMA. SDRAM MT48LC16M16 is potential cold/staging only after wiring/controller/DMA/timing validation. One active model, host packing, no runtime allocation/repacking in callback. Preserve SPORT/DMA/SRU and 32 frames. Raw budget 9216 cycles/sample at 450 MHz / 48828.125 Hz = 294912 cycles/block.
+STM32F405 controls device/UI/model transfer, ADSP-21489 real-time DSP, AK4621 stereo ADC/DAC. Internal SRAM 5 Mbit (640 KiB) for hot weights/history/scratch, code and DMA. SDRAM MT48LC16M16 holds cold N2P1 staging and range descriptors in the standalone SDRAM configuration. Production use requires board qualification. One active model, host packing, no runtime allocation/repacking in callback. Preserve SPORT/DMA/SRU and 32 frames. DEV_BOARD budget at 400 MHz / 48828.125 Hz is 8192 cycles/sample or 262144 cycles/block. The isolated 8222 cycles/sample exceeds this budget even before IRQ/DMA.
 
 ## Next: production A2-Full integration
 
-1. Inspect production application LDF, map, DMA, stack/heap and state; transplant verified hot reservations, allocate non-overlapping N2P1 staging (12639 words for fixed image) and ABI save. No test fixture or duplicate reference weights/history in production.
+1. [Application memory layout](docs/nam/production-memory.md) implemented in source. Owner confirmed Debug build on `0b77312`. Fixed SDRAM cc0020 (undefined `pSDSTAT0`) using ADSP-21489 IOP 0x1803. Owner reported Release and SDRAM builds without errors or warnings. Both XML maps passed symbol checks. SDRAM moves 12789 words out of Block 2, leaving 31232 words in mem_block2_pm32_rest. Direct DXE checks and board qualification pending. DEV_BOARD and STEREO schematics agree on MS0. DEV_BOARD initially returned BUSY (5) before SDRAM setup. D2 confirmed -4B (400 MHz). Check D4 timing grade. Confirmed EPCTL=0xF1 (B0SD set), SDSTAT0=8 on entry. SDCTL/SDRRC preset observed before ___lib_setup_c. Standalone SDRAM now handles the exact DEV_BOARD preset destructively. Owner confirmed first READY (2) on 29ea80e with all 12789 words passing. Repeat READY and 100 MHz SDCLK on R5 confirmed. Resetting STM32 after SHARC started restored audio. Verify [active-low audio READY](docs/sharc-dsp.md) with the matching STM32 dev firmware in both startup orders and after a DXE reload. Then profile A2-Full and target at most 7000 cycles/sample before measuring the integrated audio callback with IRQ/DMA.
 2. Review IRQ/ABI ownership and interrupt dispatch. The isolated bridge masks interrupts, assumes scalar primary-register C entry and is non-reentrant. Do not mask an entire audio block blindly.
 3. Coordinate STM32 transport and word order; validate host topology and complete target image before writing hot memory. Load/reset/activate outside callback, no concurrent mutation; safe bypass/failure handling.
 4. Verify integrated Release map and trained-model parity; measure complete 32-frame callback with ISR/DMA contention in simulator and on DEV_BOARD, no underrun/overrun and measured headroom. Production integration is a separate milestone; isolated PASS does not close the production gates.
 
 ## Later
 
-A2-Lite (3 channels, independent pair-plus-tail or scalar schedule against retained reference), A1, further architectures. Multi-preset, hot swap and external cold staging deferred until needed and measured.
+A2-Lite (3 channels, independent pair-plus-tail or scalar schedule against retained reference), A1, further architectures. Multi-preset, hot swap and larger external storage deferred until needed and measured.

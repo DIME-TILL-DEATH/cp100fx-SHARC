@@ -4,6 +4,7 @@
 # CCES build output and workspace metadata
 sharc-cces/Debug/
 sharc-cces/Release/
+sharc-cces/SDRAM/
 .metadata/
 .tmp-*/
 
@@ -14,5 +15,6 @@ sharc-cces/experiments/
 sharc-cces/tests/nam/test_a2_ref
 sharc-cces/tests/nam/test_a2_blob
 sharc-cces/tests/nam/test_a2_scalar
+sharc-cces/tests/nam/test_memory
 sharc-cces/tests/nam/*.exe
 __pycache__/

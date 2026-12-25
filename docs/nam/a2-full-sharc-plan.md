@@ -10,7 +10,7 @@ GPL-3.0-only adaptation of [HX ASM](https://github.com/nocaseguy/hx-stomp-nam/bl
 
 ## Sources and build boundary
 
-[ASM](../../sharc-cces/source/nam/pipeline/nam_a2_full_pipeline.asm), [ABI](../../sharc-cces/source/nam/pipeline/nam_pipeline_abi.asm), [loader](../../sharc-cces/source/nam/pipeline/nam_pipeline_loader.c), [reference LDF](../../sharc-cces/source/nam/pipeline/nam_a2_full_layout.ldf), [packer](../../sharc-cces/source/nam/tools/nam_a2_full_pack.py), [N2P1](a2-full-n2p1-format.md). Both main CCES configurations exclude pipeline until production layout/call policy. ASM instructions and ABI preserved; reference LDF no fixture section, loader no test poison/check; caller must reset. This cleanup is not a new target build/run. Test bridge non-reentrant, masks interrupts, assumes scalar primary-register C entry.
+[ASM](../../sharc-cces/source/nam/pipeline/nam_a2_full_pipeline.asm), [ABI](../../sharc-cces/source/nam/pipeline/nam_pipeline_abi.asm), [loader](../../sharc-cces/source/nam/pipeline/nam_pipeline_loader.c), [application LDF](../../sharc-cces/cp100fx.ldf), [packer](../../sharc-cces/source/nam/tools/nam_a2_full_pack.py), [N2P1](a2-full-n2p1-format.md). Debug, Release and SDRAM link the pipeline with unchanged kernel instructions and ABI. [Application layout and checks](production-memory.md). Caller must reset after load. Test bridge non-reentrant, masks interrupts, assumes scalar primary-register C entry.
 
 ## Owner-run validation
 
@@ -69,7 +69,7 @@ Reference and scalar correct, scalar Full 52933 cycles/sample; C-layer projectio
 
 ## Production integration gates
 
-1. Inspect production application LDF, map, DMA, stack/heap and state; transplant verified hot reservations, allocate non-overlapping N2P1 staging (12639 words for fixed image) and ABI save. No test fixture or duplicate reference weights/history in production.
+1. [Application memory layout](production-memory.md) implemented in source. Pending clean CCES builds, DXE symbol checks, actual MAP review and on-board SDRAM qualification. Confirm the fitted part and MS0 wiring before the standalone SDRAM test.
 2. Review IRQ/ABI ownership and interrupt dispatch. The isolated bridge masks interrupts, assumes scalar primary-register C entry and is non-reentrant. Do not mask an entire audio block blindly.
 3. Coordinate STM32 transport and word order; validate host topology and complete target image before writing hot memory. Load/reset/activate outside callback, no concurrent mutation; safe bypass/failure handling.
 4. Verify integrated Release map and trained-model parity; measure complete 32-frame callback with ISR/DMA contention in simulator and on DEV_BOARD, no underrun/overrun and measured headroom. Production integration is a separate milestone; isolated PASS does not close the production gates.
