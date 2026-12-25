@@ -1,4 +1,5 @@
 # CP100FX — Roadmap
+> [400 MHz profiling](docs/nam/profile-400.md) — opt-in pre-DMA A/B, baseline and dot x2. Host control flow checked with mocks. CCES timing and output comparison pending. Default audio unchanged.
 
 ## Current baseline (25.12.2026)
 

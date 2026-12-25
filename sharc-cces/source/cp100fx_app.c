@@ -7,6 +7,13 @@
 #include "cp100fx_sru_data_routes.h"
 #endif
 
+#if defined(CP100FX_NAM_PROFILE) && CP100FX_NAM_PROFILE
+#if !defined(DEV_BOARD) || !CP100FX_STANDALONE_BRINGUP || CP100FX_AUDIO_BLOCK_FRAMES != 32
+#error NAM profiling requires standalone DEV_BOARD and 32 frames
+#endif
+#include "nam/pipeline/nam_profile.h"
+#endif
+
 static int receive_pair(unsigned int *word0, unsigned int *word1)
 {
 	return cp100fx_platform_ready_receive_spi_pair(word0, word1);
@@ -69,7 +76,10 @@ int main(void)
 
 	nam_pipeline_memory_init();
 
-#if CP100FX_STANDALONE_BRINGUP
+#if defined(CP100FX_NAM_PROFILE) && CP100FX_NAM_PROFILE
+	nam_profile_run();
+	for (;;) { /* Keep READY inactive and results available to CCES. */ }
+#elif CP100FX_STANDALONE_BRINGUP
 	/*
 	 * PCG clocks are running. Start SPORT and DMA after memory setup.
 	 * The codec path runs as a volume-scaled pass-through without STM32

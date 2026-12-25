@@ -5,7 +5,10 @@
 // See repository LICENSE and THIRD_PARTY_NOTICES.md.
 //
 // Complete two-PE pipeline validated in the isolated ADSP-21489 Release
-// simulator harness (25 Dec 2026). Instructions unchanged on relocation.
+// simulator harness (25 Dec 2026). Only the default schedule is validated.
+#ifndef NAM_DOT_X2
+#define NAM_DOT_X2 0
+#endif
 // Code, scratch and fixed MODEL require the HX-style linker reservations.
 // Linked into the application; audio dispatch awaits IRQ/ABI review.
 
@@ -150,6 +153,10 @@ push_sample: F0 = DM(I5, M3);
             M2 = DM(M0, I4);                // -(K*C+1): a DAG1 register, loaded without post-modify
             MODIFY(I4, M1);
             I8 = DM(I4, M1);
+#if NAM_DOT_X2
+            // N2P1 loader enforces K*8. Keep M2 and the guard fetch unchanged.
+            R13 = LSHIFT R13 BY -1;
+#endif
             B1 = B13;                       // this layer's ring, as its writer left it
             L1 = L13;
             I1 = I13;
@@ -157,11 +164,14 @@ push_sample: F0 = DM(I5, M3);
 
             // a = lrelu(bias + mixin * in + w . taps), channels 0,1. The mix-in
             // weights and biases come from the table, a pair of each for a pair
-            // of channels, so that only two instructions a pair use PM.
+            // of channels. Baseline uses two PM read sites per pair, x2 uses three.
             F4 = DM(I4, M3);
             F12 = F15 * F4, F8 = DM(I4, M3), F4 = PM(I8, M11);  // mixin * in; bias; first weights
             F0 = DM(I1, M1);
             LCNTR = R13, DO dot0 UNTIL LCE;
+#if NAM_DOT_X2
+              F12 = F0 * F4, F8 = F8 + F12, F0 = DM(I1, M1), F4 = PM(I8, M11);
+#endif
 dot0:         F12 = F0 * F4, F8 = F8 + F12, F0 = DM(I1, M1), F4 = PM(I8, M11);
             F8 = F8 + F12, F0 = DM(I1, M2);     // and back to the oldest tap
             F12 = F8 * F5;
@@ -170,6 +180,9 @@ dot0:         F12 = F0 * F4, F8 = F8 + F12, F0 = DM(I1, M1), F4 = PM(I8, M11);
             F12 = F15 * F4, F8 = DM(I4, M3), F4 = PM(I8, M11);  // mixin * in; bias; first weights
             F0 = DM(I1, M1);
             LCNTR = R13, DO dot1 UNTIL LCE;
+#if NAM_DOT_X2
+              F12 = F0 * F4, F8 = F8 + F12, F0 = DM(I1, M1), F4 = PM(I8, M11);
+#endif
 dot1:         F12 = F0 * F4, F8 = F8 + F12, F0 = DM(I1, M1), F4 = PM(I8, M11);
             F8 = F8 + F12, F0 = DM(I1, M2);     // and back to the oldest tap
             F12 = F8 * F5, DM(I2, M3) = F9;
@@ -178,6 +191,9 @@ dot1:         F12 = F0 * F4, F8 = F8 + F12, F0 = DM(I1, M1), F4 = PM(I8, M11);
             F12 = F15 * F4, F8 = DM(I4, M3), F4 = PM(I8, M11);  // mixin * in; bias; first weights
             F0 = DM(I1, M1);
             LCNTR = R13, DO dot2 UNTIL LCE;
+#if NAM_DOT_X2
+              F12 = F0 * F4, F8 = F8 + F12, F0 = DM(I1, M1), F4 = PM(I8, M11);
+#endif
 dot2:         F12 = F0 * F4, F8 = F8 + F12, F0 = DM(I1, M1), F4 = PM(I8, M11);
             F8 = F8 + F12, F0 = DM(I1, M2);     // and back to the oldest tap
             F12 = F8 * F5, DM(I2, M3) = F9;
@@ -186,6 +202,9 @@ dot2:         F12 = F0 * F4, F8 = F8 + F12, F0 = DM(I1, M1), F4 = PM(I8, M11);
             F12 = F15 * F4, F8 = DM(I4, M3), F4 = PM(I8, M11);  // mixin * in; bias; first weights
             F0 = DM(I1, M1);
             LCNTR = R13, DO dot3 UNTIL LCE;
+#if NAM_DOT_X2
+              F12 = F0 * F4, F8 = F8 + F12, F0 = DM(I1, M1), F4 = PM(I8, M11);
+#endif
 dot3:         F12 = F0 * F4, F8 = F8 + F12, F0 = DM(I1, M1), F4 = PM(I8, M11);
             F8 = F8 + F12, F0 = DM(I1, M2);     // and back to the oldest tap
             F12 = F8 * F5, DM(I2, M3) = F9;
