@@ -92,3 +92,7 @@ DM 0x5000 writes at 126090/126095 and 127C56; 127C3D–127C56 also uses 2001/501
 ## Stages5/6A FIR and transport anchors
 
 [FIR/IR](fir-ir-reconstruction.md): DM E0000/E000E/E001C 13-word FIR descriptors, runtime chain setup127C2A..127C59 and restart126090..126098. Batch126051..126086 transfers 24 amp and cabinet samples and sums primary/aux outputs. Amp B7E02 -> B7B40, cabinet B7E03 -> B7B28; returns B7DF4/B7DF3 used126207/126233. Active IR E1070/E30A0, amp E44D0; preset IR backing6A002C, parameter backing76602C, 99*8192 and99*512 words. Boot125DF6..125E95, runtime1259C8..125AA0, signed PCM >>8 *1.19e-7f. Exact stream validation and all alternate routes remain open.
+
+## Stage7A sample cores
+
+FL128234..1283BC, ring BCEE8..BD6E7, cursor BD6EA, previous wet BD6E9, waveform table66002A. PH129FDB..12A154, E48D5 loop count, fixed E48F0 + loop E48E4, E48DF feedback, E48E1 coefficient. ER12764F..1278DF core, B7E7E..BBE7D ring, cursor BBE7E, outputs BBE81/82, wet/ramp BBE84/85. [Evidence, interpreter and host reference](modulation-er-reconstruction.md).

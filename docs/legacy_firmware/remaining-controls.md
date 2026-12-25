@@ -198,3 +198,7 @@ See [Ultima cross-reference](ultima-cross-reference.md) for precise matched tabl
 ## Stage 4E refinement
 
 [BiQuad/dynamics](biquad-dynamics-reconstruction.md): peaking helper math and reversed coefficient storage, low shelf120Hz slope0.71, six Preamp tone argument branches, Compressor recurrence and makeup0.007, Amp/output static clip. Partial C reference host PASS25640, no original comparison. Exact legacy math, filter recurrence state ordering and routing remain open.
+
+## Stage7A refinement
+
+[Modulation and ER](modulation-er-reconstruction.md) recovers FL/PH sample cores, single FL interpolated tap and 2048 ring, actual Phaser 4+wire stage count versus GUI4+2*v, ER 30-tap network with 3 diffusers and output taps. Actual limited original-VISA comparison for ER: 236 instructions, 10 states, max output error 5.6324376052074854e-8. C host PASS3935. FL/PH source-assisted only; no target execution.

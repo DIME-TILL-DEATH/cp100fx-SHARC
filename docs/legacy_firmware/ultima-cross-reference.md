@@ -158,3 +158,7 @@ Use the verified source as a guide for CP assembly, with per-block evidence and 
 ## Stage 4E refinement
 
 [BiQuad/dynamics reconstruction](biquad-dynamics-reconstruction.md): peaking coefficient storage order B2,B1,B0,-A2,-A1; master low shelf120Hz slope0.71; six tone arguments verified against CP setter branches. Compressor epsilon found in initialized DM B7E0B/0C (15F79688); envelope/gain consumer and makeup0.007 decoded. Static Amp/limiter reference. Host PASS25640 checks, not original execution. This supersedes earlier uncertainty about epsilon and compressor sample recurrence.
+
+## Stage7A sample-level refinement
+
+[Modulation and ER](modulation-er-reconstruction.md): CP FL one tap, two waveform families; PH actual loop count raw+3 and one fixed stage, ramp applied. CP ER network matches early1 addresses and weights but not input*4; actual 236-instruction restricted interpretation vs network confirms outputs and memory on 10 synthetic states. No U2 wholesale port or bit-exact claim.

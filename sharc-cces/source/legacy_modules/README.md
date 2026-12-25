@@ -11,3 +11,5 @@
 [legacy_filter_dynamics.h](legacy_filter_dynamics.h): first-order LPF/HPF, Gate state and coefficients, Compressor Ratio/Attack/Release controls, independently authored from source-assisted reconstruction. [Evidence, differences and host test](../../../docs/legacy_firmware/ultima-cross-reference.md). Host PASS 18070 checks; exact U2 data comparisons separate. Not a complete or target-equivalent DSP implementation.
 
 [legacy_biquad_dynamics.h](legacy_biquad_dynamics.h): mathematical peaking/shelf, six Preamp tone arguments, peaking-specific SHARC packing, compressor recurrence/makeup and static clip reference. [Evidence](../../../docs/legacy_firmware/biquad-dynamics-reconstruction.md). Actual host PASS25640 checks. No target/legacy execution or production integration.
+
+[legacy_modulation_er.h](legacy_modulation_er.h): FL/PH source-assisted sample cores, ER 30-tap network and wrapper. [Evidence](../../../docs/legacy_firmware/modulation-er-reconstruction.md). Host PASS3935; ER limited original-instruction comparison separately reproducible via tests/legacy/verify_er.mjs. No target execution or production integration.

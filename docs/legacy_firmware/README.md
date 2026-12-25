@@ -70,3 +70,5 @@ Stage 4D: Ultima U2 cross-reference: 1792/1792 amp float words and 250/250 ER/RV
 Stage4E: [Biquad/dynamics](biquad-dynamics-reconstruction.md), host reference 25640 checks PASS. Exact original arithmetic/chain not yet verified.
 
 Stages5/6 milestone A: [FIR/IR](fir-ir-reconstruction.md), three accelerator channels 4096+4096+1024 taps, 24-frame staging, ordinary MONO cabinet sum and input routing, startup/runtime IR storage, 29 static original-data assertions PASS. Exact impulse alignment, timing and alternative modes not verified.
+
+Stage7A: [FL/PH/ER](modulation-er-reconstruction.md), source-assisted modulation cores and original-instruction-compared ER network. Host PASS3935; ER restricted interpreter 236 instructions/10 synthetic states. No original target execution.

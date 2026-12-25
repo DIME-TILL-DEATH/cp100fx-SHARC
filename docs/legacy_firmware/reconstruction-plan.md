@@ -34,3 +34,5 @@ Stage4D: exact U2 matches and source-assisted filter/dynamics reference, 18070 h
 Stage4E: [Biquad/dynamics](biquad-dynamics-reconstruction.md). Coefficient helper and compressor state progress; continue IR/FIR and pre/post routing, then modulation/time effects. Host math tests only, not full stage closure.
 
 Stages5/6 milestone A: [FIR/IR reconstruction](fir-ir-reconstruction.md). Primary/auxiliary long mono IR, independent amp FIR, original 24-frame accelerator batch and sample staging, startup/runtime storage and ordinary pre/post positions. 29 static assertions on original words/geometry. No original timing or impulse response execution; full stages remain open.
+
+Stage7A: [FL/PH/ER](modulation-er-reconstruction.md). FL/PH sample cores, ER core compared to interpreted original parcels. Continue Reverb and Delay. Exact target precision/cadence and modulation table generation open.
