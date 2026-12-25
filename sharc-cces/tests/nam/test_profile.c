@@ -107,40 +107,6 @@ static unsigned long read_word(void)
 	return word;
 }
 
-static void compare(void)
-{
-	enum { N = 48000 };
-	static float weights[12146], history[50960], input[N], output[4][N];
-	nam_a2_state ref;
-	unsigned long *image = nam_pipeline_staging();
-	for (int i = 0; i < 12146; ++i) weights[i] = value(read_word());
-	for (unsigned long i = 0; i < NAM_N2P1_WORDS; ++i) image[i] = read_word();
-	for (int i = 0; i < N; ++i) input[i] = value(read_word());
-	assert(nam_a2_ref_init(&ref, 8, weights, 12146, history, 50960) == 0);
-	nam_a2_ref_process(&ref, input, output[3], N);
-	for (int v = 0; v < 3; ++v) {
-		assert(!nam_pipeline_load(image, NAM_N2P1_WORDS));
-		if (v) nam_profile_prepare(v == 2);
-		nam_profile_variant_v2 = v;
-		nam_reset_c();
-		for (int i = 0; i < N; ++i) output[v][i] = render(input[i]);
-	}
-	assert(!memcmp(output[0], output[1], sizeof(output[0])));
-	for (int v = 1; v < 4; ++v) {
-		const char *names[] = {"baseline", "scheduled", "folded", "reference"};
-		double peak = 0, error = 0, energy = 0;
-		for (int i = 0; i < N; ++i) {
-			double base = output[0][i], diff = output[v][i] - base;
-			assert(isfinite(diff));
-			peak = fmax(peak, fabs(diff));
-			error += diff * diff;
-			energy += base * base;
-		}
-		printf("%s vs baseline: max_abs=%.9g rms=%.9g ESR=%.9g\n",
-		       names[v], peak, sqrt(error / N), energy ? error / energy : NAN);
-	}
-}
-
 /* Independent chronological Core-order oracle for generated target fixtures. */
 static void reference_words(void)
 {
@@ -173,6 +139,5 @@ int main(int argc, char **argv)
 	assert(g_nam_profile.blocks == 120 && g_nam_profile.baseline.changes == 1279);
 	assert(!g_nam_profile.scheduled.mismatches && !g_nam_profile.folded.mismatches);
 	#endif
-	if (argc == 2 && !strcmp(argv[1], "--compare")) compare();
 	return 0;
 }

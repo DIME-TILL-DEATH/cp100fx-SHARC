@@ -10,9 +10,8 @@
 | [sharc-dsp.md](sharc-dsp.md) | STM32 ↔ SHARC SPI protocol, пакеты и runtime параметры |
 | [nam-sharc-porting.md](nam-sharc-porting.md) | Текущая NAM architecture, N2/N2P1, ограничения и production integration |
 | [nam/production-memory.md](nam/production-memory.md) | Размещение NAM, границы SRAM, профиль SDRAM и проверка DXE |
+| [nam/trained-abi.md](nam/trained-abi.md) | Folded, сравнительные ядра, trained parity и ABI contract |
 | [nam/audio-isr.md](nam/audio-isr.md) | Baked NAM listening test, persistent Audio ISR measurement and foreground telemetry API |
-| [nam/profile-400.md](nam/profile-400.md) | DEV_BOARD 400 МГц, тест Release, аппаратные результаты и расчёт запаса |
-| [nam/a2-full-sharc-plan.md](nam/a2-full-sharc-plan.md) | Проверенный A2-Full pipeline, PASS, SRAM map и открытые production gates |
 | [nam/a2-full-n2p1-format.md](nam/a2-full-n2p1-format.md) | N2P1 image format, фиксированные адреса, проверка и загрузка |
 | [nam/a2-binary-format-v1.md](nam/a2-binary-format-v1.md) | N2 v1: 40-byte 32-bit header, A2 shape validation, CRC and target-side loader |
 | [nam/a2-lite-math-mapping.md](nam/a2-lite-math-mapping.md) | A2-Lite math graph, Core weight contract, memory sizing and SHARC optimization questions |
@@ -44,7 +43,6 @@
 
 - [NAM porting plan](nam-sharc-porting.md)
 - [A2-Lite math mapping](nam/a2-lite-math-mapping.md)
-- [A2-Full SHARC: validated pipeline](nam/a2-full-sharc-plan.md)
 - [N2P1 segmented format](nam/a2-full-n2p1-format.md)
 
-- [Trained A2-Full target validation and IRQ/ABI review](nam/trained-abi.md) — opt-in fixture generation, pending target checks and source audit.
+- [Trained A2-Full target validation and IRQ/ABI review](nam/trained-abi.md) — подтверждённый trained PASS, opt-in comparison, ABI contract.

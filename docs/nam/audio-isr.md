@@ -1,6 +1,6 @@
 # Folded A2-Full: audio listening test and persistent ISR measurements
 
-Branch feature/nam-audio-isr starts from dev e4edee4 (PR #7). Owner confirmed initial Release target audio run (ac38b38), good audible NAM and measured handler below budget. Long warm-restart audio run subsequently passed all measured DMA/deadline indicators; current MAP inspection remains pending. No changes to STM32, SPORT/PCG/SRU routing, DMA buffer geometry, sample rate or shared SPI protocol.
+Branch feature/nam-audio-isr starts from dev e4edee4 (PR #7). Owner confirmed initial Release target audio run (ac38b38), good audible NAM and measured handler below budget. Long warm-restart audio run passed all measured DMA/deadline indicators; [Release MAP verified](production-memory.md). No changes to STM32, SPORT/PCG/SRU routing, DMA buffer geometry, sample rate or shared SPI protocol.
 
 ## Local baked model
 
@@ -16,7 +16,7 @@ Or supply a local compatible .nam or ZIP member via --member. The ignored output
 
 ## Build and startup
 
-On this bench branch only, **Release** .cproject C compiler sets CP100FX_NAM_AUDIO_TEST=1; ASM uses the normal folded-only path. Debug and SDRAM defaults remain gain-only. The listening flag requires standalone DEV_BOARD, 32 frames, no comparison profile. Generate the header first, refresh, clean, build Release, check MAP then load Release DXE. No SDRAM needed: internal staging 12789 words, baked const 12639 words in existing nam_test_init -> mem_block2_pm32_rest, leaving a calculated 5804 words in that bank's rest region before additional allocations. Two aligned 32-word float buffers plus diagnostics are additional; exact placement must be verified via MAP. No external CRT initialization. The historical trained profile retains its own independent flags and data.
+**Opt-in:** manually set CP100FX_NAM_AUDIO_TEST=1 for C Compiler in Release, not ASM. All checked-in configurations default to gain-only and do not require a fixture. ASM uses folded-only path. The listening flag requires standalone DEV_BOARD, 32 frames, no comparison profile. Generate the header first, refresh, clean, build Release, check MAP then load Release DXE. No SDRAM needed: internal staging 12789 words, baked const 12639 words in existing nam_test_init -> mem_block2_pm32_rest, leaving 5804 words in that region, verified in [Release MAP](production-memory.md). Audio float buffers and diagnostics are in Block 1. No external CRT initialization. The historical trained profile retains its own independent flags and data.
 
 main initializes platform and memory, copies the canonical baked image into staging, checks header CRC and loader validity, prepares folded once, resets, processes 224 x 32 zero samples before DMA (7168 > receptive field 6347). READY remains high and master volume muted. Then starts DMA, sets existing master volume 32, waits 64 audio blocks and asserts READY low for STM32 codec startup. No active model mutation after starting SPORT. If load/prewarm fails, fall back to existing gain-only path; verify status before attributing sound to NAM.
 
@@ -59,47 +59,17 @@ At 400 MHz on DEV_BOARD: budget=262144 cycles, 8192/sample, 655.36 us. Load (%)=
 
 ## Acceptance
 
-1. Build Release from branch with local fixture; inspect MAP (baked section, workspace, scratch, hot pools, stack/heap/DMA) and confirm correct DXE. No changes required to STM32 if matching DEV_BOARD READY firmware already installed.
+1. Enable the optional listening define, generate fixture, build Release; recheck MAP if code or layout changes. No changes required to STM32 if matching DEV_BOARD READY firmware already installed.
 2. Run with low analog volume, verify status=2, CRC, blocks grow, MODE1 before/after equal, both outputs audible, compare dry monitor. Test quiet, chords, transients, and silence.
 3. Run several minutes without breakpoints. Capture full cp100fx_audio_perf, NAM counters, MAP. Expected core_hz=400000000 and budget_cycles=262144. Require zero sustained deadline/ownership indicators and mode1 failures, peak below budget with margin; distinguish initial DMA phase observations from repeated errors. If counters nonzero, inspect phase and linked dispatcher before modifying kernel.
 4. Repeat same optimized Release without NAM define for real gain-only baseline. Use snapshot/reset from foreground in later control integration; do not read external SDRAM in ISR.
-5. Before merge remove temporary .cproject listening define or retain as separate optional configuration per owner; do not make a local ignored model required by default production build. Preserve permanent instrumentation.
+5. Remove the local listening define after testing; checked-in .cproject has it off. Preserve permanent instrumentation.
 
-Host regression test_audio_perf covers PLL/budget, unsigned tick wrap, average/peak, over-budget, repeated half and late-entry, pathological sum protection. Local C arithmetic copy passed with GCC and UBSan; no full repo/CCES or hardware run was performed by the implementing agent; owner's hardware report follows. The exact SHARC handler instructions, DMA index interpretation, and new timing are target gates.
+Host regression test_audio_perf covers PLL/budget, unsigned tick wrap, average/peak, over-budget, repeated half and late-entry, pathological sum protection. Local C arithmetic copy passed with GCC and UBSan; no full repo/CCES or hardware run was performed by the implementing agent; owner's hardware report follows. The owner's integrated hardware reports establish measured timing and observed DMA stability for the tested build; the independent gain-only baseline has not been reported.
 
-## First real audio target result (owner, 25 Dec 2026, ac38b38)
+## First audible run (25 Dec 2026, ac38b38)
 
-Owner reports audio is working and sounds good. Release baked Peavey 5150 Full, status=2, CRC=3914360977 (0xE9506891). NAM blocks=44713, clips=0, MODE1 before/after=16848896 (0x01011800). No claim of independent listening or per-sample parity in this real audio run. Previous trained numerical parity remains the isolated v3 test on a different model.
-
-| cp100fx_audio_perf v1 field | Observed |
-|---|---:|
-| sequence | 89426 |
-| core_hz | 400000000 |
-| budget_cycles | 262144 |
-| blocks | 44713 |
-| last_cycles | 230288 |
-| min_cycles | 230285 |
-| max_cycles | 230334 |
-| avg_256_cycles | 230293 |
-| window_max_cycles | 230300 |
-| windows | 174 |
-| last_handler_cycles | 230400 |
-| max_handler_cycles | 230444 |
-| handler_over_budget | 0 |
-| last_period_cycles | 262142 |
-| max_period_cycles | 440037 |
-| over_budget | 0 |
-| late_entry | 1 |
-| repeated_half | 1 |
-| rx_reused | 1 |
-| tx_active_at_pack | 1 |
-| tx_active_after_pack | 1 |
-| entry_mode1, exit_mode1 | 0x01011800 |
-| mode1_failures | 0 |
-
-44713 blocks = 1430816 mono NAM samples, 29.3031 s of nominal audio. Peak near-return body 576.11 us, 7201.375 cycles/sample, 87.9074% of block budget; last completed window average body 87.8498%. Absolute measured headroom 31700 cycles/block (79.25 us; 990.625 cycles/sample). With 10% total budget reserve, additional measured work is bounded by 5485 cycles/block (13.7125 us; 171.40625 cycles/sample), before accounting for dispatcher/final publication costs not timed. Relative to historical isolated folded max 227805, the observed max delta is 2639 cycles/block; not a controlled isolation of ISR overhead because fixture, code layout and DMA environment differ.
-
-First audible integration and actual C-ISR MODE1 observations successful. Deadline counters zero, but DMA/late-entry indicators each equal one; max entry period 440037 cycles = 1100.0925 us (1.679 budgets). Their correlation, cause and whether debugger halt/startup was involved cannot be established from aggregate counters. Not a clean zero-event DMA acceptance. Next cold run without breakpoints for several minutes; capture coherent stats once at end, or request reset at a block boundary and measure a fresh uninterrupted epoch. If these indicators recur, check RX/TX phase, index boundary and actual dispatcher before changing kernel. No target code changes made for this report. MAP, both-channel/dry check and true gain-only Release CPU baseline still not reported. Do not equate body timing with vector-to-RTI or assume all 31700 cycles are safe for additional effects.
+Owner reported good sound, CRC E9506891, status 2, 44713 blocks, no clipping, no MODE1 or measured deadline failures. Near-return maximum 230444 cycles/block (87.9074%, 31700 spare). Each late_entry/repeated_half/rx_reused/tx_active_at_pack/tx_active_after_pack counter = 1, max period 440037 cycles. Cause unknown; not reproduced during the long warm-restart run. Keep 230444 as the conservative measured peak, not WCET. Full first report: [pinned pre-cleanup document](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/blob/2cb873db506e95479b39e370740369cdf639d23b/docs/nam/audio-isr.md#first-real-audio-target-result-owner-25-dec-2026-ac38b38).
 
 ## Long warm-restart target run (owner, 25 Dec 2026)
 
@@ -134,4 +104,4 @@ Owner reports approximately ten minutes of operation after a warm restart with i
 
 36023872 mono NAM samples. Max near-return body 576.035 us = 7200.4375 cycles/sample, 87.8960% budget. Headroom 31730 cycles/block (79.325 us; 991.5625 cycles/sample). At 10% reserved total budget, additional measured work <=5515 cycles/block (172.34375 cycles/sample), less any untimed dispatcher/final publication costs. For planning use the conservative observed peak across both runs 230444 cycles/block, absolute headroom 31700, <=5485 additional cycles to 10% reserve, not a proven WCET. Max ISR entry period 262146 is 2 ticks above nominal; min period not recorded. Measured body range 17 ticks. Sequence equals 2*blocks, NAM and audio block counts agree. No measured deadline violations or DMA phase anomalies. Initial single event did not recur, its cause remains unknown.
 
-**Standalone baked audio stability PASS for the tested configuration.** Warm restart verified with internal staging; does not qualify SDRAM warm restart, arbitrary models, or dynamic model activation. Preserve single ISR and current mask; no further nested ISR investigation required for this milestone. Current Release MAP, explicit dry/wet or channel A/B report and gain-only timing baseline remain unreported. Do not claim exact vector-to-RTI measurement or hardware proof of all register preservation. Next production milestone: safe STM32 transport and activation, preserving timing instrumentation; remove/segregate temporary baked Release flag before merge. No code change for this report.
+**Standalone baked audio stability PASS for the tested configuration.** Warm restart verified with internal staging; does not qualify SDRAM warm restart, arbitrary models, or dynamic model activation. Preserve single ISR and current mask; no further nested ISR investigation required for this milestone. [Current Release MAP](production-memory.md) verified; explicit dry/wet or channel A/B and gain-only timing baseline remain unreported. Do not claim exact vector-to-RTI measurement or hardware proof of all register preservation. Next production milestone: safe STM32 transport and activation, preserving timing instrumentation; the temporary baked Release flag is removed from checked-in .cproject. No code change for this report.

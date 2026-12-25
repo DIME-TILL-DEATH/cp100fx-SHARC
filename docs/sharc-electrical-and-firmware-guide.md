@@ -1,6 +1,6 @@
 # CP100FX Rev. 3A: SHARC, codec и руководство для прошивки DSP
 
-> **Статус:** базовый аудиотракт DEV_BOARD PN_EB_V1A проверен владельцем: после запуска SHARC из CCES в standalone-режиме слышен сигнал на выходе наушников. Текущий этап — разработка NAM и подключение внешней SDRAM, а не аппаратный bring-up. Ниже сохраняются схемные сведения и аппаратные ограничения; не трактуйте старые вопросы bring-up как текущие задачи.
+> **Статус:** базовый аудиотракт DEV_BOARD PN_EB_V1A проверен владельцем: после запуска SHARC из CCES в standalone-режиме слышен сигнал на выходе наушников. Folded A2-Full подтверждён в реальном аудио; следующий этап — передача/активация NAM от STM32. [Текущий статус](nam/audio-isr.md), [SDRAM](nam/production-memory.md). Ниже сохраняются схемные сведения и аппаратные ограничения; не трактуйте старые вопросы bring-up как текущие задачи.
 > STM32 reference: [pangaea_cp100fx/dev](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/tree/dev); особенно [main.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/main.cc), [sharc.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/sharc.cc), [gpio.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/gpio.cc) и [codec.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/codec.cc).
 
 

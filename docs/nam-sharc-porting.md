@@ -1,6 +1,6 @@
 # NAM → SHARC: архитектура и текущий план
 
-Цель — real-time NAM на ADSP-21489 без изменения подтверждённого аудиотракта DEV_BOARD. [Профиль при 400 МГц](nam/profile-400.md) содержит замеры на плате и инструкцию для текущей Release. [Исторический результат симулятора](nam/a2-full-sharc-plan.md) использует бюджет 450 МГц.
+A2-Full folded подтверждён в реальном аудиотракте DEV_BOARD. [Аудио и загрузка DSP](nam/audio-isr.md), [численная проверка и ABI](nam/trained-abi.md), [карта памяти](nam/production-memory.md). Следующая задача — транспорт/активация STM32.
 
 ## Поток модели
 
@@ -12,4 +12,4 @@ DEV_BOARD ADSP-21489 (-4B, 400 MHz), two-PE SHARC SIMD, 5 Mbit SRAM, different e
 
 ## Исходники и этапы
 
-`sharc-cces/source/nam/`: independent reference, scalar for Lite, N2 loader, host converters/packer, `pipeline/` validated ASM/ABI and loader linked in all [application builds](nam/production-memory.md), audio inference disabled. Release starts normal audio by default. Only the opt-in NAM profile stops before DMA. Host regression tests retained; old target projects/runner/failed SIMD retired ([history](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/tree/b01bc07e191fd6696a3228c5e411615795f15c47)). Reference compared with [NeuralAmpModelerCore](https://github.com/sdatkinson/NeuralAmpModelerCore). Do not use simulated instruction count instead of measured cycle count, or isolated result instead of hardware deadline. Next production MAP/SDRAM verification, IRQ/STM32/real model/audio validation, then Lite separate 3ch schedule, A1 and further. [ROADMAP](../ROADMAP.md).
+`sharc-cces/source/nam/`: независимый reference, scalar для Lite, N2 loader, host converters/packer, folded ASM/ABI + loader. Opt-in baked listening подтверждён, штатная сборка без флага gain-only; model transport pending. Baseline/scheduled оставлены в сравнительном профиле. [ROADMAP](../ROADMAP.md).
