@@ -100,3 +100,7 @@ FL128234..1283BC, ring BCEE8..BD6E7, cursor BD6EA, previous wet BD6E9, waveform 
 ## Stage7B time-effects anchors
 
 [Reverb](reverb-reconstruction.md): setup dispatch12B42B, runtime12B4B3, Default12AD27, Hall1286BC, Room12C133, Plate12A462, Spring12CB10, Gate/Reverse12B731; mode tables DM80A405..80A410, ring80A412..83A411, cursor83A478; predelay ring78268A..786689. [Delay core](delay-core-reconstruction.md): 1270AB..127337; reverse1271D7..127248, HPF/LPF feedback127255..1272B4, D2/pan/write1272B5..127337. Static anchors, not complete verified function semantics.
+
+## Stage7D Reverb verified windows
+
+Original layout windows1284B8..1286AD (Hall),12BF50..12C122 (Room),12A290..12A451 (Plate),12B523..12B71E (Gate/Reverse); exact96-word comparison DM83A418..83A477. Spring Time12CAA7..12CB07, BD7F6..FC. Core windows1286BC..128E56,12C133..12CA62,12A462..12AA2F,12CB10..12D0D5,12B731..12BF2F (end exclusive). F4 input, phase83A412, cursor83A478, A/B C00C8/C00C9. Actual modulo196608 in restricted interpreter. [Evidence/tests](reverb-reconstruction.md). Default and wrapper open.

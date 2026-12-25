@@ -168,3 +168,7 @@ Use the verified source as a guide for CP assembly, with per-block evidence and 
 [Reverb](reverb-reconstruction.md): 72/73 distinct per-mode sign-masked literal magnitudes match CP (Hall 11/11, Room15/15, Plate9/9, Gate/Reverse20/20, Spring17/18). CP Default is a distinct network, not U2 early1; shared tables do not imply shared full execution. [Delay core](delay-core-reconstruction.md): CP reverse has three multiplicative fades, foreground HPF and LPF operate independently on selected first tap and write same feedback variable. Preserve CP float ring, 24k and routing differences. Full executable kernels still open.
 
 Stage7C: Owner requested correcting CP Delay HPF/LPF overwrite. [Delay sample core](delay-core-reconstruction.md) implements serial feedback HPF→LPF, preserves old overwrite only for diagnostic parity. Same 24k and ring/other controls, no U2 wholesale port. Restricted original comparison and separate corrected host impulse test.
+
+## Stage7D refinement
+
+[Reverb](reverb-reconstruction.md): mathematical kernels for Hall/Room/Plate/Spring/Gate/Reverse compared to actual restricted original instruction windows. Plate A10/B11 active taps confirmed with22 isolated probes; Spring missing44/127 literal folded with input gain10. Six mode networks verified on66 states, including all ring cells; layout tables and Spring Time sweep pass. JS model and original-window C fixtures, no compiled C port or production integration. Default separate.

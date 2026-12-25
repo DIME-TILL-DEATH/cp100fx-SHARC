@@ -44,6 +44,10 @@
 
 - Owner explicitly classifies original Delay HPF/LPF overwrite as defect; normal reconstructed entry uses serial HPF→LPF, original overwrite diagnostic only. [Delay core](docs/legacy_firmware/delay-core-reconstruction.md) implements explicit fractional taps, Reverse fades, separate histories, pan/mix, cursor and ring update, 24k coefficient helper (48000 literal). No change to other behaviors or production. Restricted original SW1271D7..127337 interpreter 40 cases max 3.0965266129001634e-8 (four modulo calls abstracted), actual C fixture and corrected 8192-tick impulse; host PASS34536 normal and ASan/UBSan. Phase/table, hold/tails wrapper and actual remainder helper remain open. Next Reverb mode kernels.
 
+### Stage7D — Reverb six mode networks verified in restricted VISA windows
+
+- [Reverb](docs/legacy_firmware/reverb-reconstruction.md): six mathematical sample kernels types1..6 compared with actual initialized SW parcels,66 synthetic single-tick states, max output2.3301746199244633e-7 and full-ring4.76837158203125e-7. Five mode layouts x128 explicit Size scales (640 runs,61440 exact words); Spring Time128x7 max6.424988241438001e-8. Plate A10/B11 active taps independently confirmed22 probes; Spring44/127 folded with input gain10. Ring196608 words, real original modulo decoded. Saved JS reference/interpreter and six C fixtures. No compiled Reverb C port, Default type0, full outer wrapper, 40-bit target parity or target execution. Next translate six verified networks into isolated C and test fixtures/long impulses, then Default and wrapper. Context checkpoint; no production/NAM/STM32 changes.
+
 ## Сохранённый контекст интеграции NAM (из dev)
 
 > **Этап 1.** В основную сборку добавлены размещение A2-Full и конфигурация SDRAM. [Карта и проверка](docs/nam/production-memory.md). Сборки Debug, Release и SDRAM подтверждены владельцем. Обе MAP проверены. Инициализация SDRAM и тест 12789 слов на DEV_BOARD подтверждены. Повторный READY и SDCLK 100 МГц подтверждены. Открыты проверка DXE и [отложенная проверка холодного старта AK4621 через READY](docs/sharc-dsp.md). Изолированный результат ниже относится к предыдущему этапу.

@@ -57,3 +57,44 @@ CP type0 core 12AD27..12AF2A has its own phase80A3F6, modulation step C012C, tab
 - Spring helper12CAA7..12CB0F writes BD7F6..BD7FC. U2 seven candidate equations in order: (127-v)/127^2+1/127; 21*v/127^2+71/127; 19*v/127^2+75/127; 20*v/127^2+76/127; 17*v/127^2+83/127; 16*v/127^2+87/127; 13*v/127^2+95/127. CP literal fingerprints support these; complete operand and parallel-store tracing still required. No claim exact conversion arithmetic.
 - Diffusion .7*(1-v/127), Detune phase step 1e-7 + v*3.937007875e-7 (12B395..12B3AC). Extra Reverb cases11/12 still open.
 - Next: reconstruct separate per-mode kernels with restricted instruction comparison where feasible; trace Default coefficient generation and exact damping/time behavior; validate full ring wrap, sign/order and IRs. No C port, new host test, full interpreter comparison, CCES or hardware result in this checkpoint.
+
+
+## Stage7D — six mode kernels compared with original VISA windows
+
+Original MONO LDR Git blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. Executable mathematical network references for types 1..6 and the original instruction-window comparison are in [verify_reverb.mjs](../../sharc-cces/tests/legacy/verify_reverb.mjs), using [visa_window.mjs](../../sharc-cces/tests/legacy/visa_window.mjs). These independently evaluate the recovered network and the initialized original instruction parcels, compare both output samples and every cell of the original rotating ring after one tick. This is stronger evidence than literal/table fingerprints, but NOT full LDR execution, CCES simulation, hardware verification, or a compiled C port.
+
+### Layout and controls
+
+For Hall/Room/Plate/Gate/Reverse, execute the original layout windows at1284B8..1286AD, 12BF50..12C122, 12A290..12A451, 12B523..12B71E respectively (end exclusive). Supply explicit float32 size factor 0.3+5.7*(v/127)^2 in F4, not the original size setter. All128 control values for each of five modes, 640 runs and **61440 exact integer-word comparisons**: all96 words DM83A418..83A477 including untouched padding seeded with sentinel. Layout steps 471/623/535/524/524 respectively. Active delay lengths and tap tables from original initialized DM; integer conversion truncates float32 products. First segment begins at13, each end=start+length, following segment begins at end+1. DM83A458..83A475 are successive end/next-start pairs. The last injection base is the next start after segment14. Hall/Plate/Gate/Reverse mod offsets195/228 times scale; Room159/189. Gate and Reverse use distinct 8-entry injection shift tables. Plate has one active shift1953*scale.
+
+Spring Time helper12CAA7..12CB07 (end exclusive) independently interpreted for128 wire values and compared with all seven equations in preceding section: **896 coefficient comparisons**, maximum abs error6.424988241438001e-8. These equations are now verified for the tested float32 domain. The full Reverb size/time/damping setter path and Default-specific transforms are not part of this test.
+
+### Original processing windows and results
+
+| Type | Mode | SW start..exclusive end | Instructions in fixture | States | Max abs output error | Max abs ring error |
+|---:|---|---|---:|---:|---:|---:|
+|1|Hall|1286BC..128E56|787|11|9.758923935621056e-8|4.0978193283081055e-7|
+|2|Room|12C133..12CA62|934|11|1.1341048322677239e-7|3.725290298461914e-7|
+|3|Plate|12A462..12AA2F|602|11|7.168705451476853e-8|4.0978193283081055e-7|
+|4|Spring|12CB10..12D0D5|617|11|2.3301746199244633e-7|4.76837158203125e-7|
+|5|Gate|12B731..12BF2F|757|11|1.5432431865747276e-7|2.384185791015625e-7|
+|6|Reverse|12B731..12BF2F|761|11|1.5432431865747276e-7|2.384185791015625e-7|
+
+Total66 synthetic single-tick states. Each comparison covers both outputs and all196608 float words (768 KiB) in DM80A412..83A411, including untouched cells. Test varies initial ring signal, cursor including wrap, size factor and phase, with explicit controls. Core F4 input; phase DM83A412 (outside ring), cursor83A478, output A/B C00C8/C00C9, Time80A400, Diffusion80A401, damping pair80A402/403, modulation width80A3FF. A/B names do not assert physical channel labeling. Gate/Reverse width zero as in original mode setup. Independent network includes three diffusers, modulated fractional reads, damping/return paths and output weights; Spring fixed offset network. No mocked modulo in these windows: original reciprocal multiply 0xAAAAAAAB, unsigned high product, shift and subtraction implement wrap modulo196608. UUF uses upper32 of unsigned product without signed-fraction left shift (ADI [SHARC programming reference](https://www.analog.com/media/en/dsp-documentation/processor-manuals/ADSP-2136x_2137x_214xx_pgr_rev2.4.pdf), fractional multiplier discussion). Interpreter handles observed arithmetic, DM moves, parallel old operands, conditional branches with delay slots and counted loops; synthetic stack and ABI registers; strict missing DM read checks. It is intentionally limited, not a general SHARC simulator; flags, float32 rounding versus original extended precision, and full calling environment are not exhaustively modeled.
+
+### Two refinements to U2 comparisons
+
+- Plate has 11 allocated taps per output, but A uses only10 (last coefficient zero) and B uses11. **22 independent unit-tap probes** of actual Plate instruction window confirm weights, other output zero in this isolated condition. A weights /127: 64,-64,48,-64,48,-64,48,64,-64,48,0. B: 64,-64,48,64,-64,48,-64,64,48,-64,48. Preserve actual CP asymmetry; do not normalize it or copy U2 output sum. This supersedes earlier generic 11-output statement.
+- Spring previously unmatched44/127 is accounted for by folded input gain: 10*(44/127) = 3.4645669 (405DBB78 at12CBC1); unscaled input for this network is supplied in F4, stored at23470 with gain10, and the subsequent accumulator follows the folded law. Static 72/73 literal count remains historically correct, but missing literal is no longer evidence of a different coefficient.
+
+### Reproduce and continue
+
+Run from SHARC repo root (path to pinned STM32 LDR as appropriate):
+
+```sh
+node sharc-cces/tests/legacy/verify_reverb.mjs ../pangaea_cp100fx/src/application/Pangaea_CP100FX_1.ldr
+```
+
+The test function was actually executed in the JS analysis runtime on pinned LDR data; Node CLI wrapper is provided for local reproduction (not separately executed here). Git blob check rejects a different LDR. [legacy_reverb_fixtures.h](../../sharc-cces/tests/legacy/legacy_reverb_fixtures.h) stores original-window fixture outputs and all final touched ring-cell values for six modes (seed1, scale1, cursor196000, phase.31, x.12, Time.55, Diffusion.4, damping.65/.35, width255 except Gate/Reverse zero, Spring Time wire19). Seeded ring value at index i is float32(sin(i*.071+1)*.4). Offsets in fixtures are relative to cursor. The JSON from verifier contains corresponding fixture cells. Use them for a subsequent independent C reference regression; the header is a fixture, not a C DSP kernel. Scripts and fixtures are research-only.
+
+Next: port these six tested mathematical networks to isolated C with fixtures, full-ring state and long impulse tests; separately recover CP Default type0 (12AD27 onward), outer phase/cursor advance (12B4CC onward), pre-delay, enable/tails and exact parameter dispatch. No C port, target equivalence or production integration claimed for Stage7D.
