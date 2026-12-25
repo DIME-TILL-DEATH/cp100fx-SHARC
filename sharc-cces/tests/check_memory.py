@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Check CCES elfsyms addresses against the CP100FX word-addressed layout."""
+"""Check CCES elfsyms addresses against the CP100FX word-addressed layout; accepts MAP XML or DXE via elfsyms."""
 import argparse
 import re
 import subprocess
+import xml.etree.ElementTree as ET
 
 
 def check(values, external):
     def within(name, first, last):
         value = values.get(name)
         if value is None:
-            raise ValueError(f"{name} missing from elfsyms output")
+            raise ValueError(f"{name} missing from symbol table")
         if not first <= value <= last:
             raise ValueError(f"{name} = {value:#x}, expected {first:#x}..{last:#x}")
         return value
@@ -46,21 +47,54 @@ def check(values, external):
     return lengths
 
 
+def map_values(root):
+    """Read MAP symbols and validate actual input intervals in each bank."""
+    values = {s.attrib["name"]: int(s.attrib["address"], 16)
+              for s in root.iter("SYMBOL")}
+    for memory in root.iter("MEMORY"):
+        first = int(memory.attrib["start_address"], 16)
+        limit = int(memory.attrib["end_address"], 16) + 1
+        ranges = []
+        for section in memory.findall("./OUTPUT_SECTIONS/OUTPUT_SECTION"):
+            for item in section.findall("./INPUT_SECTIONS/INPUT_SECTION"):
+                size = int(item.attrib["size"], 16)
+                start = int(item.attrib["start_address"], 16)
+                if size:
+                    if not first <= start < start + size <= limit:
+                        raise ValueError("input section outside " + memory.attrib["name"])
+                    ranges.append((start, start + size))
+        ranges.sort()
+        if any(a[1] > b[0] for a, b in zip(ranges, ranges[1:])):
+            raise ValueError("overlapping inputs in " + memory.attrib["name"])
+    return values
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("dxe")
+    parser.add_argument("dxe", help="CCES .dxe or .map.xml")
     parser.add_argument("--external", action="store_true")
     parser.add_argument("--elfsyms", default="elfsyms")
     args = parser.parse_args()
-    output = subprocess.check_output([args.elfsyms, args.dxe], text=True)
-    values = {key: int(value, 16) for key, value in re.findall(
-        r"(?m)^\s*(\w+)\s*=\s*(0[xX][0-9a-fA-F]+)", output)}
+    if args.dxe.lower().endswith(".xml"):
+        try:
+            root = ET.parse(args.dxe).getroot()
+            values = map_values(root)
+        except (ET.ParseError, OSError, ValueError, KeyError) as exc:
+            parser.error(str(exc))
+        for memory in root.iter("MEMORY"):
+            print(memory.attrib["name"], "used/free words",
+                  int(memory.attrib["words_used"], 16),
+                  int(memory.attrib["words_unused"], 16))
+    else:
+        output = subprocess.check_output([args.elfsyms, args.dxe], text=True)
+        values = {key: int(value, 16) for key, value in re.findall(
+            r"(?m)^\s*(\w+)\s*=\s*(0[xX][0-9a-fA-F]+)", output)}
     try:
         lengths = check(values, args.external)
     except ValueError as exc:
         parser.error(str(exc))
     print("Linker lengths in words", lengths)
-    print("CP100FX symbol placement OK. DM word addresses from DXE:")
+    print("CP100FX symbol placement OK. DM word addresses:")
     for symbol in ("nam_pool1_reservation", "ldf_stack_space", "ldf_heap_space",
                    "_NAM_IN", "nam_model_reservation", "nam_abi_start",
                    "cp_dma_start", "nam_pool3_reservation", "_nam_workspace"):

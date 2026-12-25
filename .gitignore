@@ -22,3 +22,7 @@ __pycache__/
 
 # Local model-derived target fixture (weights and reference samples)
 sharc-cces/source/nam/pipeline/nam_trained_fixture.h
+
+# Local model-derived listening fixture (do not publish third-party weights)
+sharc-cces/source/nam/pipeline/nam_audio_fixture.h
+sharc-cces/tests/nam/test_audio_perf

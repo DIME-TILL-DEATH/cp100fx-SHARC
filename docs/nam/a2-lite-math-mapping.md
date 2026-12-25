@@ -88,7 +88,7 @@ The exact minimum ring storage (no power-of-two expansion or mirrored tail) is:
 
 This is only the mathematical minimum for per-sample ring histories. Block-oriented mirrored rings, scratch buffers, alignment, DMA buffers, code placement and memory-bank constraints add overhead. Core's default fast path uses power-of-two rings with a mirrored tail for block processing; that is an optimization candidate, not an automatic choice for our SHARC layout.
 
-The local ADSP-21489 project-LDF link test showed that the A2-Full 50,960-word history cannot be placed as one object: the largest internal block is 49,152 words. A2-Full therefore uses a segmented API: 23 independent layer rings plus a separate 128-word head ring. The largest individual layer ring is 9,568 words. The reference layout has since been linked together with the current application and run in the simulator; see [a2-full-sharc-plan.md](a2-full-sharc-plan.md#verified-placement--passing-release-map). The optimized Full pipeline has subsequently passed its isolated Release map and simulator gates; production fit remains open.
+The local ADSP-21489 project-LDF link test showed that the A2-Full 50,960-word history cannot be placed as one object: the largest internal block is 49,152 words. A2-Full therefore uses a segmented API: 23 independent layer rings plus a separate 128-word head ring. The largest individual layer ring is 9,568 words. The reference layout has since been linked together with the current application and run in the simulator; see [memory map](production-memory.md). Full folded is now validated in real audio.
 
 A2-Full weights are 12,146 words and fit as a standalone object in the project LDF. A2-Full history totals 50,960 words. Do not infer that weights + history fit simply because their aggregate is below nominal 5 Mbit SRAM; the physical memory is divided into blocks with different PM/DM capabilities and reserved runtime regions.
 
@@ -109,7 +109,7 @@ Compare cycles/sample, memory traffic, code size and numerical error. Do not ass
 
 ### A2-Full (8 channels)
 
-The 8-channel continuous HX-style paired-output pipeline is adapted and validated on ADSP-21489: 8221 cycles/sample in isolated Release simulator. See [A2-Full result](a2-full-sharc-plan.md). Full uses an even-channel schedule; do not repeat discarded SIMD experiments or assume this kernel supports Lite.
+Full folded is validated on ADSP-21489 at 400 MHz; see [real audio result](audio-isr.md) and [comparison](trained-abi.md). Full uses an even-channel schedule; do not repeat discarded SIMD experiments or assume this kernel supports Lite.
 
 ### Ring buffers and block size
 

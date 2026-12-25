@@ -1,19 +1,11 @@
 # cp100fx-SHARC
 
-Прошивка ADSP-21489 для CP100FX. Основной проект [sharc-cces/](sharc-cces/). STM32F405 управляет устройством, SHARC обрабатывает аудио, AK4621 — стерео ADC/DAC. Базовый аудиотракт DEV_BOARD PN_EB_V1A подтверждён владельцем на устройстве.
+Прошивка ADSP-21489 для CP100FX. [CCES project](sharc-cces/), STM32F405 управляет устройством, SHARC выполняет real-time DSP, AK4621 — стерео ADC/DAC. DEV_BOARD PN_EB_V1A подтверждена на плате.
 
-**[Профиль A2-Full при 400 МГц](docs/nam/profile-400.md)**. По умолчанию Release запускает штатный аудиотракт без NAM. Профиль включается отдельно. На DEV_BOARD вариант folded занял максимум 227 805 тактов из 262 144 на блок (запас 13,10%). На синтетической модели выход совпал с baseline побитно. Проверка обученных весов на плате и замер полного аудиотракта ещё предстоят.
+**NAM A2-Full folded работает в реальном аудиотракте при 400 МГц.** Владелец подтвердил хороший звук Peavey 5150 Full, горячий перезапуск, 1125746 блоков без измеренных нарушений deadline/DMA/MODE1. Консервативный максимум 230444/262144 тактов на 32 кадра (87,91%, 12,09% измеренного резерва), без библиотечного dispatcher. [Аудиотест и постоянная телеметрия](docs/nam/audio-isr.md), [проверенная MAP](docs/nam/production-memory.md), [сравнение и ABI](docs/nam/trained-abi.md).
 
-Базовую идею оптимизации вычислений NAM на SHARC мы заимствовали у [nocaseguy](https://github.com/nocaseguy), автора [hx-stomp-nam](https://github.com/nocaseguy/hx-stomp-nam). Для CP100FX мы адаптировали SIMD-ядро A2-Full и упаковку весов, затем разработали варианты scheduled и folded. [Исходные файлы и лицензия](THIRD_PARTY_NOTICES.md).
+Обычные Debug/Release/SDRAM не требуют локальных весов и запускают gain-only до реализации динамической активации; тест с запечённой моделью доступен по CP100FX_NAM_AUDIO_TEST=1. Folded — единственный штатный Full kernel, baseline/scheduled только в сравнительном профиле. Динамическая передача моделей STM32 ещё не реализована.
 
-- [Совместный запуск с STM32](docs/sharc-dsp.md) — обновить обе прошивки DEV_BOARD.
-- [Карта памяти и проверка SDRAM](docs/nam/production-memory.md) — конфигурации CCES, размещение NAM, диагностика.
-- [AGENTS.md](AGENTS.md) — инженерные правила.
-- [Handoff.md](Handoff.md) — актуальное состояние.
-- [ROADMAP.md](ROADMAP.md) — этапы развития.
-- [docs/README.md](docs/README.md) — технические документы, включая [A2-Full](docs/nam/a2-full-sharc-plan.md) и [N2P1](docs/nam/a2-full-n2p1-format.md).
-- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) — GPL attribution HX adaptation.
+Базовая идея HX NAM от [nocaseguy](https://github.com/nocaseguy/hx-stomp-nam); [GPL notices](THIRD_PARTY_NOTICES.md).
 
-Аппаратная база: [pinout](docs/board-pinout.md), [electrical/firmware guide](docs/sharc-electrical-and-firmware-guide.md), [STM32 ↔ SHARC protocol](docs/sharc-dsp.md).
-
-STM32: [DIME-TILL-DEATH/pangaea_cp100fx](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx).
+[AGENTS.md](AGENTS.md) · [Handoff.md](Handoff.md) · [ROADMAP.md](ROADMAP.md) · [Документация](docs/README.md) · [STM32 repo](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx)

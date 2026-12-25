@@ -1,47 +1,22 @@
 # HANDOFF — CP100FX SHARC
 
-> Folded is the sole normal-build A2-Full path; nam_pipeline_load() prepares it automatically, then caller resets before processing. Baseline/scheduled are comparative-profile only. No NAM audio dispatch yet. Keep one nonnested audio ISR, polling elsewhere; noncritical LED timer may be delayed/dropped. See [policy](docs/nam/trained-abi.md#accepted-integration-policy-and-merge-boundary).
+Рабочая база dev, текущий этап feature/nam-audio-isr. [SHARC repo](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC) и [STM32 dev](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/tree/dev). Правила [AGENTS.md](AGENTS.md), план [ROADMAP.md](ROADMAP.md), [индекс](docs/README.md).
 
-> [Trained A2-Full / IRQ ABI](docs/nam/trained-abi.md): owner confirmed isolated target PASS v3 at bbee023 (672 blocks, CRC D21B657F, folded max 227805 cycles, error vs baseline 6.14673e-8, no MODE1 failures). Folded selected for normal builds; baseline/scheduled profile-only. Test flags removed. Practical ISR/deadline validation pending; normal audio unchanged.
-> [Профиль 400 МГц](docs/nam/profile-400.md). Владелец подтвердил на DEV_BOARD профиль v2 (37a7268), status 5, 120 блоков. Максимумы baseline / scheduled / folded составили 260894 / 233761 / 227805 тактов на блок. Выходы на синтетике совпали побитно. У folded осталось 13,10% до DMA. На хосте пиковая ошибка folded относительно baseline на публичной A2.nam составила 1,19 × 10⁻⁷. Обученная модель на плате проверена (v3); дальше IRQ/ABI и полный аудиотракт с folded. Эксперимент x2 закрыт. Release по умолчанию запускает аудио без NAM. Для теста задать CP100FX_NAM_PROFILE=1 в C и ASM.
+## Подтверждённый результат
 
-> **Этап 1.** В основную сборку добавлены размещение A2-Full и конфигурация SDRAM. [Карта и проверка](docs/nam/production-memory.md). Сборки Debug, Release и SDRAM подтверждены владельцем. Обе MAP проверены. Инициализация SDRAM и тест 12789 слов на DEV_BOARD подтверждены. Повторный READY и SDCLK 100 МГц подтверждены. Открыты проверка DXE и [отложенная проверка холодного старта AK4621 через READY](docs/sharc-dsp.md). Изолированный результат ниже относится к предыдущему этапу.
+DEV_BOARD PN_EB_V1A, ADSP-21489 -4B, 400 MHz, CLKIN 25 MHz, fs 48828.125 Hz, 32 frames, 262144 cycles/block. MCLK DAI_P08, BICK P06, LRCK P09, ADC SDTO P10 → SPORT3 RX DMA, SPORT0 TX → P20 DAC, XP2-43 ↔ XP2-30. STM32 I2S3 slave. Standalone JTAG, active-low persistent READY DAI_P07 → PC15, codec PDN PB8 held low until READY; see [protocol](docs/sharc-dsp.md). Production MONO/STEREO retain legacy boot/runtime SPI.
 
-## Репозитории и правила
+- [Baked A2-Full](docs/nam/audio-isr.md) Peavey 5150 Full N2P1 E9506891: owner good audio, status 2, 1125746 blocks after warm restart (~737.77 s of nominal audio), all measured deadline/DMA/MODE1/clip counters zero. Worst observed near-return body across both runs 230444 cycles/block (7201.38/sample), 31700 spare (12.09%); to retain 10% reserve allow ≤5485 additional measured cycles less dispatcher overhead. First single anomaly did not recur; cause unknown. Not vector-to-RTI WCET.
+- [MAP verified](docs/nam/production-memory.md): code+ABI 538 NW, scratch 198, MODEL 696, ABI 51, DMA 400 words, pools 32768 each reserved, baked+workspace 25428/31232 words, 5804 free. Removing fixture leaves calculated 18443 words in Block 2 rest. No external allocation; stack/heap LDF lengths 7852/8190, actual usage unmeasured.
+- [Trained parity/ABI](docs/nam/trained-abi.md): isolated trained v3 on bbee023, 672 blocks, max folded 227805 cycles, max error vs baseline 6.14673e-8, no MODE1 failures; scheduled bit-identical. Folded only in normal build, baseline/scheduled comparison-only.
+- [SDRAM](docs/nam/production-memory.md): standalone destructive 12789-word MS0 test passed; 100 MHz SDCLK measured at R5. Production timing/part qualification and cold paired startup not closed. Warm restart result uses internal SRAM only.
 
-[cp100fx-SHARC](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC), kernel milestone branch `feature/nam-a2-full-streaming`, [PR #5](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/pull/5), integration base dev. [STM32 pangaea_cp100fx](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx). Shared protocol changes coordinated in both repos. [AGENTS.md](AGENTS.md), [ROADMAP.md](ROADMAP.md), [docs](docs/README.md). Owner runs CCES/target; do not claim new validation or repeat tests without touched code/concrete fault.
+## Build and ownership
 
-## Аппаратная база
+CCES 2.12.1, Debug/Release internal staging, SDRAM standalone external staging. Checked-in test defines off; ordinary audio gain-only until production transport/activation. For listening set CP100FX_NAM_AUDIO_TEST=1 in Release C and generate ignored fixture with prepare_audio.py. Comparative flags separate. Permanent audio_perf always on. One audio ISR, control polling; load/reset/prewarm before inference, no concurrent mutation. Snapshot/reset API for future STM32 telemetry. No STM32 protocol change yet.
 
-DEV_BOARD PN_EB_V1A audio confirmed at Audio_poth_work and after an MCU reset in SDRAM. CLKIN 25 MHz; MCLK DAI_P08, BICK DAI_P06, LRCK DAI_P09; ADC SDTO DAI_P10 → SPORT3 RX/DMA, SPORT0 TX/DMA → DAI_P20 DAC SDTI; jumper XP2-43 ↔ XP2-30. Standalone master/expression gain, not bit-exact bypass. MONO/STEREO retain legacy mapping and STM32-controlled boot. [Pinout](docs/board-pinout.md), [protocol](docs/sharc-dsp.md). Keep SPORT/DMA, audio routes and 32-frame block.
+## Next
 
-## Предыдущий результат в симуляторе при бюджете 450 МГц
+Coordinate model transfer, validate complete canonical N2P1 before touching hot pools; quiesce inference for load/reset/activation and handle failure/bypass. Recheck MAP and measured full handler after changes. Preserve safe codec READY cold-start and separately qualify production SDRAM. A2-Lite and further optimization later; no need to reopen closed experiments.
 
-```text
-NAM A2 full-pipeline target test
-magic=0x4e414d46 build_id=0x46554c31 status=2 stage=6 checks=17444
-failure_code=0 frame=1256 layer=0 channel=0 expected=0 actual=0 max_error=1.19209289e-07
-MODE1 before=0x01011800 after=0x01011800
-blocks=40 cycles/block min=263084 avg=263084 max=263099
-cycles/sample min=8221 avg=8221 max=8222 (32-frame call, wrapper included)
-A2 full-pipeline target test: PASS
-```
-
-1280 samples + 1280 replay, independent chronological Core-order oracle, outputs and all 184 layer activations at block boundaries, long-wrap, reset, MODE1 preserved. Raw budget 294912 cycles/block, worst observed spare 31813 (10.79%). HX ADSP-21469 reference 8144 cycles/sample, indicative only. Synthetic model, masked IRQ. Not physical-board NAM or production deadline proof.
-
-map(2): 187 NW kernel + 362 NW ABI words; 198 scratch, 696 MODEL, both hot pools 32768 words reserved, topology uses 30218/32586. X=0xC0004, AL=0xC000C. N2P1 12639 words / 50556 octets. Block 2 remainder used 22611 incl fixture and ABI, free 9205. External memory unused. [Full results](docs/nam/a2-full-sharc-plan.md), [PASS commit](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/commit/84d6aab87df4ce4ecc4e345b2d480af933244413), [map commit](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/commit/b01bc07e191fd6696a3228c5e411615795f15c47).
-
-## Основная сборка
-
-Debug/Release/SDRAM link `sharc-cces/source/nam/pipeline/` via `sharc-cces/cp100fx.ldf`. Debug/Release use internal staging. SDRAM is an explicit standalone JTAG configuration with MS0 qualification. No NAM audio dispatch or model transport. Release starts normal audio by default. Only the opt-in NAM profile stops before DMA. The original C reference, N2 loader and scalar code are host-only. ABI masks interrupts.
-
-Host checks passed with `make -C sharc-cces/tests/nam test` and `make -C sharc-cces/tests/nam sanitize-ubsan` (5 C programs, 21 Python tests, emulated registers and memory). The audio and protocol host tests also passed. No CCES toolchain or production MAP in this workspace.
-
-Removed isolated projects/harnesses, fixture generator, runner, failed ring-SIMD and dependent microkernel/streaming-layer experiments. All original evidence and sources in [pinned pre-cleanup history](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/tree/b01bc07e191fd6696a3228c5e411615795f15c47). Cleanup is not a new target build or run.
-
-## Следующие задачи
-
-1. [Application memory layout](docs/nam/production-memory.md) implemented in source. Owner confirmed Debug build on `0b77312`. Fixed SDRAM cc0020 (undefined `pSDSTAT0`) using ADSP-21489 IOP 0x1803. Owner reported Release and SDRAM builds without errors or warnings. Both XML maps passed symbol checks. SDRAM moves 12789 words out of Block 2, leaving 31232 words in mem_block2_pm32_rest. Direct DXE checks and board qualification pending. DEV_BOARD and STEREO schematics agree on MS0. DEV_BOARD initially returned BUSY (5) before SDRAM setup. D2 confirmed -4B (400 MHz). Check D4 timing grade. Confirmed EPCTL=0xF1 (B0SD set), SDSTAT0=8 on entry. SDCTL/SDRRC preset observed before ___lib_setup_c. Standalone SDRAM now handles the exact DEV_BOARD preset destructively. Owner confirmed first READY (2) on 29ea80e with all 12789 words passing. Repeat READY and 100 MHz SDCLK on R5 confirmed. Resetting STM32 after SHARC started restored audio. Verify [active-low audio READY](docs/sharc-dsp.md) with the matching STM32 dev firmware in both startup orders and after a DXE reload. Keep 7000 cycles/sample as a further optimization target. Measure the integrated audio callback with IRQ/DMA to determine the actual control budget.
-2. Use the accepted single audio-ISR ownership: keep the current kernel IRQ mask, scalar primary-register C entry and non-reentrant bridge. Other control tasks poll; optional LED timer may be deferred/dropped. Verify practical ISR context and deadline during integration; no exhaustive nested IRQ work required.
-3. Coordinate STM32 transport and word order; validate host topology and complete target image before writing hot memory. Load/reset/activate outside callback, no concurrent mutation; safe bypass/failure handling.
-4. Verify integrated Release map and trained-model parity in ISR (isolated trained v3 already passed); measure complete 32-frame callback with ISR/DMA contention in simulator and on DEV_BOARD, no underrun/overrun and measured headroom. Production integration is a separate milestone; isolated PASS does not close the production gates.
+Historical simulator logs, retired static estimates and early bring-up evidence: [pre-cleanup tree](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/tree/2cb873db506e95479b39e370740369cdf639d23b), [earlier harness](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/tree/b01bc07e191fd6696a3228c5e411615795f15c47).

@@ -90,7 +90,7 @@ The reference supports two history binding APIs:
 - nam_a2_ref_init() binds a single contiguous history block. Useful for host tests and A2-Lite.
 - nam_a2_ref_init_segments() binds each of the 23 layer rings and the 16-tap head ring independently. This is required for the independent Full reference layout; optimized Full uses N2P1 and distinct fixed rings.
 
-Each segment is caller-owned and validated against its exact expected word/float count. No state copying or runtime allocation is performed. See a2-full-sharc-plan.md for segment sizes and memory-placement constraints.
+Each segment is caller-owned and validated against its exact expected word/float count. No state copying or runtime allocation is performed. See [A2 math](a2-lite-math-mapping.md) and [memory](production-memory.md) for segmentation and placement constraints.
 
 ## Tests and limitations
 

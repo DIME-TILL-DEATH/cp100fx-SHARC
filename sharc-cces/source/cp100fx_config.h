@@ -115,6 +115,11 @@
 #define CP100FX_PCG_LRCK_PHASE (CP100FX_PCG_BICK_DIV / 2u)
 #endif
 
+/* Temporary baked model listening mode; normally off. */
+#ifndef CP100FX_NAM_AUDIO_TEST
+#define CP100FX_NAM_AUDIO_TEST 0
+#endif
+
 /* Stereo frames (L+R pairs) per DMA half-buffer. */
 #ifndef CP100FX_AUDIO_BLOCK_FRAMES
 #define CP100FX_AUDIO_BLOCK_FRAMES 32u

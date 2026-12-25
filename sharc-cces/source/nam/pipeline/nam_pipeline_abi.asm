@@ -1,5 +1,5 @@
-// Isolated CCES C ABI bridge for the HX hardware-CALL/RTS kernel.
-// Not reentrant, no interrupts during the kernel, not production audio code.
+// CCES C ABI bridge for the HX hardware-CALL/RTS kernel.
+// Nonreentrant; interrupts masked during kernel. Audio ISR validation pending.
 // C enters in scalar/primary-register mode. Save all primary registers touched
 // by the raw kernel, including C frame/stack DAGs. Keep MODE1 across the call.
 // The C ABI uses a software return frame; use asm_sprt leaf macros, not RTS.

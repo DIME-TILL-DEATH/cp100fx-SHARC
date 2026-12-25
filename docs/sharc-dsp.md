@@ -37,7 +37,7 @@
 | [`src/application/preset.h`](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/preset.h) | Формат preset в MCU, размеры и расположение данных кабинетов |
 | [`src/application/periphery/gpio.cc`](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/gpio.cc) | Пины SPI, сброса DSP, выбора устройства и сигнала готовности |
 | [`src/application/main.cc`](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/main.cc) | Порядок запуска DSP и задач |
-| [`src/options.mk`](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/options.mk) | Выбор сборки MONO/STEREO; текущая конфигурация файла — `STEREO` |
+| [`src/options.mk`](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/options.mk) | Выбор аппаратной конфигурации; для стенда использовать `DEV_BOARD` |
 
 Пользовательские настройки проходят из обработчиков UI/аксессоров в `SharcTask` (например, `accessors/*_setters.cc`), затем из очереди — в функции `DSP_*` файла `periphery/sharc.cc`. Передача данных SPI выполняется синхронно в контексте `SharcTask`; обычные вызывающие задачи лишь ставят команду в очередь.
 
@@ -104,4 +104,4 @@ SharcTask->setParameter(DSP_ADDRESS_AMP, parameterAddress, value);
 
 ## NAM model transfer (integration pending)
 
-Isolated A2-Full N2P1 load/inference passed ADSP-21489 simulator. Existing STM32↔SHARC protocol has not been extended for NAM. Coordinate new framing/word order and activation/reset with both repositories; existing IR/preset handling is not implemented N2P1 transport. See [N2P1](nam/a2-full-n2p1-format.md) and [integration gates](nam/a2-full-sharc-plan.md).
+A2-Full N2P1 folded is validated in standalone baked real audio on ADSP-21489. Existing STM32↔SHARC protocol has not been extended for NAM. Coordinate new framing/word order and activation/reset with both repositories; existing IR/preset handling is not implemented N2P1 transport. See [N2P1](nam/a2-full-n2p1-format.md) and [audio integration and telemetry](nam/audio-isr.md).
