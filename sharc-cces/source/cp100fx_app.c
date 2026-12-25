@@ -8,6 +8,10 @@
 #endif
 
 #include "nam/pipeline/nam_profile_mode.h"
+#include "cp100fx_memory_guard.h"
+#if CP100FX_NAM_TRAINED && !CP100FX_SDRAM_BRINGUP
+#error Trained profile requires the standalone SDRAM configuration
+#endif
 #if CP100FX_NAM_PROFILE
 #if !defined(DEV_BOARD) || !CP100FX_STANDALONE_BRINGUP || CP100FX_AUDIO_BLOCK_FRAMES != 32
 #error NAM profiling requires standalone DEV_BOARD and 32 frames

@@ -49,13 +49,14 @@ $(TEST_SCALAR): $(REF_SRC) ../../source/nam/nam_a2_scalar.c $(NAM_INCLUDE)/nam_a
 $(TEST_MEMORY): ../test_cp100fx_memory.c ../../source/cp100fx_sdram.c \
 		../../source/cp100fx_sdram.h ../../source/cp100fx_memory_guard.h \
 		../../source/cp100fx_config.h $(NAM_INCLUDE)/pipeline/nam_pipeline_loader.c \
-		$(NAM_INCLUDE)/pipeline/nam_pipeline_loader.h
+		$(NAM_INCLUDE)/pipeline/nam_pipeline_loader.h $(NAM_INCLUDE)/pipeline/nam_profile_mode.h \
+		$(NAM_INCLUDE)/pipeline/nam_profile_layout.h
 	$(CC) $(CFLAGS) -Wno-unknown-pragmas $< -o $@
 
 $(TEST_PROFILE): test_profile.c $(REF_SRC) $(NAM_INCLUDE)/nam_a2_ref.h \
 		$(NAM_INCLUDE)/pipeline/nam_pipeline_loader.c $(NAM_INCLUDE)/pipeline/nam_pipeline_loader.h \
 		$(NAM_INCLUDE)/pipeline/nam_profile.h $(NAM_INCLUDE)/pipeline/nam_profile_layout.h \
-		$(NAM_INCLUDE)/pipeline/nam_profile_image.h
+		$(NAM_INCLUDE)/pipeline/nam_profile_image.h $(NAM_INCLUDE)/pipeline/nam_profile_mode.h
 	$(CC) $(CFLAGS) -Wno-unknown-pragmas -ffp-contract=off $< $(REF_SRC) -lm -o $@
 
 sanitize:

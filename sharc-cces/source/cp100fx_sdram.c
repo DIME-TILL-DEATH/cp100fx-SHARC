@@ -109,10 +109,13 @@ static unsigned int configure(volatile unsigned long *base, unsigned int words)
 	if (cp100fx_sdram_report.epctl_before & 15u)
 	{
 #if CP100FX_SDRAM_BRINGUP
-		/* Destructive standalone DEV_BOARD test only. Accept just the
-		 * observed pre-CRT preset, with no pending power-up or access.
-		 * SDRS alone cannot establish that the bank is unused. */
-		if (pmctl != 0x00c20010u || hz != 100000000u ||
+		/* Destructive standalone DEV_BOARD test only, after cold reset.
+		 * Accept the observed preset with EPCKR either /2 or already
+		 * /4 (trained-profile JTAG report). All other bits and SDC
+		 * registers must match; SDRS alone cannot establish idleness.
+		 * The /4 observation is not proof of a safe warm restart. */
+		if ((pmctl != 0x00c20010u && pmctl != 0x00d20010u) ||
+				hz != 100000000u ||
 				cp100fx_sdram_report.epctl_before != 0xf1u ||
 				cp100fx_sdram_report.sdstat_before != 8u ||
 				cp100fx_sdram_report.sdctl_before != 0x2b051373u ||

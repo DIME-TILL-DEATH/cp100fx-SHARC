@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // CP100FX A2-Full. Adapted from the same HX kernel as nam_process.inc.
-// Profiling only. Requires nam_profile_prepare() after validation, before reset.
+// Folded by default. Scheduled is compiled only in comparative profiles.
+// Requires prepared SRAM layout after validation, before reset.
 // The original N2P1 staging image remains available for a fresh load.
 //
 // F2 input, F5 slope, F9/F10/F11/F6 running head sums (both PEs).
@@ -32,6 +33,7 @@ _nam_process_fast:
           LCNTR = 8, DO fast_rech UNTIL LCE;
             F8 = F2 * F4, F4 = PM(I8, M9);
 fast_rech:  DM(I5, M1) = F8;
+#if CP100FX_NAM_PROFILE
           R0 = DM(_nam_profile_variant_v2);
           R0 = R0 - 1;
           I5 = X;
@@ -44,6 +46,11 @@ fast_push:  DM(I1, M1) = F0;
 fast_scalar:
           DM(I1, M1) = F2;
 fast_ready:
+#else
+          I5 = X;
+          I8 = DM(MODEL + 18);
+          DM(I1, M1) = F2;
+#endif
           DM(MODEL + 14) = I1;
           I4 = MODEL + 19;
           I2 = AL;

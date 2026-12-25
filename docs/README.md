@@ -45,3 +45,5 @@
 - [A2-Lite math mapping](nam/a2-lite-math-mapping.md)
 - [A2-Full SHARC: validated pipeline](nam/a2-full-sharc-plan.md)
 - [N2P1 segmented format](nam/a2-full-n2p1-format.md)
+
+- [Trained A2-Full target validation and IRQ/ABI review](nam/trained-abi.md) — opt-in fixture generation, pending target checks and source audit.

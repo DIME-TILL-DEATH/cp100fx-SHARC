@@ -19,3 +19,6 @@ sharc-cces/tests/nam/test_memory
 sharc-cces/tests/nam/test_profile
 sharc-cces/tests/nam/*.exe
 __pycache__/
+
+# Local model-derived target fixture (weights and reference samples)
+sharc-cces/source/nam/pipeline/nam_trained_fixture.h

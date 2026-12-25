@@ -81,6 +81,8 @@ def schedules():
     pipeline = NAM / "pipeline"
     base = (pipeline / "nam_process.inc").read_text()
     fast = (pipeline / "nam_fast.inc").read_text()
+    # Model the measured comparative profile, not the folded-only build.
+    fast = re.sub(r"(?ms)^#if CP100FX_NAM_PROFILE\n(.*?)^#else\n.*?^#endif\n", r"\1", fast)
     return {"baseline": estimate(base), "scheduled": estimate(fast), "folded": estimate(fast, True)}
 
 
