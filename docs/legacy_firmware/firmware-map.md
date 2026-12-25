@@ -80,3 +80,7 @@ DM 0x5000 writes at 126090/126095 and 127C56; 127C3D–127C56 also uses 2001/501
 ## Stage 4C additional anchors
 
 [Remaining controls](remaining-controls.md): common modulation mix, EQ signed F/Q states BD738..742, Reverb scalar/helper states 80A400..404, Gate126DDD, Compressor126C74 nested B7E15, RF129DD1. [Amp banks](amp-type-tables.md): DM B20D0..B78CF 22*1024 floats; ID23 cases copy to E44D0, Flat B78D6. Full filter-helper and accelerator CFG still open.
+
+## Stage4D source-assisted anchors
+
+[Ultima cross-reference](ultima-cross-reference.md): first-order HPF/LPF pairs128ED7/128F01 and128F2B/128F55; Gate state126E83 B7E4A/B7E4C/B7E51; compressor ratio126CE2/attack126D0D/release126D31, consumer126D79. ER actual30-word table B7E58 and loop37 (1279B6); exact Hall/Room/Plate/Gate-Reverse tables BD6F6..BD72D and E48F8..E49A7. Candidate RV runtime targets1286BC,12C133,12A462,12CB10,12B731; type0 separate. Amp nonlinear clip anchors1261D8/126592, output clip126674..6E5; full CFG remains to transcribe.

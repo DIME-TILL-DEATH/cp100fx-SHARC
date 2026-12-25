@@ -95,7 +95,7 @@ Reverb wet target is 0.1, not final wet gain or output level; ISR/foreground has
 
 ## 6. Early Reflections (ID17)
 
-Conditional setter12797E: pos0 ->1279CC compare63, raw B7965 at1279D3, wet target BE84 = min(1,(v/63)^2) via1279D6 unity or pow/div1279E3..127A0B. Pos1 branch12799B starts integer square; constant39863FDC (~0.0002560605062), offset0.3, BEAC store1279B0. Candidate size scale 0.3+4.13*S (B; parallel operands/casts to finish). Loop around1279B6..C4 scales nine entries at BE86 using base table B7E58; preserve that table and exact truncation later. Foreground12790D calls127628 and uses BE84/85. No invented ER tap times or topology.
+Conditional setter12797E: pos0 ->1279CC compare63, raw B7965 at1279D3, wet target BE84 = min(1,(v/63)^2) via1279D6 unity or pow/div1279E3..127A0B. Pos1 branch12799B starts integer square; constant39863FDC (~0.0002560605062), offset0.3, BEAC store1279B0. Candidate size scale 0.3+4.13*S (B; parallel operands/casts to finish). Stage4D correction: B7E58 contains 30 initialized tap words, bit/word-exact against U2 early_ind_def; 1279B6 encodes LCNTR=37 and relative endpoint9, not 9 entries. The following 7 source words are initially zero, runtime padding/state remains open. See [Ultima cross-reference](ultima-cross-reference.md#1-exact-data-comparisons--performed-on-actual-repositories). Foreground12790D calls127628 and uses BE84/85. No invented ER tap times or topology.
 
 ## 7. Cabinet and Power Amp
 
@@ -144,12 +144,12 @@ Compressor ID29: five wire positions with common helper126C74 table B7E15..19. I
 |Pos|Control|SW case / helper case|Evidence|
 |---:|---|---|---|
 |0|Threshold|126FBF ->126C95|candidate -24-36*sqrt(n), integer conversion at126FE3 before helper, raw B7E42/24; helper computes log/exp-related state7E26/2B/2C/2D|
-|1|Ratio|126FF6 ->126CE2|127-v, float literals3F71E3C8,1/127,7; writes B7E40/B7E0D; ratio law U|
+|1|Ratio|126FF6 ->126CE2|Rmakeup=7+120*n (B7E28), slope=1-n (B7E0D), raw B7E40. Stage4D source/literal/store match.|
 |2|Volume|127008 ->126D00|v*3E214285 (20/127), unsigned conversion -> B7E41; actual makeup gain helper B|
-|3|Attack|12701A ->126D0D|v*3E091224 (17/127), +0.5, 48000, division -1000 then124F93, writes B7E48; exponential coefficient candidate B|
-|4|Knee|12702C ->126D31|v conversion, coefficient helper with 48000, +0.5, -1000,124F93 ->B7E49; actual knee meaning/time relation U|
+|3|Attack|12701A ->126D0D|exp(-1000/(48000*(0.5+17*n))) -> B7E48, U2 source and CP literals match; original exp precision open.|
+|4|Knee|12702C ->126D31|Stage4D correction: Release coefficient exp(-1000/(48000*(100+1000*n))) -> B7E49. Constants reused from126C8D/90 (1000/127,100). MCU name KNEE retained; audio consumes alongside attack.|
 
-Threshold sqrt helper B as in Tremolo, no original comparison. Compressor audio candidate126D79; envelope, ratio/knee curve and release semantics not yet recovered. Do not invent compressor using textbook dB curve. A key observation: several dynamics parameters produce actual rate coefficients rather than raw milliseconds; full helper reconstruction is essential.
+Threshold sqrt helper B as in Tremolo, no original comparison. Compressor audio126D79 reads B7E48/B7E49 attack/release; exact detector, makeup/offset and legacy math open. [Source-assisted update](ultima-cross-reference.md#3-gate-and-compressor). Do not invent compressor using textbook dB curve. A key observation: several dynamics parameters produce actual rate coefficients rather than raw milliseconds; full helper reconstruction is essential.
 
 ## 10. Resonance Filter (ID30)
 
@@ -190,3 +190,7 @@ Git blobs verified against compiled text: header fb31375524ead4dcf3ca364a02bbb4c
 ## 13. Coverage and remaining work
 
 All remaining module families received a parameter-level pass; not all parameters are completely mathematically reconstructed. Every current known MCU position for these families is either a formula, raw store, helper anchor, or explicitly marked unresolved. Do not mark stage4 fully complete: major remaining work is complete shared math/filter helpers (especially EQ and Preamp), dynamics ratio/knee, Chorus mode-dependent scaling, Reverb time/size/damping/type and unknown11/12, ER tap scaling, exact amp coefficient copy/acceleration and startup state. Then stage5 full CFG/dataflow. Noncritical IRQ/I2S questions remain deferred. No target test or production changes.
+
+## Stage 4D — source-assisted refinements
+
+See [Ultima cross-reference](ultima-cross-reference.md) for precise matched tables, common first-order HPF/LPF coefficient law and Gate model; strongly matching preamp tone arguments and amp/output nonlinearities; Compressor position4 Release not static Knee. U2 Q, gain, mix, timing and routing differences must not overwrite CP-specific laws. Reverb11/12 remain unresolved. The earlier stage4C reference remains a partial algebraic subset, with new independently tested header legacy_filter_dynamics.h.

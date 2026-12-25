@@ -38,3 +38,5 @@ Remaining: each case exact argument type and coefficient law, shared preset load
 ## Stage 4C parameter semantics
 
 [Remaining module controls](remaining-controls.md) maps current MCU positions across CH/FL/PH/EQ/RV/ER/CAB/AMP/PR/GT/CM/RF to recovered equations, raw state or explicit partial/unresolved helper anchors. [AMP bank map](amp-type-tables.md) binds all 23 type selectors to coefficient banks/Flat. Not all 134 nested entries have complete math; no inferred unknown Reverb11/12 names.
+
+Stage4D: [Ultima source comparison](ultima-cross-reference.md) recovers ID29 pos4 as release coefficient (MCU name KNEE), identifies original amp arrays and RV/ER timing tables, supplies six-section tone-stack candidate for ID26. Preserve numeric positions; related source does not redefine CP protocol.

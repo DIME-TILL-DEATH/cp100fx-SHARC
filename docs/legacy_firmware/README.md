@@ -9,10 +9,13 @@
 - [STM32 firmware dev](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/tree/dev): пресеты, дескрипторы параметров, setters, GUI, SPI transport; [существующее описание протокола](../sharc-dsp.md).
 - [ADSP-214xx HRM](https://www.analog.com/media/en/dsp-documentation/processor-manuals/adsp-214xx_hwr_rev1.1.pdf), SHARC Programming Reference и Loader and Utilities Manual; [Ghidra SHARC ISA/VISA extension](https://github.com/roblg/ghidra-sharc).
 
+- [Ultima U2 source, pinned d5828215](https://github.com/DIME-TILL-DEATH/ultima_u2_src/tree/d5828215fdbca7ad89335309e34c4568112802b3): сравнительный источник, предложен владельцем; 14 amp arrays and 18 ER/RV tables bit/word-exact matches, but variant-specific DSP differences. [Cross-reference](ultima-cross-reference.md).
+
 ## Документы ветки
 
 | Документ | Содержание |
 |---|---|
+| [ultima-cross-reference.md](ultima-cross-reference.md) | Source-assisted reconstruction, exact matched tables, filters, Gate/Compressor, Preamp and nonlinearities; variant differences |
 | [remaining-controls.md](remaining-controls.md) | Parameter-level pass across remaining module families, equations, state and unresolved helpers |
 | [amp-type-tables.md](amp-type-tables.md) | 23 amp-type cases, 22 original coefficient banks and Flat branch |
 | [delay-reconstruction.md](delay-reconstruction.md) | Delay control laws, half-rate memory, global tempo, host reference |
@@ -43,7 +46,7 @@
 
 ## Правила доказательств
 
-Различать: **BINARY** (прочитанные слова/декодированные инструкции), **STM32** (код отправителя/GUI), **SCHEMATIC** (сети конкретной платы), **OWNER** (сообщение владельца), **HYPOTHESIS** (не подтверждено), **TESTED** (конкретный воспроизводимый тест). Любая реконструкция — не оригинальный исходник; имена функций, типы и комментарии могут быть восстановлены только приблизительно. Не переносить результаты MONO на DEV_BOARD/STEREO или наоборот. Не менять существующую NAM, LDF, audio pipeline, shared protocol и build без отдельной задачи. Новые находки — в соответствующую legacy-папку и кратко в Handoff, одним осмысленным коммитом на этап.
+Различать: **BINARY** (прочитанные слова/декодированные инструкции), **STM32** (код отправителя/GUI), **SCHEMATIC** (сети конкретной платы), **RELATED SOURCE** (сопоставленный исходник другой модели, не доказательство CP без проверки), **OWNER** (сообщение владельца), **HYPOTHESIS** (не подтверждено), **TESTED** (конкретный воспроизводимый тест). Любая реконструкция — не оригинальный исходник; имена функций, типы и комментарии могут быть восстановлены только приблизительно. Не переносить результаты MONO на DEV_BOARD/STEREO или наоборот. Не менять существующую NAM, LDF, audio pipeline, shared protocol и build без отдельной задачи. Новые находки — в соответствующую legacy-папку и кратко в Handoff, одним осмысленным коммитом на этап.
 
 Открытые вопросы владельца: SPI может обслуживаться в main loop, второй ISR может обслуживать сигнальный/статусный LED через таймер, Tremolo может стоять до пространственных/временных эффектов вопреки старому GUI. Это именно гипотезы, не требования к реконструируемой цепи.
 
@@ -59,3 +62,5 @@ Stage 4 in progress: Tremolo coefficient equations and nested case table recover
 Stage 4 milestone B: Delay laws + host test, 13 nested tables, global tempo handling, half-rate foreground DSP and early/late modulation slots. See new documents above. Next decode remaining per-module controls and complete CFG/audio dataflow.
 
 Stage 4 milestone C: remaining module families analyzed; isolated algebraic subset host test PASS 4862 checks. See [remaining controls](remaining-controls.md) and [amp banks](amp-type-tables.md). Complex filter and state-dependent parameters remain explicitly open; no full module equivalence claimed.
+
+Stage 4D: Ultima U2 cross-reference: 1792/1792 amp float words and 250/250 ER/RV declared integer words match; first-order filter and dynamics reference host PASS 18070 checks. Source-assisted, not original target equivalence. Prioritize shared helpers and matched DSP networks.
