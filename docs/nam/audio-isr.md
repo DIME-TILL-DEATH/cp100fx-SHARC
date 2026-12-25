@@ -1,6 +1,6 @@
 # Folded A2-Full: audio listening test and persistent ISR measurements
 
-Branch feature/nam-audio-isr starts from dev e4edee4 (PR #7). Owner confirmed initial Release target audio run (ac38b38), good audible NAM and measured handler below budget. MAP and sustained DMA stability acceptance remain pending. No changes to STM32, SPORT/PCG/SRU routing, DMA buffer geometry, sample rate or shared SPI protocol.
+Branch feature/nam-audio-isr starts from dev e4edee4 (PR #7). Owner confirmed initial Release target audio run (ac38b38), good audible NAM and measured handler below budget. Long warm-restart audio run subsequently passed all measured DMA/deadline indicators; current MAP inspection remains pending. No changes to STM32, SPORT/PCG/SRU routing, DMA buffer geometry, sample rate or shared SPI protocol.
 
 ## Local baked model
 
@@ -100,3 +100,38 @@ Owner reports audio is working and sounds good. Release baked Peavey 5150 Full, 
 44713 blocks = 1430816 mono NAM samples, 29.3031 s of nominal audio. Peak near-return body 576.11 us, 7201.375 cycles/sample, 87.9074% of block budget; last completed window average body 87.8498%. Absolute measured headroom 31700 cycles/block (79.25 us; 990.625 cycles/sample). With 10% total budget reserve, additional measured work is bounded by 5485 cycles/block (13.7125 us; 171.40625 cycles/sample), before accounting for dispatcher/final publication costs not timed. Relative to historical isolated folded max 227805, the observed max delta is 2639 cycles/block; not a controlled isolation of ISR overhead because fixture, code layout and DMA environment differ.
 
 First audible integration and actual C-ISR MODE1 observations successful. Deadline counters zero, but DMA/late-entry indicators each equal one; max entry period 440037 cycles = 1100.0925 us (1.679 budgets). Their correlation, cause and whether debugger halt/startup was involved cannot be established from aggregate counters. Not a clean zero-event DMA acceptance. Next cold run without breakpoints for several minutes; capture coherent stats once at end, or request reset at a block boundary and measure a fresh uninterrupted epoch. If these indicators recur, check RX/TX phase, index boundary and actual dispatcher before changing kernel. No target code changes made for this report. MAP, both-channel/dry check and true gain-only Release CPU baseline still not reported. Do not equate body timing with vector-to-RTI or assume all 31700 cycles are safe for additional effects.
+
+## Long warm-restart target run (owner, 25 Dec 2026)
+
+Owner reports approximately ten minutes of operation after a warm restart with internal staging (no board power cycle). Counter-derived nominal audio duration is 737.7689 s (12 min 17.77 s) at 48828.125 Hz; report both. Same baked N2P1 CRC 0xE9506891, status=2, NAM blocks=1125746, clips=0, MODE1 before/after=0x01011800. No intervening executable changes after ac38b38; 33b496a was documentation only.
+
+| cp100fx_audio_perf v1 field | Observed |
+|---|---:|
+| sequence | 2251492 |
+| core_hz | 400000000 |
+| budget_cycles | 262144 |
+| blocks | 1125746 |
+| last_cycles | 230288 |
+| min_cycles | 230285 |
+| max_cycles | 230302 |
+| avg_256_cycles | 230294 |
+| window_max_cycles | 230302 |
+| windows | 4397 |
+| last_handler_cycles | 230400 |
+| max_handler_cycles | 230414 |
+| handler_over_budget | 0 |
+| last_period_cycles | 262142 |
+| max_period_cycles | 262146 |
+| over_budget | 0 |
+| late_entry | 0 |
+| repeated_half | 0 |
+| rx_reused | 0 |
+| tx_active_at_pack | 0 |
+| tx_active_after_pack | 0 |
+| entry_mode1 | 0x01011800 |
+| exit_mode1 | 0x01011800 |
+| mode1_failures | 0 |
+
+36023872 mono NAM samples. Max near-return body 576.035 us = 7200.4375 cycles/sample, 87.8960% budget. Headroom 31730 cycles/block (79.325 us; 991.5625 cycles/sample). At 10% reserved total budget, additional measured work <=5515 cycles/block (172.34375 cycles/sample), less any untimed dispatcher/final publication costs. For planning use the conservative observed peak across both runs 230444 cycles/block, absolute headroom 31700, <=5485 additional cycles to 10% reserve, not a proven WCET. Max ISR entry period 262146 is 2 ticks above nominal; min period not recorded. Measured body range 17 ticks. Sequence equals 2*blocks, NAM and audio block counts agree. No measured deadline violations or DMA phase anomalies. Initial single event did not recur, its cause remains unknown.
+
+**Standalone baked audio stability PASS for the tested configuration.** Warm restart verified with internal staging; does not qualify SDRAM warm restart, arbitrary models, or dynamic model activation. Preserve single ISR and current mask; no further nested ISR investigation required for this milestone. Current Release MAP, explicit dry/wet or channel A/B report and gain-only timing baseline remain unreported. Do not claim exact vector-to-RTI measurement or hardware proof of all register preservation. Next production milestone: safe STM32 transport and activation, preserving timing instrumentation; remove/segregate temporary baked Release flag before merge. No code change for this report.
