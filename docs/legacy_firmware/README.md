@@ -13,6 +13,8 @@
 
 | Документ | Содержание |
 |---|---|
+| [reconstruction-plan.md](reconstruction-plan.md) | Восемь этапов, критерии завершения и текущие задачи |
+| [audio-link-and-usb.md](audio-link-and-usb.md) | SPORT/SRU/PCG/DMA, обратный канал, 48 kHz, feasibility USB Audio |
 | [firmware-map.md](firmware-map.md) | Крупные функциональные окна, startup/main, SPI, ISR и аппаратная инициализация |
 | [feedback-and-leds.md](feedback-and-leds.md) | LED blink/fade, timer, I2S feedback, экранные индикаторы, tuner и runtime MISO |
 | [binary-analysis.md](binary-analysis.md) | Формат LDR, карта памяти, IVT, диспетчеризация и кандидаты ISR |
@@ -21,6 +23,8 @@
 | [sharc-cces/source/legacy_modules](../../sharc-cces/source/legacy_modules/README.md) | Реконструируемые исходники (пока только инструкция) |
 
 ## План исследования
+
+Актуальная очередность и критерии: [reconstruction-plan.md](reconstruction-plan.md). Первый этап частично выполнен; [результаты](audio-link-and-usb.md). Следующие пункты сохраняют общие методические требования.
 
 1. Получить корректный 48-bit ISA/VISA disassembly; восстановить final IVT, runtime startup, таблицу регистрации и реальные обработчики; размечать SW/NW/ISA адресные пространства.
 2. Определить источник каждого ISR по PICR, IMASK, SRU, SPORT/DMA, таймерам и DAI; установить размер и период аудиоблока, где выполняются DSP и SPI, очередность и вложенность.

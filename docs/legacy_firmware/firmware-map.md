@@ -41,7 +41,7 @@ After two ISR registrations at 125EAC and 125EC1, foreground loop:
 - 125EEC: CJUMP (12AA5E) (DB) after write to DM B78F1, followed by backward branch. Candidate for foreground state updates.
 - 1259BC vicinity references external DM 660008, 660006/7, 77262C, 76602C, B78D9/B78F0 and masks E000/1000/2000/F000. Need reconstruct framing and dispatch table; do not identify wire encodings solely from those constants.
 
-Conclusion: strong binary evidence for foreground SPI polling; not merely absence of SPI IRQ registration. Exact command routing/parameter writes and all concurrency paths open. SPI status bit meaning and W1C semantics to verify on exact 21489 header.
+Conclusion: strong binary evidence for foreground SPI polling; not merely absence of SPI IRQ registration. Exact command routing/parameter writes and all concurrency paths open. HRM identifies SPISTAT bit 5 RXS; direct polling is established. Exact W1C and active IRQ mask/PICR still need verification.
 
 ## Audio ISR and helper anchors
 
@@ -56,3 +56,7 @@ DM 0x5000 writes at 126090/126095 and 127C56; 127C3D–127C56 also uses 2001/501
 3. Identify LED timer and signal envelope, blink, PWM/fade, status and TAP controls; map references by LED pin fields.
 4. Use selector ID 15 tap locations plus module-specific parameters to name the DSP stage blocks. Prove real order incl. EQ/PH/FL pre/post and Tremolo relative to DL/ER/RV.
 5. Extract coefficient conversion functions and state layout, then reconstruct module reference code. No recovered algorithms are claimed yet.
+
+## Stage 1 refinement
+
+[Audio-link evidence](audio-link-and-usb.md): 129F92 PLL, 12D2AD–12D2EA PCG, 12D27D setup, 12D385–12D45E SRU routes, 12D4DB–12D530 five DMA chains, 12D539/12D53F/12D545 SPORT controls. DM E49A8–E49C7 TCBs, B78E6–B78EB audio buffer pointers, E4BD0 returned MCU data. 126B5A/126B6E/126B7B PCG runtime changes remain open. See [current plan](reconstruction-plan.md).

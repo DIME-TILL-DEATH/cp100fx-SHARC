@@ -50,4 +50,4 @@ LED3G, LED4G, LED4R связаны со STM32 (PB11, PC5, PB14 соответс�
 
 ## Feedback follow-up
 
-STM32 source establishes SPI3 slave TX and I2S3ext RX, so I2S_SD (PB5→DAI_P13) is MCU transmit and I2S_EXT_SD (DAI_P19→PB4) MCU receive in this configuration. Independent sideband clock expected ~4 kHz from tuner Fs, not measured. See [feedback-and-leds](feedback-and-leds.md) for timer/LED register evidence and MISO investigation. Exact SRU configuration remains open.
+STM32 source establishes SPI3 slave TX and I2S3ext RX, so I2S_SD (PB5→DAI_P13) is MCU transmit and I2S_EXT_SD (DAI_P19→PB4) MCU receive in this configuration. Initial SRU/PCG and DMA decode establishes shared 48 kHz clocks: SPORT1A ADC, SPORT1B MCU RX, SPORT0A DAC, SPORT0B MCU TX. See [audio-link-and-usb](audio-link-and-usb.md) for register values, buffers and remaining runtime questions. Previous independent ~4 kHz clock hypothesis superseded. See [feedback-and-leds](feedback-and-leds.md) for timer/LED and MISO.
