@@ -3,6 +3,8 @@
 #include <interrupt.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <sysreg.h>
+#include "cp100fx_audio_perf_core.h"
 #include <services/int/adi_int.h>
 
 #include "cp100fx_audio.h"
@@ -17,6 +19,36 @@
 /* Chain pointer register/TCB word: 19-bit address plus PCI (interrupt on completion). */
 #define DMA_PTR_MASK 0x0007ffffu
 #define DMA_PCI 0x00080000u
+
+volatile cp100fx_audio_perf_t cp100fx_audio_perf;
+volatile unsigned int cp100fx_audio_perf_reset_request;
+static cp100fx_perf_acc_t perf_acc;
+
+int cp100fx_audio_perf_snapshot(cp100fx_audio_perf_t *out)
+{
+    unsigned int seq = cp100fx_audio_perf.sequence;
+    if (!out || (seq & 1u)) return 0;
+    *out = cp100fx_audio_perf;
+    return seq == cp100fx_audio_perf.sequence;
+}
+
+void cp100fx_audio_perf_request_reset(void)
+{
+    cp100fx_audio_perf_reset_request = 1u;
+}
+
+/* Called before start or inside odd-sequence ISR publication. */
+static void perf_clear(void)
+{
+    cp100fx_audio_perf_t zero = {0};
+    cp100fx_perf_acc_t acc = {0};
+    zero.sequence = cp100fx_audio_perf.sequence;
+    zero.core_hz = cp100fx_audio_perf.core_hz;
+    zero.budget_cycles = cp100fx_audio_perf.budget_cycles;
+    cp100fx_audio_perf = zero;
+    perf_acc = acc;
+    cp100fx_audio_perf_reset_request = 0u;
+}
 
 /*
  * SPORT RX/TX are slaves of the PCG clock and frame sync, I2S mode, 24-bit
@@ -92,11 +124,17 @@ void cp100fx_audio_hw_start_clocks(void)
 /* SPORT3 RX DMA block-complete interrupt: process the block that just finished. */
 static void audio_dma_isr(uint32_t iid, void *arg)
 {
+	unsigned int start = __builtin_emuclk();
 	unsigned int frame;
 	unsigned int active = *pIISP3A;
 	unsigned int half;
 	const int *rx;
 	int *tx;
+	unsigned int entry_mode, exit_mode, tx_index, elapsed;
+
+	++cp100fx_audio_perf.sequence;
+	if (cp100fx_audio_perf_reset_request) perf_clear();
+	entry_mode = (unsigned int)sysreg_read(sysreg_MODE1);
 
 	(void)iid;
 	(void)arg;
@@ -123,6 +161,11 @@ static void audio_dma_isr(uint32_t iid, void *arg)
 
 	cp100fx_audio_dma_callback(left_in, right_in, left_out, right_out, FRAMES);
 
+	/* Diagnostics only: a sampled active index is not an exact underrun counter. */
+	tx_index = *pIISP0A;
+	if (tx_index >= (unsigned int)tx && tx_index < (unsigned int)tx + BLOCK_WORDS)
+		++cp100fx_audio_perf.tx_active_at_pack;
+
 	/*
 	 * This half is the one the TX DMA has just finished playing, so it is
 	 * free; it is sent after the other half, one block from now.
@@ -134,11 +177,31 @@ static void audio_dma_isr(uint32_t iid, void *arg)
 	}
 
 	++cp100fx_stats.audio_blocks;
+	active = *pIISP3A;
+	if (active >= (unsigned int)rx && active < (unsigned int)rx + BLOCK_WORDS)
+		++cp100fx_audio_perf.rx_reused;
+	tx_index = *pIISP0A;
+	if (tx_index >= (unsigned int)tx && tx_index < (unsigned int)tx + BLOCK_WORDS)
+		++cp100fx_audio_perf.tx_active_after_pack;
+	exit_mode = (unsigned int)sysreg_read(sysreg_MODE1);
+	cp100fx_audio_perf.entry_mode1 = entry_mode;
+	cp100fx_audio_perf.exit_mode1 = exit_mode;
+	if (entry_mode != exit_mode) ++cp100fx_audio_perf.mode1_failures;
+	/* Measures all regular handler work including DMA unpack/pack and
+	 * diagnostics above; excludes publisher below and dispatcher/prologue. */
+	elapsed = __builtin_emuclk() - start;
+	cp100fx_perf_record(&cp100fx_audio_perf, &perf_acc, start, half, elapsed);
+	++cp100fx_audio_perf.sequence;
 }
 
 int cp100fx_audio_hw_start_dma(void)
 {
-	unsigned int index;
+	unsigned int index, hz, budget;
+	cp100fx_perf_clock(*pPMCTL, CP100FX_CLKIN_HZ, CP100FX_PCG_LRCK_DIV,
+		FRAMES, &hz, &budget);
+	cp100fx_audio_perf.core_hz = hz;
+	cp100fx_audio_perf.budget_cycles = CP100FX_DRIVE_LRCK ? budget : 0u;
+	perf_clear();
 
 	for (index = 0u; index < BLOCK_WORDS; ++index)
 	{
