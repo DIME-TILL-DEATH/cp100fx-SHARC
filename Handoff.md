@@ -27,6 +27,10 @@
 
 - [Biquad/dynamics](docs/legacy_firmware/biquad-dynamics-reconstruction.md): 12906A peaking helper and B2,B1,B0,-A2,-A1 packing; master low shelf120Hz slope0.71, six Preamp section arguments. Compressor epsilon actual DM B7E0B/0C=15F79688, sample envelope and makeup0.007 decoded; static Amp/output clip. Header-only host PASS25640 checks, original LDR/target comparison not done. No production changes. Next IR/FIR and selectable module routing, modulation/time state reconstruction.
 
+### Stages5/6 milestone A — hardware FIR and IR transport
+
+- [FIR/IR reconstruction](docs/legacy_firmware/fir-ir-reconstruction.md): actual descriptors E0000/E000E/E001C, 4096+1024+4096 taps, 24-frame blocks; setup127C2A, batch126051, restart126090. Amp input B7E02/B7B40 and result B7DF4; cabinet B7E03/B7B28 and result B7DF3. MONO long IR uses contiguous WAV halves; auxiliary fed evicted primary samples, summed A+C *0.5*IR volume. Ring lengths4119/1047; exact effective impulse separation and timing unmeasured. Boot/preset backing6A002C (99*8192),76602C (99*512); runtime flag/counter660006/7, scale1.19e-7f. Ordinary EQ/PH/FL pre/post slots now straddle Amp/Cab FIR; full CFG, master/Presence, alternate modes open. 29 static LDR/geometry assertions PASS. No production changes. Continue FL/PH, ER/RV, Delay and CP-only modulation state, then full ISR/impulse alignment.
+
 ## Сохранённый контекст интеграции NAM (из dev)
 
 > **Этап 1.** В основную сборку добавлены размещение A2-Full и конфигурация SDRAM. [Карта и проверка](docs/nam/production-memory.md). Сборки Debug, Release и SDRAM подтверждены владельцем. Обе MAP проверены. Инициализация SDRAM и тест 12789 слов на DEV_BOARD подтверждены. Повторный READY и SDCLK 100 МГц подтверждены. Открыты проверка DXE и [отложенная проверка холодного старта AK4621 через READY](docs/sharc-dsp.md). Изолированный результат ниже относится к предыдущему этапу.

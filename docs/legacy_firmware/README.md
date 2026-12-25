@@ -21,6 +21,7 @@
 | [amp-type-tables.md](amp-type-tables.md) | 23 amp-type cases, 22 original coefficient banks and Flat branch |
 | [delay-reconstruction.md](delay-reconstruction.md) | Delay control laws, half-rate memory, global tempo, host reference |
 | [parameter-case-map.md](parameter-case-map.md) | 13 nested tables, 134 bounded case/type entries |
+| [fir-ir-reconstruction.md](fir-ir-reconstruction.md) | Three FIR channels, 24-frame batches, MONO IR banks, transport and ordinary pre/post boundaries |
 | [audio-dataflow.md](audio-dataflow.md) | Foreground time effects, Tremolo placement and pre/post slots |
 | [tremolo-reconstruction.md](tremolo-reconstruction.md) | Tremolo parameter cases, coefficient laws, LFO/gain anchors and host reference |
 | [led-reconstruction.md](led-reconstruction.md) | LED stage: LFO selection, quadratic PWM, TAP counter, input/output peak LEDs |
@@ -67,3 +68,5 @@ Stage 4 milestone C: remaining module families analyzed; isolated algebraic subs
 Stage 4D: Ultima U2 cross-reference: 1792/1792 amp float words and 250/250 ER/RV declared integer words match; first-order filter and dynamics reference host PASS 18070 checks. Source-assisted, not original target equivalence. Prioritize shared helpers and matched DSP networks.
 
 Stage4E: [Biquad/dynamics](biquad-dynamics-reconstruction.md), host reference 25640 checks PASS. Exact original arithmetic/chain not yet verified.
+
+Stages5/6 milestone A: [FIR/IR](fir-ir-reconstruction.md), three accelerator channels 4096+4096+1024 taps, 24-frame staging, ordinary MONO cabinet sum and input routing, startup/runtime IR storage, 29 static original-data assertions PASS. Exact impulse alignment, timing and alternative modes not verified.

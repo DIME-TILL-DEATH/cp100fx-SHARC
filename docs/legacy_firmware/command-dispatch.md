@@ -83,3 +83,7 @@ ID8 pos11: 12758D `023e 0000 0821` R2=R1<<8; 127593 store DM 772631. Pos12 12759
 ## Stage 4C
 
 See [remaining module controls](remaining-controls.md) for all remaining audio module families, and [Power Amp banks](amp-type-tables.md) for 23 types. Main controls ID19/21 and candidate ID1 use normalized square; mono CAB ID3 positions1..5 are return paths. Exact shared helper and preset/streaming state machine remain open.
+
+## Stages5/6A IR transport refinement
+
+[FIR/IR reconstruction](fir-ir-reconstruction.md) maps boot 8192 IR +512 parameter words per preset, backing bases6A002C/76602C and active banks E1070/E30A0. Runtime ID2 stream flag/counter660006/7 and thresholds1000/2000/21FF, same PCM scale33FF8CF1. The ordinary MONO upload has contiguous primary/aux IR halves; alternate-mode ID18 and complete header/bounds verification remain open.

@@ -37,3 +37,7 @@ Destination E44D0 is contiguous with data used around E44B8/E44D0 in audio initi
 ## Stage 4D — Ultima U2 exact match
 
 [Cross-reference](ultima-cross-reference.md#1-exact-data-comparisons--performed-on-actual-repositories): all14 U2 128-tap arrays match first128 words of corresponding CP 1024-word banks (1792/1792 words bit-exact). U2 array mes_vint maps to CP9/15 and mes_mod to CP10; CP GUI labels retained. Pr9_Re8_5150 maps CP14/22, previously unknown names (coefficient identity, not proof of UI label). Keep CP 1024 taps and original order; U2 reverses coefficients for CMSIS, Flat selector differs. Strong nonlinear clip fingerprint match in CP ISR1261D8/126592 and high branches126724/126812; see cross-reference section5. No direct source imports or coefficient republishing.
+
+## Stages5/6A — active accelerator use
+
+[FIR/IR reconstruction](fir-ir-reconstruction.md) confirms E44D0..E48CF as 1024-coefficient FIR channel B, descriptor E000E and 1047-word input ring E40A0, 24-sample output E44B8. Amp sample published B7E02, staged B7B40, prior result B7DF4. Independent of two 4096-tap cabinet channels. Actual sample impulse alignment, Flat and alternate dry route latency and exact type2/3 coefficient scaling remain open. No target execution.
