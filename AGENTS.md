@@ -1,6 +1,8 @@
 # Инструкции AI-агенту: CP100FX SHARC
 
-> Folded is the sole normal-build A2-Full path; nam_pipeline_load() prepares it automatically, then caller resets before processing. Baseline/scheduled are comparative-profile only. No NAM audio dispatch yet. Keep one nonnested audio ISR, polling elsewhere; noncritical LED timer may be delayed/dropped. See [policy](docs/nam/trained-abi.md#accepted-integration-policy-and-merge-boundary).
+> [Audio ISR / baked NAM](docs/nam/audio-isr.md): feature/nam-audio-isr from dev e4edee4. Release bench opt-in baked Peavey 5150 Full (local ignored fixture, CRC E9506891), mono selected ADC to dual mono DAC. Folded loader, prewarm before DMA; permanent C-handler instrumentation and coherent foreground snapshot/reset. Target build/MAP/sound/deadline pending. Normal configs without test flag remain gain-only; no STM32 protocol change.
+
+> Folded is the sole normal-build A2-Full path; nam_pipeline_load() prepares it automatically, then caller resets before processing. Baseline/scheduled are comparative-profile only. Baked standalone audio dispatch now implemented on feature/nam-audio-isr; production model transport pending. Keep one nonnested audio ISR, polling elsewhere; noncritical LED timer may be delayed/dropped. See [policy](docs/nam/trained-abi.md#accepted-integration-policy-and-merge-boundary).
 
 > [Trained A2-Full / IRQ ABI](docs/nam/trained-abi.md): owner confirmed isolated target PASS v3 at bbee023 (672 blocks, CRC D21B657F, folded max 227805 cycles, error vs baseline 6.14673e-8, no MODE1 failures). Folded selected for normal builds; baseline/scheduled profile-only. Test flags removed. Practical ISR/deadline validation pending; normal audio unchanged.
 

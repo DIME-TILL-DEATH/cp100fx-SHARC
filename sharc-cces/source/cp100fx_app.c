@@ -96,7 +96,8 @@ int main(void)
 #endif
 	/*
 	 * PCG clocks are running. Start SPORT and DMA after memory setup.
-	 * The codec path runs as a volume-scaled pass-through without STM32
+	 * Standalone path uses the baked mono NAM when enabled and ready;
+	 * otherwise the existing volume-scaled pass-through. No STM32
 	 * presets or runtime commands.
 	 */
 	if (cp100fx_platform_start_audio_dma() != 0)
@@ -141,7 +142,7 @@ void cp100fx_audio_dma_callback(const int *rx_left, const int *rx_right,
 		int *tx_left, int *tx_right, unsigned int frames)
 {
 #if CP100FX_NAM_AUDIO_TEST
-	if (nam_audio_process(rx_left, tx_left, tx_right, frames)) return;
+	if (nam_audio_process(rx_left, rx_right, tx_left, tx_right, frames)) return;
 #endif
 	cp100fx_process_block(rx_left, rx_right, tx_left, tx_right, frames);
 }

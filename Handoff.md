@@ -1,6 +1,8 @@
 # HANDOFF — CP100FX SHARC
 
-> Folded is the sole normal-build A2-Full path; nam_pipeline_load() prepares it automatically, then caller resets before processing. Baseline/scheduled are comparative-profile only. No NAM audio dispatch yet. Keep one nonnested audio ISR, polling elsewhere; noncritical LED timer may be delayed/dropped. See [policy](docs/nam/trained-abi.md#accepted-integration-policy-and-merge-boundary).
+> [Audio ISR / baked NAM](docs/nam/audio-isr.md): feature/nam-audio-isr from dev e4edee4. Release bench opt-in baked Peavey 5150 Full (local ignored fixture, CRC E9506891), mono selected ADC to dual mono DAC. Folded loader, prewarm before DMA; permanent C-handler instrumentation and coherent foreground snapshot/reset. Target build/MAP/sound/deadline pending. Normal configs without test flag remain gain-only; no STM32 protocol change.
+
+> Folded is the sole normal-build A2-Full path; nam_pipeline_load() prepares it automatically, then caller resets before processing. Baseline/scheduled are comparative-profile only. Baked standalone audio dispatch now implemented on feature/nam-audio-isr; production model transport pending. Keep one nonnested audio ISR, polling elsewhere; noncritical LED timer may be delayed/dropped. See [policy](docs/nam/trained-abi.md#accepted-integration-policy-and-merge-boundary).
 
 > [Trained A2-Full / IRQ ABI](docs/nam/trained-abi.md): owner confirmed isolated target PASS v3 at bbee023 (672 blocks, CRC D21B657F, folded max 227805 cycles, error vs baseline 6.14673e-8, no MODE1 failures). Folded selected for normal builds; baseline/scheduled profile-only. Test flags removed. Practical ISR/deadline validation pending; normal audio unchanged.
 > [Профиль 400 МГц](docs/nam/profile-400.md). Владелец подтвердил на DEV_BOARD профиль v2 (37a7268), status 5, 120 блоков. Максимумы baseline / scheduled / folded составили 260894 / 233761 / 227805 тактов на блок. Выходы на синтетике совпали побитно. У folded осталось 13,10% до DMA. На хосте пиковая ошибка folded относительно baseline на публичной A2.nam составила 1,19 × 10⁻⁷. Обученная модель на плате проверена (v3); дальше IRQ/ABI и полный аудиотракт с folded. Эксперимент x2 закрыт. Release по умолчанию запускает аудио без NAM. Для теста задать CP100FX_NAM_PROFILE=1 в C и ASM.
@@ -33,7 +35,7 @@ map(2): 187 NW kernel + 362 NW ABI words; 198 scratch, 696 MODEL, both hot pools
 
 ## Основная сборка
 
-Debug/Release/SDRAM link `sharc-cces/source/nam/pipeline/` via `sharc-cces/cp100fx.ldf`. Debug/Release use internal staging. SDRAM is an explicit standalone JTAG configuration with MS0 qualification. No NAM audio dispatch or model transport. Release starts normal audio by default. Only the opt-in NAM profile stops before DMA. The original C reference, N2 loader and scalar code are host-only. ABI masks interrupts.
+Debug/Release/SDRAM link `sharc-cces/source/nam/pipeline/` via `sharc-cces/cp100fx.ldf`. Debug/Release use internal staging. SDRAM is an explicit standalone JTAG configuration with MS0 qualification. No NAM audio dispatch or model transport. Base dev Release starts gain-only; the current bench branch enables the local listening fixture in Release. Only the opt-in NAM profile stops before DMA. The original C reference, N2 loader and scalar code are host-only. ABI masks interrupts.
 
 Host checks passed with `make -C sharc-cces/tests/nam test` and `make -C sharc-cces/tests/nam sanitize-ubsan` (5 C programs, 21 Python tests, emulated registers and memory). The audio and protocol host tests also passed. No CCES toolchain or production MAP in this workspace.
 

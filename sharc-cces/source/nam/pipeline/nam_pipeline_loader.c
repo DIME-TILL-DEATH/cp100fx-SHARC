@@ -1,7 +1,8 @@
 /* N2P1 word-addressed loader derived from the validated isolated harness.
  * Requires reserved hot pools and a separate, non-overlapping image buffer.
  * Caller must prevent inference during load and call nam_reset_c() before use.
- * Not yet connected to production SPI or the audio callback.
+ * Standalone baked listening mode uses this loader before DMA;
+ * production SPI model transport and activation remain separate.
  */
 #include "nam_pipeline_loader.h"
 #include "../../cp100fx_sdram.h"

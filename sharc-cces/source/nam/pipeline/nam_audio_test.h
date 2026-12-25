@@ -23,6 +23,7 @@ static float dm nam_audio_out[32];
 volatile int cp100fx_nam_audio_status;
 volatile unsigned int cp100fx_nam_audio_crc;
 volatile unsigned int cp100fx_nam_audio_bypass; /* dry monitor; still computes NAM */
+volatile unsigned int cp100fx_nam_audio_input_channel; /* 0 left, nonzero right */
 volatile unsigned int cp100fx_nam_audio_blocks, cp100fx_nam_audio_clips;
 volatile unsigned int cp100fx_nam_audio_mode1_before, cp100fx_nam_audio_mode1_after;
 
@@ -93,19 +94,24 @@ static int nam_audio_q23(float sample)
 
 /* Return 1 when output filled. Faults fall back to existing gain-only path.
  * Only caller after startup is SPORT3 ISR. Bypass keeps model history running. */
-static int nam_audio_process(const int *rx_left, int *tx_left, int *tx_right,
-        unsigned int frames)
+static int nam_audio_process(const int *rx_left, const int *rx_right,
+        int *tx_left, int *tx_right, unsigned int frames)
 {
     unsigned int i, bypass;
+    const int *src;
     float gain;
     if (cp100fx_nam_audio_status != 2) return 0;
     if (frames != 32u) { cp100fx_nam_audio_status = -5; return 0; }
     bypass = cp100fx_nam_audio_bypass;
+    src = cp100fx_nam_audio_input_channel ? rx_right : rx_left;
     for (i = 0; i < 32u; ++i)
-        nam_audio_in[i] = (float)rx_left[i] * (1.0f / 8388608.0f);
+        nam_audio_in[i] = (float)src[i] * (1.0f / 8388608.0f);
     if (!nam_audio_run()) return 0;
     ++cp100fx_nam_audio_blocks;
-    if (bypass) return 0;
+    if (bypass) {
+        cp100fx_process_block(src, src, tx_left, tx_right, frames);
+        return 1;
+    }
     gain = (float)cp100fx_get_effective_volume() * (8388608.0f / 127.0f);
     for (i = 0; i < 32u; ++i) {
         int sample = nam_audio_q23(nam_audio_out[i] * gain);

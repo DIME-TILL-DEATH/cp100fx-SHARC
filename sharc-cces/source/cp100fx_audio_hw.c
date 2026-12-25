@@ -43,6 +43,7 @@ static void perf_clear(void)
     cp100fx_audio_perf_t zero = {0};
     cp100fx_perf_acc_t acc = {0};
     zero.sequence = cp100fx_audio_perf.sequence;
+    zero.version = 1u;
     zero.core_hz = cp100fx_audio_perf.core_hz;
     zero.budget_cycles = cp100fx_audio_perf.budget_cycles;
     cp100fx_audio_perf = zero;
@@ -191,6 +192,14 @@ static void audio_dma_isr(uint32_t iid, void *arg)
 	 * diagnostics above; excludes publisher below and dispatcher/prologue. */
 	elapsed = __builtin_emuclk() - start;
 	cp100fx_perf_record(&cp100fx_audio_perf, &perf_acc, start, half, elapsed);
+	/* Second timestamp includes the publisher above. The final few stores,
+	 * C epilogue and interrupt dispatcher still lie outside this interval. */
+	elapsed = __builtin_emuclk() - start;
+	cp100fx_audio_perf.last_handler_cycles = elapsed;
+	if (elapsed > cp100fx_audio_perf.max_handler_cycles)
+		cp100fx_audio_perf.max_handler_cycles = elapsed;
+	if (cp100fx_audio_perf.budget_cycles && elapsed >= cp100fx_audio_perf.budget_cycles)
+		++cp100fx_audio_perf.handler_over_budget;
 	++cp100fx_audio_perf.sequence;
 }
 

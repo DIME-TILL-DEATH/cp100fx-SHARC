@@ -277,7 +277,7 @@ PROCESSOR p0
       /* Text inserted between these $VDSG comments will be preserved */
       /*$VDSG<insert-new-sections-at-mem_block2_pm32>           */
       
-      /* Initialized fixture and baseline array, only in opt-in trained profile. */
+      /* Initialized opt-in trained/listening fixture and trained baseline. */
       nam_trained_data
       {
          INPUT_SECTIONS( $OBJECTS(nam_test_init) )
