@@ -65,6 +65,8 @@ void control_poll(void)
             if (port_released()) {
                 ++control_stats.aborted;
                 rearm();
+            } else {
+                control_service();
             }
             return;
         }

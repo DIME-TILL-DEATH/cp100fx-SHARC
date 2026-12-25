@@ -24,4 +24,6 @@ extern volatile unsigned int cp100fx_nam_audio_warm_remaining;
 extern volatile unsigned int cp100fx_nam_audio_blocks;
 extern volatile unsigned int cp100fx_nam_audio_mode1_before;
 extern volatile unsigned int cp100fx_nam_audio_mode1_after;
+int nam_acquire_model(void);
+void nam_publish_model(int valid, unsigned int crc);
 #endif

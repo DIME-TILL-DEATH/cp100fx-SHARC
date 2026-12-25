@@ -4,6 +4,7 @@
 
 | Документ | Назначение |
 |---|---|
+| [Архитектура управления](control-architecture.md) | Регистры модулей, добавление параметров, переключение NAM и приёмка |
 | [AGENTS.md](../AGENTS.md) | Инженерные принципы, границы ответственности и карта исходников |
 | [board-pinout.md](board-pinout.md) | DEV_BOARD PN_EB_V1A: pin map и перемычки |
 | [sharc-electrical-and-firmware-guide.md](sharc-electrical-and-firmware-guide.md) | Электрическая архитектура, питание, codec/clock ownership и firmware |

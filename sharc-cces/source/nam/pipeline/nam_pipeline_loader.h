@@ -15,4 +15,11 @@ unsigned long dm *nam_pipeline_staging(void);
  * Never call from the audio callback or while inference is running. */
 int nam_pipeline_load(const unsigned long dm *image, unsigned long words);
 
+/* Foreground only, exclusive staging ownership from verify through install.
+ * A step returns 0 (more work), 1 (complete) or -1 (invalid).
+ * Install requires the audio module to be quiescent. Includes ring reset. */
+void nam_verify_begin(unsigned long object_crc);
+int nam_verify_step(void);
+int nam_install_step(void);
+
 #endif

@@ -6,7 +6,7 @@
 
 **NAM A2-Full folded работает в реальном аудиотракте при 400 МГц.** Владелец подтвердил хороший звук Peavey 5150 Full, горячий перезапуск, 1125746 блоков без измеренных нарушений deadline/DMA/MODE1. Консервативный максимум 230444/262144 тактов на 32 кадра (87,91%, 12,09% измеренного резерва), без библиотечного dispatcher. [Аудиотест и постоянная телеметрия](docs/nam/audio-isr.md), [проверенная MAP](docs/nam/production-memory.md), [сравнение и ABI](docs/nam/trained-abi.md).
 
-Обычные Debug/Release/SDRAM не требуют локальных весов и запускают gain-only до реализации динамической активации; тест с запечённой моделью доступен по CP100FX_NAM_AUDIO_TEST=1. Folded — единственный штатный Full kernel, baseline/scheduled только в сравнительном профиле. Динамическая передача моделей STM32 ещё не реализована.
+Обычная сборка стартует без профиля. Выбор в /NAM на STM32 запускает [загрузку N2P1 по SPI](docs/spi-control-v1.md) и [смену модели](docs/control-architecture.md). Тест с запечённой моделью доступен по CP100FX_NAM_AUDIO_TEST=1. Folded остаётся штатным ядром Full. Динамическая смена подтверждена пока только на хосте.
 
 Базовая идея HX NAM от [nocaseguy](https://github.com/nocaseguy/hx-stomp-nam); [GPL notices](THIRD_PARTY_NOTICES.md).
 

@@ -6,7 +6,10 @@ trap 'rm -f "$dir/test"; rmdir "$dir"' EXIT
 flags="-std=c99 -O2 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all"
 "${CC:-cc}" $flags test_audio.c ../source/audio/audio.c -o "$dir/test"
 "$dir/test"
-"${CC:-cc}" $flags test_control.c ../source/control/registers.c \
+"${CC:-cc}" $flags -Ddm= -Wno-unknown-pragmas test_control.c ../source/control/registers.c \
+    ../source/control/master_registers.c ../source/control/system_registers.c \
+    ../source/control/nam_registers.c ../source/dsp/nam_update.c ../source/dsp/dsp_chain.c \
+    mock/nam_backend.c \
     ../source/audio/audio.c ../source/audio/meters.c -o "$dir/test"
 "$dir/test"
 # The target pointer is one 32-bit word. Never dereference a mock DMA index.

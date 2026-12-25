@@ -2,7 +2,7 @@
  * Requires reserved hot pools and a separate, non-overlapping image buffer.
  * Caller must prevent inference during load and call nam_reset_c() before use.
  * Standalone baked listening mode uses this loader before DMA;
- * production SPI model transport and activation remain separate.
+ * runtime activation uses bounded foreground slices with audio IRQs enabled.
  */
 #include "nam_pipeline_loader.h"
 #include "../../memory/sdram.h"
@@ -76,9 +76,9 @@ static int nam_hot_pool_id(unsigned long a, unsigned long n)
     return -1;
 }
 
-static unsigned long crc_words(const unsigned long dm *p, unsigned long n)
+static unsigned long extend_crc(unsigned long crc, const unsigned long dm *p, unsigned long n)
 {
-    unsigned long crc = 0xfffffffful, w;
+    unsigned long w;
     unsigned int j, b;
     while (n--) {
         w = *p++;
@@ -89,10 +89,15 @@ static unsigned long crc_words(const unsigned long dm *p, unsigned long n)
                 crc = (crc >> 1) ^ ((crc & 1ul) ? 0xedb88320ul : 0ul);
         }
     }
-    return crc ^ 0xfffffffful;
+    return crc;
 }
 
-static int nam_pipeline_load_raw(const unsigned long dm *image, unsigned long words)
+static unsigned long crc_words(const unsigned long dm *p, unsigned long n)
+{
+    return extend_crc(0xfffffffful, p, n) ^ 0xfffffffful;
+}
+
+static int validate_image(const unsigned long dm *image, unsigned long words, int check_crc)
 {
     unsigned long pos=HEADER, a, n, offset, i, j;
     const unsigned long dm *table;
@@ -102,7 +107,7 @@ static int nam_pipeline_load_raw(const unsigned long dm *image, unsigned long wo
         image[2]!=MODEL || image[3]!=SEGMENTS || image[4]!=RINGS ||
         (image[5]&3ul) || image[5]/4ul!=words-HEADER)
         return 1;
-    if (crc_words(image+HEADER,words-HEADER)!=image[6]) return 2;
+    if (check_crc && crc_words(image+HEADER,words-HEADER)!=image[6]) return 2;
     /* Parse and validate every range before touching target memory. */
     for (i=0;i<SEGMENTS+RINGS;++i) {
         if (pos>words || words-pos<2ul) return 3;
@@ -145,21 +150,106 @@ static int nam_pipeline_load_raw(const unsigned long dm *image, unsigned long wo
                 return 8;
         }
     }
-    for (i=0;i<SEGMENTS;++i) {
-        /* Snapshot the cold descriptor. A bad SDRAM reread must not turn
-         * into an unchecked store outside the reserved pools. */
-        const range_t *r = &ranges[i];
-        volatile unsigned long dm *dst;
-        a = r->base; n = r->count; offset = r->offset;
-        if (offset>words || n>words-offset ||
-            (i==0 ? (a!=MODEL || n!=568ul) : nam_hot_pool_id(a,n)<0))
-            return 9;
-        dst = NAM_DM_AT(a);
-        for (j=0;j<n;++j) dst[j]=image[offset+j];
-    }
-    /* Ring initialization belongs to nam_reset_c(), before inference. */
     return 0;
 }
+
+/* The image already contains all initial ring cursors. Restoring its
+ * validated descriptors and zeroing the rings is equivalent to _nam_reset
+ * without holding off SPORT while clearing the two hot memory pools. */
+static int install_range(unsigned int index, unsigned long *done, unsigned long limit)
+{
+    const range_t *r = &nam_workspace.data.ranges[index];
+    unsigned long a = r->base, n = r->count, offset = r->offset;
+    unsigned long i = *done;
+    volatile unsigned long dm *dst;
+    if (i >= n) return -1;
+    if (index == 0) {
+        if (a != MODEL || n != 568ul) return -1;
+    } else if (index == SEGMENTS) {
+        if (a != HEAD || n != 128ul) return -1;
+    } else if (nam_hot_pool_id(a, n) < 0) return -1;
+    dst = NAM_DM_AT(a);
+    if (index < SEGMENTS) {
+        const unsigned long dm *image = nam_workspace.data.image;
+        if (offset > NAM_N2P1_WORDS || n > NAM_N2P1_WORDS - offset) return -1;
+        while (i < n && limit--) { dst[i] = image[offset+i]; ++i; }
+    } else {
+        while (i < n && limit--) dst[i++] = 0;
+    }
+    *done = i;
+    return i == n;
+}
+
+static int nam_pipeline_load_raw(const unsigned long dm *image, unsigned long words)
+{
+    unsigned int i;
+    int result = validate_image(image, words, 1);
+    if (result) return result;
+    for (i = 0; i < SEGMENTS; ++i) {
+        unsigned long done = 0;
+        if (install_range(i, &done, words) != 1) return 9;
+    }
+    /* Baked startup uses the existing ASM reset with DMA stopped. */
+    return 0;
+}
+
+#if !CP100FX_NAM_PROFILE
+static struct {
+    unsigned long object_crc, payload_crc, expected_crc, cursor;
+    unsigned int range;
+    int verified;
+} update;
+
+void nam_verify_begin(unsigned long object_crc)
+{
+    update.verified = 0;
+    update.expected_crc = object_crc;
+    update.object_crc = update.payload_crc = 0xfffffffful;
+    update.cursor = 0;
+}
+
+int nam_verify_step(void)
+{
+    const unsigned long dm *image = nam_pipeline_staging();
+    unsigned long pos = update.cursor, count = NAM_N2P1_WORDS - pos;
+    if (!image || update.verified) return -1;
+    if (count) {
+        /* Re-read staging. The wire CRC includes the seven header words,
+         * the N2P1 CRC covers only the payload. */
+        if (!pos) count = HEADER;
+        else if (count > 16ul) count = 16ul;
+        update.object_crc = extend_crc(update.object_crc, image + pos, count);
+        if (pos) update.payload_crc = extend_crc(update.payload_crc, image + pos, count);
+        update.cursor += count;
+        return 0;
+    }
+    if ((update.object_crc ^ 0xfffffffful) != update.expected_crc ||
+        (update.payload_crc ^ 0xfffffffful) != image[6] ||
+        validate_image(image, NAM_N2P1_WORDS, 0)) return -1;
+    update.verified = 1;
+    update.range = 0;
+    update.cursor = 0;
+    return 1;
+}
+
+int nam_install_step(void)
+{
+    int result;
+    if (!update.verified) return -1;
+    if (update.range == SEGMENTS + RINGS) {
+        update.verified = 0;
+        nam_profile_prepare(1);
+        return 1;
+    }
+    result = install_range(update.range, &update.cursor, 128ul);
+    if (result < 0) { update.verified = 0; return -1; }
+    if (result) {
+        ++update.range;
+        update.cursor = 0;
+    }
+    return 0;
+}
+#endif
 
 int nam_pipeline_load(const unsigned long dm *image, unsigned long words)
 {

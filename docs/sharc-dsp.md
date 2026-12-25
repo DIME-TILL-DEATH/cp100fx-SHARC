@@ -106,6 +106,6 @@ SharcTask->setParameter(DSP_ADDRESS_AMP, parameterAddress, value);
 
 Репозиторий не содержит исходников DSP, спецификации внешнего электрического интерфейса или тестов, которые проверяли бы совместимость пакетов с конкретной версией DSP. Для изменения формата обмена необходимо дополнительно сверить его с прошивкой SHARC/аппаратной спецификацией.
 
-## NAM model transfer (integration pending)
+## NAM в парной сборке DEV_BOARD и MONO
 
-A2-Full N2P1 folded is validated in standalone baked real audio on ADSP-21489. Existing STM32↔SHARC protocol has not been extended for NAM. Coordinate new framing/word order and activation/reset with both repositories; existing IR/preset handling is not implemented N2P1 transport. See [N2P1](nam/a2-full-n2p1-format.md) and [audio integration and telemetry](nam/audio-isr.md).
+[SPI v1](spi-control-v1.md) загружает [N2P1](nam/a2-full-n2p1-format.md) из браузера STM32. [Порядок активации и проверки](control-architecture.md). Измерения [запечённой модели](nam/audio-isr.md) относятся к предыдущей сборке.

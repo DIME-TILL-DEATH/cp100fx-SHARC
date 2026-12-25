@@ -37,11 +37,14 @@ int main(void)
             if (address & WIRE_READ) {
                 assert(control_read(address, parameter, buf, n));
                 for (i=0; i<n; ++i) assert(buf[i] <= 255u);
+            } else if (address == WIRE_NAM) {
+                /* A correctly sized frame with a zero ID and invalid CRC. */
+                assert(!control_write(address, parameter, buf, n));
             } else assert(control_write(address, parameter, buf, n));
             assert(buf[n] == 0xabcdefu);
         }
     }
-    assert(valid == 16);
+    assert(valid == 22);
     for (i=0; i<65536u; ++i) {
         unsigned int pair[] = {i >> 8, i & 255u};
         int ok = pair[0] <= 127 && pair[1] <= 127;

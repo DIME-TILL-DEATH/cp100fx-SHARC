@@ -4,7 +4,9 @@
 
 ## Парное управление STM32
 
-В [SPI v1](docs/spi-control-v1.md) именованы поля LOAD, FAULTS, индикаторов и MASTER. На линии прежние кадры. Обработчики SYS и MASTER разделены. Внутренний ID NAM теперь 2, одноимённый адрес на линии зарезервирован. Формат модели без изменений. Парные хостовые тесты с STM32 `feature/dsp-spi-control` проходят от setter и очереди до SHARC. Следующая проверка — CCES и платы. Ниже приведены результаты предшествующих аппаратных испытаний.
+[SPI v1](docs/spi-control-v1.md) обслуживает SYS, MASTER и NAM через [отдельные обработчики](docs/control-architecture.md). Парная STM32 feature/dsp-spi-control загружает /NAM/*.n2p1 или *.bin. Модуль 02 принимает 527 блоков A2-Full, сверяет CRC и адреса до остановки сети. При ACTIVATE один комплект банков перезаписывается в OFF, затем 224 блока прогрева на входном сигнале и четыре блока плавного включения. Автоматического отката и повторной загрузки с карты после сброса нет.
+
+На хосте проверены два синтетических профиля, ошибки и смена весов с подменой ASM и периферии. Далее Refresh и Clean в CCES, Release без baked и profiling, новая MAP (оценка cp_dma 504/512 слов до выравнивания), LDR для каждой платы. Измерить READY, время до звука и бюджет ISR с обменом при работающей модели. Ниже приведены результаты предшествующих аппаратных испытаний.
 
 ## Подтверждённый результат
 
@@ -17,7 +19,7 @@ DEV_BOARD PN_EB_V1A, ADSP-21489 -4B, 400 MHz, CLKIN 25 MHz, fs 48828.125 Hz, 32 
 
 ## Build and ownership
 
-CCES 2.12.1, Debug/Release internal staging, SDRAM test with external staging. Checked-in test defines off; ordinary audio gain-only until production transport/activation. For listening set CP100FX_NAM_AUDIO_TEST=1 in Release C and generate ignored fixture with prepare_audio.py. Comparative flags separate. Permanent audio_perf always on. One audio ISR, control polling; load/reset/prewarm before inference, no concurrent mutation. The paired build exposes coherent performance snapshots to STM32.
+CCES 2.12.1, Debug/Release internal staging, SDRAM test with external staging. Checked-in test defines off; ordinary audio gain-only until the first SPI activation. For listening set CP100FX_NAM_AUDIO_TEST=1 in Release C and generate ignored fixture with prepare_audio.py. Comparative flags separate. Permanent audio_perf always on. One audio ISR, control polling; load/reset/prewarm before inference, no concurrent mutation. The paired build exposes coherent performance snapshots to STM32.
 
 ## Current branch: DSP module framework
 
@@ -31,6 +33,6 @@ Static stereo float32 chain and NAM module implemented in source; [contract and 
 
 ## Next
 
-Select the transfer layout and validate the complete image before touching hot pools; quiesce inference for load/reset/activation and handle failure/bypass. Recheck MAP and measured full handler after changes. Preserve safe codec READY cold-start and separately qualify production SDRAM. A2-Lite and further optimization later; no need to reopen closed experiments.
+Qualify SPI N2P1 activation and dry fallback on hardware. Recheck MAP and measured full handler after changes. Preserve safe codec READY cold-start and separately qualify production SDRAM. A2-Lite and further optimization later; no need to reopen closed experiments.
 
 Historical simulator logs, retired static estimates and early bring-up evidence: [pre-cleanup tree](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/tree/2cb873db506e95479b39e370740369cdf639d23b), [earlier harness](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/tree/b01bc07e191fd6696a3228c5e411615795f15c47).

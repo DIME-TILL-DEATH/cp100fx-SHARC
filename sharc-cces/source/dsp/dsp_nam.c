@@ -97,8 +97,7 @@ static int nam_module_init(void)
         return 1;
     }
 #else
-    /* No model loaded in ordinary firmware yet. Dynamic activation is a
-     * separate transport/ownership milestone; requests cannot run raw ASM. */
+    /* The SD loader publishes the first model after audio starts. */
     return 0;
 #endif
 }
@@ -216,4 +215,29 @@ const cp100fx_dsp_module_t cp100fx_dsp_nam = {
 #if CP100FX_NAM_AUDIO_TEST
 #error Baked NAM audio and comparison profile are mutually exclusive
 #endif
+#endif
+
+#if !CP100FX_NAM_PROFILE
+/* Single core. Once disabled and OFF, no interrupt can start inference
+ * before publication. A fault also leaves the kernel idle with zero mix. */
+int nam_acquire_model(void)
+{
+    if (cp100fx_nam_audio_enable_request) return 0;
+    if (cp100fx_nam_audio_state != CP100FX_NAM_OFF &&
+        cp100fx_nam_audio_state != CP100FX_NAM_FAULT) return 0;
+    cp100fx_nam_audio_status = 1;
+    return 1;
+}
+
+void nam_publish_model(int valid, unsigned int crc)
+{
+    if (!valid) { nam_fault(-6); return; }
+    cp100fx_nam_audio_crc = crc;
+    cp100fx_nam_audio_blocks = 0;
+    cp100fx_nam_audio_bypass = 0;
+    cp100fx_nam_audio_state = CP100FX_NAM_OFF;
+    cp100fx_nam_audio_enable_request = 1;
+    /* Publish last. The next normal audio block starts live warmup. */
+    cp100fx_nam_audio_status = 2;
+}
 #endif
