@@ -64,3 +64,7 @@ DM 0x5000 writes at 126090/126095 and 127C56; 127C3D–127C56 also uses 2001/501
 ## Follow-up — stronger anchors
 
 1259BC runtime SPI32 receive; external DM 660008..660028 = 33 command case pointers; 125B44→126B52 tuner clock control; 125B4E→B7B03 indicator selector; 125ECB foreground checks B78F1 (audio-side writer 1264B6), 125ED3 polls SPISTAT directly; 12DE7E registration → 12D97F generic mask setter. P3I/125FD0 audio and P10I/12549F timer/LED are strongly supported by default routing and masks, no exhaustive indirect PICR/mask proof. [Detailed SPI/IRQ](spi-and-interrupts.md), [command dispatch](command-dispatch.md).
+
+## Stage 3 LED and modulation anchors
+
+[LED reconstruction](led-reconstruction.md): 1260A1..126103 TAP countdown, 126104..126152 input peak, 1268E9..126941 input LED branches, 1269A9..126A9F output peak/LED and timer trigger; 127D4F Chorus, 128277 Flanger, 12A024 Phaser, 12D61C Tremolo source checks and phase-dependent TM1W writes. Phase variables BBEAE/BCEDC/E48D0/E4BE9; Tremolo audio call 12673B→12D5F7. These are evidence for module computation, not full stage boundaries.

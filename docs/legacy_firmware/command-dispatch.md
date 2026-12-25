@@ -48,3 +48,7 @@ Shared 125A3B entries are not proof that boot/streamed PRESET_FULL, PROGRAMM_CHA
 - ID 15 IND_SRC: 125B4E `023e 1010 0024` extracts low 8 bits of R4 (argument parameter); 125B51 delayed jump `073e 04ff feea` with 125B54 `1102 000b 7b03` writes R2 to DM B7B03. This ties MCU indicator selector to a concrete DSP variable. Trace audio/LED reads next. Source enum see [feedback-and-leds](feedback-and-leds.md).
 
 This is a stage-4 head start, not complete module parameter reconstruction. Reproducible extraction: parse little-endian LDR headers from offset 0x600 as in binary-analysis.md; collect all tag4 DM words; enumerate address 0x660008+i for i=0..32 and verify each target in initialized SW tag3 records.
+
+## Stage 3 semantic anchors
+
+[LED reconstruction](led-reconstruction.md) maps four selectors to phase variables and code: FL BCEDC/128277, CH BBEAE/127D4F, TR E4BE9/12D61C, PH E48D0/12A024. Tremolo phase step E4BDC (writes 12D887/12D907); delay timing 772631 (writes 127593/1275B1). These provide concrete targets to link parameter cases and audio processing next.

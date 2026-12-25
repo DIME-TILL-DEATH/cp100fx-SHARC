@@ -73,3 +73,7 @@ SPI follow-up: SPISTAT bit 5 RXS, RXSPI 1004 (HRM Appendix A). 12D580 writes zer
 ## Follow-up: tuner clock and selector anchor
 
 ID14 TUNER_PROCESS → 125B44 → 126B52 switches shared audio clocks by factor 12 (48k/4k); this supersedes earlier uncertainty. ID15 IND_SRC → 125B4E → write DM B7B03 at 125B54 (parameter low byte). Next trace B7B03 reads and link source values to PWM/TAP/audio signals. See [command dispatch](command-dispatch.md), [SPI/IRQ](spi-and-interrupts.md) and [audio link](audio-link-and-usb.md). No LED behavior target-tested.
+
+## Stage 3 — recovered LED algorithms
+
+See [led-reconstruction.md](led-reconstruction.md): IND_SRC=4/5/6/7 selects four effect-side phase states; repeated folded-square width formula, Timer1 single-width/software edge on P14, TAP countdown B7B02/772631, separate input/output peak window and thresholds 0.0005/0.4/0.8. The earlier decay hypothesis for 0.0005 was incorrect: it is compared, not subtracted. Physical timing, polarity and detailed state branches remain untested.
