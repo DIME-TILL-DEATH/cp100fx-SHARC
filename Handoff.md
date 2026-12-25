@@ -1,5 +1,17 @@
 # HANDOFF — CP100FX SHARC
 
+## Текущая цель ветки legacy-firmware-analysis
+
+Восстановить насколько возможно исходный код **оригинальных модулей обработки MONO** по STM32 LDR `Pangaea_CP100FX_1.ldr` (blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6), а не реализовать новые эффекты. Отдельная исследовательская ветка от dev 2682d19; NAM/production milestone ниже сохраняется как контекст, не является текущей задачей этой ветки.
+
+- Все находки, карта адресов, гипотезы и доказательства: [docs/legacy_firmware](docs/legacy_firmware/README.md). Реконструированные модули: [sharc-cces/source/legacy_modules](sharc-cces/source/legacy_modules/README.md), пока без кода и без включения в сборку.
+- Использовать предоставленную владельцем схему MONO PN_FX Rev. 2B Mod.01 (этот LDR работал на ней) и STM32 исходники как ключ к SPI, пресетам, параметрам, коэффициентам и порядку эффектов. [MONO pinout](docs/legacy_firmware/mono-hardware.md), [параметры и GUI](docs/legacy_firmware/protocol-and-modules.md).
+- Первичный разбор LDR: 178884 bytes, 145 blocks, ISA IVT и VISA wrappers, DM handler table 0xB200C, два candidate registration sites с targets 0x125FD0 и 0x12549F. [Binary evidence](docs/legacy_firmware/binary-analysis.md). Полная декомпиляция пока не выполнена.
+- Следующий шаг: корректный ISA/VISA disassembly, main/startup, PICR/IMASK, SRU/SPORT/DMA/timer, установить реальные ISR и SPI parser. OWNER hypotheses: SPI в main loop, второй ISR может быть таймером обслуживания LED; Tremolo может стоять до Delay/Early Reflections/Reverb вместо последней позиции GUI. Схема подтверждает DAI LED1G/LED1R/LED2G/LED2R/LED3R; назначения ISR и реальный порядок не доказаны.
+- Восстановить цепочку каждого модуля от MCU descriptor до coefficients/state и actual sample processing, включая EQ/PH/FL pre/post относительно IR. Документировать каждую следующую находку и ограничения; не менять production build, NAM, shared protocol и другие ветки без отдельной задачи.
+
+## Сохранённый контекст интеграции NAM (из dev)
+
 > **Этап 1.** В основную сборку добавлены размещение A2-Full и конфигурация SDRAM. [Карта и проверка](docs/nam/production-memory.md). Сборки Debug, Release и SDRAM подтверждены владельцем. Обе MAP проверены. Инициализация SDRAM и тест 12789 слов на DEV_BOARD подтверждены. Повторный READY и SDCLK 100 МГц подтверждены. Открыты проверка DXE и [отложенная проверка холодного старта AK4621 через READY](docs/sharc-dsp.md). Изолированный результат ниже относится к предыдущему этапу.
 
 ## Репозитории и правила

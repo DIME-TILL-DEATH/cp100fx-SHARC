@@ -37,7 +37,7 @@
 
 ## SDRAM на DEV_BOARD и STEREO
 
-Сверены лист 1 предоставленной схемы `PN_EB_V1A-circuit.PDF` (D2.2, D4) и лист 1 [PN_FXS_V3A, STEREO Rev. 3A](PN_FXS_V3A-circuit.PDF) (D1D.2, D4D). На обеих схемах ADSP-21489 в корпусе LQFP_EP на 176 выводов и MT48LC16M16 (16M × 16, 32 МиБ). Отдельной схемы MONO в доступных материалах нет. Совпадение настроек прошивки не подтверждает её разводку.
+Сверены лист 1 предоставленной схемы `PN_EB_V1A-circuit.PDF` (D2.2, D4) и лист 1 [PN_FXS_V3A, STEREO Rev. 3A](PN_FXS_V3A-circuit.PDF) (D1D.2, D4D). На обеих схемах ADSP-21489 в корпусе LQFP_EP на 176 выводов и MT48LC16M16 (16M × 16, 32 МиБ). На момент этой сравнительной таблицы отдельная схема MONO не была доступна. Для ветки legacy-firmware-analysis владелец предоставил PN_FX Rev. 2B Mod.01; её отдельно сверенная разводка находится в [legacy_firmware/mono-hardware.md](legacy_firmware/mono-hardware.md). Не смешивать её с DEV_BOARD/STEREO.
 
 | Цепь | DEV_BOARD | STEREO |
 |---|---|---|

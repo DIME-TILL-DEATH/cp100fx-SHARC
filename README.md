@@ -6,6 +6,7 @@
 
 - [Совместный запуск с STM32](docs/sharc-dsp.md) — обновить обе прошивки DEV_BOARD.
 - [Карта памяти и проверка SDRAM](docs/nam/production-memory.md) — конфигурации CCES, размещение NAM, диагностика.
+- [Legacy firmware analysis](docs/legacy_firmware/README.md) — восстановление оригинальных MONO DSP-модулей в отдельной ветке.
 - [AGENTS.md](AGENTS.md) — инженерные правила.
 - [Handoff.md](Handoff.md) — актуальное состояние.
 - [ROADMAP.md](ROADMAP.md) — этапы развития.

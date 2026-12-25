@@ -4,6 +4,7 @@
 
 | Документ | Назначение |
 |---|---|
+| [legacy_firmware/README.md](legacy_firmware/README.md) | Восстановление MONO legacy LDR, ISR, аппаратная карта и модули обработки (исследовательская ветка) |
 | [AGENTS.md](../AGENTS.md) | Инженерные принципы, границы ответственности и карта исходников |
 | [board-pinout.md](board-pinout.md) | DEV_BOARD PN_EB_V1A: pin map и перемычки |
 | [sharc-electrical-and-firmware-guide.md](sharc-electrical-and-firmware-guide.md) | Электрическая архитектура, питание, codec/clock ownership и firmware |

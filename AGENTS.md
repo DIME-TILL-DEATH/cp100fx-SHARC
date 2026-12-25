@@ -78,3 +78,7 @@ STM32 firmware находится в [pangaea_cp100fx](https://github.com/DIME-T
 - Сохранять HX-style ASM/ABI и N2P1; `sharc-cces/source/nam/pipeline/` включён в Debug, Release и SDRAM через `sharc-cces/cp100fx.ldf`. [Карта памяти](docs/nam/production-memory.md). GPL-3.0-only attribution сохраняется.
 - Следующий этап: проверка MAP и SDRAM на плате, IRQ/ABI, согласованный со STM32 model transfer, полный audio deadline. Не менять SPORT/DMA/SRU и block=32 без обоснования.
 - Не восстанавливать удалённые SIMD/streaming-layer эксперименты, генератор fixture, отдельные test projects или старый runner. Не повторять закрытые проверки без изменений затронутого кода. Оставленные host regression tests и эталонный C нужны для будущих изменений. Cleanup не является новой target validation.
+
+## Legacy firmware analysis (ветка legacy-firmware-analysis)
+
+Текущая задача этой ветки — восстановление оригинальных MONO DSP-модулей. Начать с [docs/legacy_firmware/README.md](docs/legacy_firmware/README.md), вести доказательства там, реконструкции в [sharc-cces/source/legacy_modules](sharc-cces/source/legacy_modules/README.md). Использовать именно MONO схему и STM32 LDR/параметры. Не путать GUI order, гипотезы владельца и доказанный DSP dataflow. NAM и production audio остаются неизменными; их задачи выше относятся к интеграционной ветке. Не подключать legacy код к сборке без отдельного решения.

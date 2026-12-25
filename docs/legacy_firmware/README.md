@@ -1,0 +1,33 @@
+# Legacy firmware — восстановление модулей MONO
+
+Дата начала: 2026-12-25. Рабочая ветка: `legacy-firmware-analysis`, база `dev` (2682d19). Основная цель — восстановить исходный код оригинальных модулей аудиообработки CP100FX насколько это возможно, с доказуемой связью с машинным кодом, параметрами и реальным порядком обработки. Не заменять реконструкцию новым алгоритмом с похожим звучанием.
+
+## Исходные материалы
+
+- [STM32 MONO LDR](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/Pangaea_CP100FX_1.ldr), Git blob `8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6`, 178884 bytes. Анализ относится именно к этому образу, не к double FIR или stereo LDR. Владелец подтвердил, что образ использовался на плате MONO.
+- Схема владельца `PN_FX_V2B_Mod01-circuit.PDF`, PN_FX Rev. 2B / Analog Mod.01, 06.07.2016, 3 листа; SHA-256 `ce878cd8415771ff4d126bbc50ff39f90c9865988284d6b81ed116b7ad135b85`. Оригинал предоставлен в чате, не опубликован повторно в этом публичном репозитории. [Проверенная карта выводов](mono-hardware.md).
+- [STM32 firmware dev](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/tree/dev): пресеты, дескрипторы параметров, setters, GUI, SPI transport; [существующее описание протокола](../sharc-dsp.md).
+- [ADSP-214xx HRM](https://www.analog.com/media/en/dsp-documentation/processor-manuals/adsp-214xx_hwr_rev1.1.pdf), SHARC Programming Reference и Loader and Utilities Manual; [Ghidra SHARC ISA/VISA extension](https://github.com/roblg/ghidra-sharc).
+
+## Документы ветки
+
+| Документ | Содержание |
+|---|---|
+| [binary-analysis.md](binary-analysis.md) | Формат LDR, карта памяти, IVT, диспетчеризация и кандидаты ISR |
+| [mono-hardware.md](mono-hardware.md) | Разводка MONO, SPI, DAI, LED, codec и SDRAM |
+| [protocol-and-modules.md](protocol-and-modules.md) | STM32 как ключ к адресам параметров, цепочке модулей и пересчёту коэффициентов |
+| [sharc-cces/source/legacy_modules](../../sharc-cces/source/legacy_modules/README.md) | Реконструируемые исходники (пока только инструкция) |
+
+## План исследования
+
+1. Получить корректный 48-bit ISA/VISA disassembly; восстановить final IVT, runtime startup, таблицу регистрации и реальные обработчики; размечать SW/NW/ISA адресные пространства.
+2. Определить источник каждого ISR по PICR, IMASK, SRU, SPORT/DMA, таймерам и DAI; установить размер и период аудиоблока, где выполняются DSP и SPI, очередность и вложенность.
+3. Отследить SPI boot/runtime и READY: распаковка пары 16-битных слов, выбор модуля и параметра, preset storage и загрузка IR. Сопоставлять с точным STM32 отправителем, не подменять современным SHARC протоколом.
+4. Для каждого модуля восстановить UI/descriptor → wire word → preset offset → SHARC global/state → пересчёт коэффициентов → обработка sample/block. Установить порядок по вызовам и dataflow, bypass, pre/post, dry/wet, tail, state reset и smoothing. Особенно проверить Tremolo относительно Delay, Early Reflections, Reverb.
+5. Переносить подтверждённые или явно маркированные реконструкции в `sharc-cces/source/legacy_modules/`; документы и журнал доказательств обновлять в `docs/legacy_firmware/`. Для каждого модуля указывать адреса, исходный blob, параметры, коэффициенты, precision, память, неопределённости и тесты. Сначала host/reference, затем отдельно согласованная target integration; не включать автоматически в production build.
+
+## Правила доказательств
+
+Различать: **BINARY** (прочитанные слова/декодированные инструкции), **STM32** (код отправителя/GUI), **SCHEMATIC** (сети конкретной платы), **OWNER** (сообщение владельца), **HYPOTHESIS** (не подтверждено), **TESTED** (конкретный воспроизводимый тест). Любая реконструкция — не оригинальный исходник; имена функций, типы и комментарии могут быть восстановлены только приблизительно. Не переносить результаты MONO на DEV_BOARD/STEREO или наоборот. Не менять существующую NAM, LDF, audio pipeline, shared protocol и build без отдельной задачи. Новые находки — в соответствующую legacy-папку и кратко в Handoff, одним осмысленным коммитом на этап.
+
+Открытые вопросы владельца: SPI может обслуживаться в main loop, второй ISR может обслуживать сигнальный/статусный LED через таймер, Tremolo может стоять до пространственных/временных эффектов вопреки старому GUI. Это именно гипотезы, не требования к реконструируемой цепи.
