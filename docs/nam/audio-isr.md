@@ -20,7 +20,7 @@ Or supply a local compatible .nam or ZIP member via --member. The ignored output
 
 main initializes platform and memory, copies the canonical baked image into staging, checks header CRC and loader validity, prepares folded once, resets, processes 224 x 32 zero samples before DMA (7168 > receptive field 6347). READY remains high and master volume muted. Then starts DMA, sets existing master volume 32, waits 64 audio blocks and asserts READY low for STM32 codec startup. No active model mutation after starting SPORT. If load/prewarm fails, fall back to existing gain-only path; verify status before attributing sound to NAM.
 
-In the callback, select left ADC by default (right via cp100fx_nam_audio_input_channel=1). Convert 24-bit to float, process one mono NAM per block, apply master/expression gain, saturate to signed 24-bit, send dual mono to both DAC channels. No second NAM instance: stereo inference would exceed the existing budget. Dry monitor (cp100fx_nam_audio_bypass=1) uses the same selected input on both outputs, with existing integer gain; NAM still runs and maintains history. Use C define CP100FX_NAM_AUDIO_TEST=0 and clean Release rebuild for true no-NAM CPU baseline; Debug or SDRAM can be used for basic sound but are not an apples-to-apples timing baseline. Fault fallback is original stereo gain-only. Start with low analog volume. There is no runtime STM32 command or preset selection yet.
+In the callback, select left ADC by default (right via cp100fx_nam_audio_input_channel=1). Convert 24-bit to float, process one mono NAM per block, apply master/expression gain, saturate to signed 24-bit, send dual mono to both DAC channels. No second NAM instance: stereo inference would exceed the existing budget. Dry monitor (cp100fx_nam_audio_bypass=1) uses the same selected input on both outputs, with the common float output stage in the framework (the historical pre-framework test used rounded integer gain); NAM still runs and maintains history. For a no-NAM baseline with the framework, request hard OFF and wait for state=0, or build Release with CP100FX_NAM_AUDIO_TEST=0; Debug or SDRAM can be used for basic sound but are not an apples-to-apples timing baseline. Fault fallback is original stereo gain-only. Start with low analog volume. There is no runtime STM32 command or preset selection yet.
 
 ## Debugger variables
 
@@ -28,7 +28,7 @@ The results below are from pre-framework ac38b38. Current module controls and ou
 
 | Symbol | Meaning |
 |---|---|
-| cp100fx_nam_audio_status | 2 ready, 1 loading/prewarm, 0 not initialized (symbol absent in non-test build), -1 no staging, -2 fixture CRC field mismatch, -3 NaN/Inf, -4 MODE1 mismatch, -5 wrong frame count, -11..-19 loader failure |
+| cp100fx_nam_audio_status | 2 ready, 1 loading/prewarm, 0 no model loaded (normal non-test build), -1 no staging, -2 fixture CRC field mismatch, -3 NaN/Inf, -4 MODE1 mismatch, -5 wrong frame count, -11..-19 loader failure |
 | cp100fx_nam_audio_crc | N2P1 CRC, expected 0xE9506891 |
 | cp100fx_nam_audio_blocks | Successful ISR NAM blocks (excludes startup prewarm) |
 | cp100fx_nam_audio_mode1_before/after | Last ASM call MODE1, equality required |

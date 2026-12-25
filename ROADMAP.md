@@ -9,7 +9,7 @@
 
 ## Текущий этап: DSP module framework
 
-- [Статическая цепочка, интерфейс модулей и NAM lifecycle](docs/dsp-module-framework.md): реализовано в исходниках, требуется target acceptance (обычная и baked сборки, переключение, MAP, ISR budget). Без динамического графа и SPI изменений.
+- [Статическая цепочка, интерфейс модулей и NAM lifecycle](docs/dsp-module-framework.md): реализовано, focused host tests GCC/UBSan PASS, требуется target acceptance (обычная и baked сборки, переключение, MAP, ISR budget). Без динамического графа и SPI изменений.
 
 ## Следующий этап: STM32 → SHARC модели
 

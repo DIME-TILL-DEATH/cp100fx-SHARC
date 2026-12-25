@@ -17,7 +17,7 @@ CCES 2.12.1, Debug/Release internal staging, SDRAM standalone external staging. 
 
 ## Current branch: DSP module framework
 
-Static stereo float32 chain and NAM module implemented in source; [contract and tests](docs/dsp-module-framework.md). Baked startup preserved; hard enable/disable at block boundaries, 4-block ramp and 224 live-input warm blocks on re-enable, no runtime foreground raw call. Default no-model stays integer gain-only. New CCES build/MAP/target acceptance pending; prior audio numbers remain historical. No STM32 changes.
+Static stereo float32 chain and NAM module implemented in source; [contract and tests](docs/dsp-module-framework.md). Baked startup preserved; hard enable/disable at block boundaries, 4-block ramp and 224 live-input warm blocks on re-enable, no runtime foreground raw call. Default no-model stays integer gain-only. Focused host lifecycle tests (with/without model, GCC and UBSan) passed; new CCES build/MAP/target acceptance pending; prior audio numbers remain historical. No STM32 changes.
 
 ## Next
 

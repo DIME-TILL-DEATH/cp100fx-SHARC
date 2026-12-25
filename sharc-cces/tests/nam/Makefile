@@ -71,13 +71,18 @@ $(TEST_AUDIO_PERF): test_audio_perf.c ../../source/cp100fx_audio_perf_core.h ../
 DSP_DEPS = test_dsp_chain.c ../../source/cp100fx_audio.c ../../source/cp100fx_audio.h \
 		../../source/cp100fx_config.h ../../source/dsp/cp100fx_dsp_chain.c \
 		../../source/dsp/cp100fx_dsp_chain.h ../../source/dsp/cp100fx_dsp_nam.c \
-		../../source/dsp/cp100fx_dsp_nam.h
+		../../source/dsp/cp100fx_dsp_nam.h $(NAM_INCLUDE)/pipeline/nam_profile_mode.h \
+		$(NAM_INCLUDE)/pipeline/nam_pipeline_loader.h
+# The lifecycle regression is separate from the isolated trained comparison.
+# Do not inherit its optional profile flags from a caller's CFLAGS.
+DSP_FLAGS = -Wno-unknown-pragmas -ffp-contract=off -UCP100FX_NAM_PROFILE \
+		-UCP100FX_NAM_TRAINED -UCP100FX_NAM_AUDIO_TEST
 
 $(TEST_DSP_CHAIN): $(DSP_DEPS)
-	$(CC) $(CFLAGS) -Wno-unknown-pragmas -ffp-contract=off $< ../../source/cp100fx_audio.c -lm -o $@
+	$(CC) $(CFLAGS) $(DSP_FLAGS) -DCP100FX_NAM_AUDIO_TEST=1 $< ../../source/cp100fx_audio.c -lm -o $@
 
 $(TEST_DSP_CHAIN_OFF): $(DSP_DEPS)
-	$(CC) $(CFLAGS) -Wno-unknown-pragmas -ffp-contract=off -DCP100FX_NAM_AUDIO_TEST=0 $< ../../source/cp100fx_audio.c -lm -o $@
+	$(CC) $(CFLAGS) $(DSP_FLAGS) -DCP100FX_NAM_AUDIO_TEST=0 $< ../../source/cp100fx_audio.c -lm -o $@
 
 sanitize:
 	$(MAKE) clean
