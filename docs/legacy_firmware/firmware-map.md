@@ -60,3 +60,7 @@ DM 0x5000 writes at 126090/126095 and 127C56; 127C3D–127C56 also uses 2001/501
 ## Stage 1 refinement
 
 [Audio-link evidence](audio-link-and-usb.md): 129F92 PLL, 12D2AD–12D2EA PCG, 12D27D setup, 12D385–12D45E SRU routes, 12D4DB–12D530 five DMA chains, 12D539/12D53F/12D545 SPORT controls. DM E49A8–E49C7 TCBs, B78E6–B78EB audio buffer pointers, E4BD0 returned MCU data. 126B5A/126B6E/126B7B PCG runtime changes remain open. See [current plan](reconstruction-plan.md).
+
+## Follow-up — stronger anchors
+
+1259BC runtime SPI32 receive; external DM 660008..660028 = 33 command case pointers; 125B44→126B52 tuner clock control; 125B4E→B7B03 indicator selector; 125ECB foreground checks B78F1 (audio-side writer 1264B6), 125ED3 polls SPISTAT directly; 12DE7E registration → 12D97F generic mask setter. P3I/125FD0 audio and P10I/12549F timer/LED are strongly supported by default routing and masks, no exhaustive indirect PICR/mask proof. [Detailed SPI/IRQ](spi-and-interrupts.md), [command dispatch](command-dispatch.md).

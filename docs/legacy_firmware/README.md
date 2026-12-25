@@ -13,6 +13,8 @@
 
 | Документ | Содержание |
 |---|---|
+| [spi-and-interrupts.md](spi-and-interrupts.md) | SPI32 polling, boot/runtime IRQ, deferred-update flag |
+| [command-dispatch.md](command-dispatch.md) | 33 command cases, control entry points, tuner/indicator anchors |
 | [reconstruction-plan.md](reconstruction-plan.md) | Восемь этапов, критерии завершения и текущие задачи |
 | [audio-link-and-usb.md](audio-link-and-usb.md) | SPORT/SRU/PCG/DMA, обратный канал, 48 kHz, feasibility USB Audio |
 | [firmware-map.md](firmware-map.md) | Крупные функциональные окна, startup/main, SPI, ISR и аппаратная инициализация |
@@ -39,3 +41,6 @@
 Открытые вопросы владельца: SPI может обслуживаться в main loop, второй ISR может обслуживать сигнальный/статусный LED через таймер, Tremolo может стоять до пространственных/временных эффектов вопреки старому GUI. Это именно гипотезы, не требования к реконструируемой цепи.
 
 Дополнительный обязательный scope владельца (2026-12-25): восстановить светодиодную индикацию (моргание, плавное затухание, уровни сигнала и состояния), отдельный обмен аудиоданными DSP↔STM32 для экранных индикаторов/тюнера, определить фактическое использование SPI MISO. См. [feedback-and-leds](feedback-and-leds.md); новые адреса и evidence — [firmware-map](firmware-map.md).
+
+
+Latest milestone: stage 1 bounded closure (tuner 48k/4k, RX consumer deferred); stage 2 SPI32 polling and interrupt mask anchors mapped, exhaustive indirect IRQ proof deferred; stage 3 LED next. See plan and Handoff for status.

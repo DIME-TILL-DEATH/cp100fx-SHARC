@@ -69,3 +69,7 @@ STM32 [guimodules.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/de
 ADSP-214xx HRM confirms TM1STAT 1408, TM1W 140C, SRU_PIN3 2463, P14 field and static LOW/HIGH source values. Short ISR writes P14 LOW after timer status RMW, audio ISR tail writes HIGH and timer status control. Strong pulse-end/PWM candidate, still no recovered exact intensity law. 12673B calls 12D5F7, which computes timer width using floats (writes 12D644/12D65C); recover source and range, actual period/IRQ timing and polarity.
 
 SPI follow-up: SPISTAT bit 5 RXS, RXSPI 1004 (HRM Appendix A). 12D580 writes zero to SPIDMAC 1084, final SPICTL write at 12D594 sets 00024F10. Direct RXS polling is visible in foreground, not a software flag. TIMOD=00 may generate a hardware interrupt request; no additional CPU ISR found yet. Exhaust PICR/IMASK/MODE1, all registration paths and runtime changes before declaring no SPI IRQ. See [plan](reconstruction-plan.md).
+
+## Follow-up: tuner clock and selector anchor
+
+ID14 TUNER_PROCESS → 125B44 → 126B52 switches shared audio clocks by factor 12 (48k/4k); this supersedes earlier uncertainty. ID15 IND_SRC → 125B4E → write DM B7B03 at 125B54 (parameter low byte). Next trace B7B03 reads and link source values to PWM/TAP/audio signals. See [command dispatch](command-dispatch.md), [SPI/IRQ](spi-and-interrupts.md) and [audio link](audio-link-and-usb.md). No LED behavior target-tested.

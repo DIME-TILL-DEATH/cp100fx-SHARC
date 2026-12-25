@@ -80,3 +80,9 @@ SHARC changes for a later separately agreed feature: connect SPORT1B RX to block
 ## 5. Acceptance of stage 1
 
 Initial physical routes, register values and descriptor topology reconstructed. Still open: exact use of returned samples, runtime rate/mode changes, IRQ cadence, tuner discrepancy, real tap signals, SPDIF data path, full CFG. USB Audio is feasibility only, not implementation authorization. See [plan](reconstruction-plan.md).
+
+## Follow-up — bounded stage-1 closure
+
+Tuner frequency discrepancy resolved by static evidence: DM command table 660008+14=660016 points to SW 125B44, calling 126B52. This routine writes 216 (0xD8) to E49C8 at 126B5A and to PCG_CTLA1 at 126B6E; alternate path writes 18 at 126B77/126B7B. MCU TUNER_PROCESS enable parameter 0 and disable parameter 1 correlate with these paths. STM32 SpectrumBuffsUpdate stores consecutive calls, no /12 decimator. Since PCG B derives from PCG A and both codec and MCU share clocks, nominal rates switch 48k→4k→48k. Exact 3999.91 Hz, clock transition timing and codec behavior not measured. USB Audio implementation must handle tuner transition (e.g. retain 48k and decimate tuner input, or suspend/reconfigure streaming); design decision deferred.
+
+RX consumer bounded follow-up: scan all 39930 initialized SW parcels and initialized NW data including external memory for E4BD0/E4BD1 and plausible LW/SW aliases (725E8, 1C97A0..3); only pointer E49B3=E4BD0 in DMA descriptor, no new consumer. Absence of indirect use not proven; physical DMA configured but not target-measured. Owner explicitly allows deferral; do not block DSP reconstruction. Stage 1 closed for current scope, unresolved RX consumer retained. [SPI/IRQ stage](spi-and-interrupts.md), [dispatch](command-dispatch.md).

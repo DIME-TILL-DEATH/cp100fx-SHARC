@@ -110,3 +110,7 @@ Raw words перед первым вызовом: `0f08 0012 5fd0 0f04 0e00 000b
 ## Follow-up 2026-12-25
 
 [Coarse functional map](firmware-map.md) and [feedback/LED analysis](feedback-and-leds.md) refine these initial candidates: foreground SPI polling after the two ISR registrations, short handler timer/DAI LED evidence, large handler call anchors and peripheral initialization windows. Initial guesses above are superseded where newer evidence is more specific. Earlier provisional register names are superseded where confirmed against ADSP-214xx HRM in [audio-link-and-usb](audio-link-and-usb.md) and [feedback-and-leds](feedback-and-leds.md). Full control-flow and IRQ validation still open.
+
+## Follow-up
+
+Boot SPI IRQ enable/clear distinct from runtime. Runtime direct RXS poll and two identified registration/mask paths; external SDRAM DM 660008..660028 contains dispatch table. See [SPI and IRQ](spi-and-interrupts.md) and [command dispatch](command-dispatch.md). These refine earlier hypotheses; complete CFG not yet built.

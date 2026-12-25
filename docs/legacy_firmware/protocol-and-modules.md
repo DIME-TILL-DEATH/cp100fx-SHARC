@@ -68,3 +68,7 @@ Track ID and parameter, STM32 descriptor/offset/encoding/range, byte/word order,
 ## Feedback follow-up
 
 [Feedback and LEDs](feedback-and-leds.md) identifies MCU I2S audio feedback, tuner computation on STM32 and IND_SRC (module 15) as semantic anchors for signal tap locations. [Firmware map](firmware-map.md) identifies foreground polling and command/update entry candidates. Runtime MISO likely unused by inspected MCU paths; no direct full-address TXSPI literal in initialized LDR SW, but indirect/DMA usage not excluded. Do not derive stage order from enum values.
+
+## Follow-up — DSP receive and control entry table
+
+SHARC runtime SPICTL=0x00024F10: 32-bit SPI slave, each MCU pair of 16-bit writes becomes one word. Receive/dispatch at 1259BC, table DM 660008+module (33 entries). [Full case map](command-dispatch.md) links MCU IDs to SW case/callee addresses; [SPI/IRQ evidence](spi-and-interrupts.md). This locates coefficient/control anchors, not sample-processing order. IND_SRC writes B7B03; TUNER_PROCESS switches clocks.
