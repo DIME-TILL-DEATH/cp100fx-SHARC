@@ -25,3 +25,5 @@ Reverb Stage7D: executable mathematical references for types1..6 in [verify_reve
 [legacy_reverb_io.h](legacy_reverb_io.h): shared Reverb PreDelay and types1..6 post-core phase/cursor helper. [Evidence/tests](../../../docs/legacy_firmware/reverb-reconstruction.md), original window checks and C PASS983336 normal+ASan/UBSan. Full wet/tails/mode changes remain open.
 
 [legacy_time_runtime.h](legacy_time_runtime.h): integrated research half-rate Delay (corrected feedback), all seven Reverb cores, Default control geometry and negative gains, time hold and fade transitions. [Evidence/tests](../../../docs/legacy_firmware/time-runtime.md), reduced original-window checks, host PASS461249 normal+ASan/UBSan. 48k ISR return/send, full adapter and target still open.
+
+[Compute budget](../../../docs/legacy_firmware/compute-budget.md): mandatory cost estimate for every new/updated module, current C vs optimized SHARC target, normalized cycles/frame48k. Distinguish measured from estimated and include memory/accelerator/transition constraints. Existing connected DL/RV ports, ER and other partial kernels costed separately; no new production integration.

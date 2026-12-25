@@ -68,6 +68,10 @@
 
 [Evidence and API](docs/legacy_firmware/time-return.md). ID7 0..12, ID8 0..13 connected in legacy_time_ports.h; exact64 FIR words, held-sample 48k HPF->LPF->FIR, parity sends and dry/wet final mix with separate DL return. Original FIR12 exact, filter12/dry12/mix4 max2.146e-8; host PASS4496 normal+ASan/UBSan. Owner requests reduced RV tests. Remaining raw override/alternate/latch and B78D8 producers, preset/boot, async scheduling, target performance. No production or STM32/NAM changes. Continue ER and other modules after bounded flag review.
 
+### Compute budget — owner decision 2026-12-26
+
+[Compute budget](docs/legacy_firmware/compute-budget.md), [reproducible model](sharc-cces/tests/legacy/estimate_compute_budget.mjs): record C and optimized cycles/frame48k for every recovered module. 400MHz/48k=8333.333, DEV_BOARD real Fs=48828.125 gives8192; Full isolated simulator avg8221.375/max8221.84375 leaves no useful 400MHz budget. Lite scalar8–14k/optimized1.8–3.5k are unmeasured planning scenarios. Existing subset C3391–6259, optimized810–1729 excluding platform/ext; ext4–12/access and platform200–500 scenario1332–3195. Full current+subset exceeds even450MHz; Lite optimized+subset scenario3132–6695, missing CH/TR/RF and other paths. FIRA/SDRAM/transition separate, not free. No new CCES/hardware measurement, no production changes; keep cost rows and assumptions updated with next effect work.
+
 ## Сохранённый контекст интеграции NAM (из dev)
 
 > **Этап 1.** В основную сборку добавлены размещение A2-Full и конфигурация SDRAM. [Карта и проверка](docs/nam/production-memory.md). Сборки Debug, Release и SDRAM подтверждены владельцем. Обе MAP проверены. Инициализация SDRAM и тест 12789 слов на DEV_BOARD подтверждены. Повторный READY и SDCLK 100 МГц подтверждены. Открыты проверка DXE и [отложенная проверка холодного старта AK4621 через READY](docs/sharc-dsp.md). Изолированный результат ниже относится к предыдущему этапу.
