@@ -18,7 +18,7 @@ function visaWindow(m,mem,start,end,registers={},traceRange=[0x80a412,0x83a412],
   switch(g*16+o){
    case 0x01:nr[n]=a+b;fl(nr[n]|0);break;case 0x02:nr[n]=a-b;fl(nr[n]|0);break;
    case 0x0a:fl((a|0)-(b|0));break;case 0x0b:fl(a-b);break;
-   case 0x29:nr[n]=a+1;fl(nr[n]|0);break;case 0x30:nr[n]=Math.abs(a|0);fl(nr[n]|0);break;
+   case 0x29:nr[n]=a+1;fl(nr[n]|0);break;case 0x70:nr[n]=Math.imul(a,b);break;case 0x30:nr[n]=Math.abs(a|0);fl(nr[n]|0);break;
    case 0x81:nr[n]=U(f+q);fl(F(nr[n]));break;case 0x82:nr[n]=U(f-q);fl(F(nr[n]));break;
    case 0x8a:fl(f-q);break;case 0xa1:nr[n]=a;fl(f);break;case 0xb0:nr[n]=U(Math.abs(f));fl(F(nr[n]));break;case 0xa2:nr[n]=U(-f);fl(-f);break;
    case 0x21:nr[n]=a;fl(a|0);break;case 0x22:nr[n]=-a;fl(nr[n]|0);break;
@@ -36,15 +36,17 @@ function visaWindow(m,mem,start,end,registers={},traceRange=[0x80a412,0x83a412],
   else if((w&0xff00)===0x0100){if(w&128){n=2;comp(w&127,y,old,nr)}else{n=3;if(cond(w>>1&31))comp(y&127,z,old,nr)}}
   else if(w===0x023e){n=3;let op=y&63,sh=sx(z>>8,8),dst=z>>4&15,src=z&15;if(y===0x1010){nr[dst]=(old[src]>>>(z>>8&63))&255;}else{if(op!==0)throw Error("shift "+h(pc)+" "+h(y));nr[dst]=sh<0?old[src]>>>-sh:old[src]<<sh;}flags.sz=nr[dst]===0;flags.sv=false}
   else if(w===0x857e&&y===0x1810&&z===0x8011){n=3;nr[1]=old[1]&16383;nr[0]=read(old[18]);nr[18]=old[18]+old[37];flags.sz=nr[1]===0;flags.sv=false}
-  else if((w&0xf800)===0x7000){n=(y&127)===63?2:3;let src=((a>>>22)&31)*4+((a>>>15)&3),dest=a>>>7&127;if(cond(a>>>17&31)){comp(y&127,z,old,nr);nr[dest]=old[src]}}
+  else if((w&0xf800)===0x7000){n=(y&127)===63?2:3;let src=((a>>>22)&31)*4+((a>>>15)&3),dest=a>>>7&127;if(cond(a>>>17&31)){comp(y&127,z,old,nr);nr[dest]=old[src];if(dest>=64&&dest<80)nr[dest-48]=nr[dest]}}
   else if((w&0xf000)===0x6000){n=(y&127)===63?2:3;let idx=16+(w>>9&7),off=sx(a>>>11&63,6),reg=a>>>7&15,post=!!(w&64),ad=post?old[idx]:(old[idx]+off)>>>0;if(cond(a>>>17&31)){comp(y&127,z,old,nr);if(w&128)set(ad,old[reg]);else nr[reg]=read(ad);if(post)nr[idx]=old[idx]+off}}
   else if((w&0xe000)===0x2000){n=(y&127)===63?2:3;let di=16+(w>>9&7),dm=32+(w>>6&7),dr=w>>1&15,pi=24+(a>>>14&7),pm=40+(a>>>11&7),pr=a>>>7&15;comp(y&127,z,old,nr);if(w&0x1000)set(old[di],old[dr]);else nr[dr]=read(old[di]);if(w&32)set(old[pi],old[pr]);else nr[pr]=read(old[pi]);nr[di]=advance(old,di,old[dm]|0);nr[pi]=advance(old,pi,old[pm]|0);}
   else if((w&0xe000)===0x4000){n=(y&127)===63?2:3;let idx=16+(w>>9&7)+(w&1?8:0),mod=32+(w>>6&7)+(w&1?8:0),reg=a>>>7&127,post=!!(w&0x1000),ad=post?old[idx]:(old[idx]+old[mod])>>>0;if(cond(a>>>17&31)){comp(y&127,z,old,nr);if(y&0x8000)set(ad,old[reg]);else nr[reg]=read(ad);if(post)nr[idx]=advance(old,idx,old[mod]|0)}}
-  else if((w&0xf000)===0xc000){let o=w>>8&15,n=w>>4&15,x=w&15;switch(o){case 0:nr[n]=old[n]+old[x];fl(nr[n]|0);break;case 1:nr[n]=old[n]-old[x];fl(nr[n]|0);break;case 2:nr[n]=old[x];fl(nr[n]|0);break;case 3:fl((old[n]|0)-(old[x]|0));break;case 5:nr[n]=old[x]+1;fl(nr[n]|0);break;case 6:nr[n]=old[x]-1;fl(nr[n]|0);break;case 8:nr[n]=U(F(old[n])+F(old[x]));fl(F(nr[n]));break;case 9:nr[n]=U(F(old[n])-F(old[x]));fl(F(nr[n]));break;case 10:nr[n]=U(old[x]|0);fl(F(nr[n]));break;case 11:fl(F(old[n])-F(old[x]));break;case 15:nr[n]=U(F(old[n])*F(old[x]));break;default:throw Error("short "+h(pc)+" "+h(w))}}
+  else if((w&0xf000)===0xc000){let o=w>>8&15,n=w>>4&15,x=w&15;switch(o){case 0:nr[n]=old[n]+old[x];fl(nr[n]|0);break;case 1:nr[n]=old[n]-old[x];fl(nr[n]|0);break;case 2:nr[n]=old[x];fl(nr[n]|0);break;case 3:fl((old[n]|0)-(old[x]|0));break;case 5:nr[n]=old[x]+1;fl(nr[n]|0);break;case 7:nr[n]=Math.imul(old[n],old[x]);break;case 6:nr[n]=old[x]-1;fl(nr[n]|0);break;case 8:nr[n]=U(F(old[n])+F(old[x]));fl(F(nr[n]));break;case 9:nr[n]=U(F(old[n])-F(old[x]));fl(F(nr[n]));break;case 10:nr[n]=U(old[x]|0);fl(F(nr[n]));break;case 11:fl(F(old[n])-F(old[x]));break;case 15:nr[n]=U(F(old[n])*F(old[x]));break;default:throw Error("short "+h(pc)+" "+h(w))}}
   else if((w&0xf000)===0xa000){n=3;let idx=16+(w>>9&7),reg=w&127,ad=(old[idx]+(y*65536+z|0))>>>0;if(w&256)set(ad,old[reg]);else nr[reg]=read(ad)}
   else if((w&0xf000)===0x9000&&((w>>2)&7)===2){n=2;let idx=16+(w>>9&7),reg=(a>>>7)&127,off=sx(y&127,7),ad=(old[idx]+off)>>>0;if(w&256)set(ad,old[reg]);else nr[reg]=read(ad)}
   else if((w&0xf000)===0x9000&&(w&16)){let idx=16+(w>>9&7),mod=32+(w>>6&7),reg=w&15,ad=old[idx];if(w&32)set(ad,old[reg]);else nr[reg]=read(ad);nr[idx]=advance(old,idx,old[mod]|0)}
   else if((w&0xff00)===0x0400){n=(y&127)===63?2:3;let idx=16+(a>>>14&7)+(w&64?8:0),mod=32+(a>>>11&7)+(w&64?8:0);if(cond(w>>1&31)){comp(y&127,z,old,nr);nr[idx]=advance(old,idx,old[mod]|0)}}
+  else if(w===0x1422&&y===1&&z===0){n=3;nr[114]=old[114]&~0x10000}
+  else if((w&0xff00)===0x0d00){n=3;if(loop)throw Error('nested loop');loop={start:pc+3,end:pc+sx((y&255)*65536+z,24),left:old[w&127]}}
   else if((w&0xff00)===0x0c00){n=3;if(loop)throw Error("nested loop");loop={start:pc+3,end:pc+sx((y&255)*65536+z,24),left:(w&255)*256+(y>>8)}}
   else if((w&0xff00)===0x0700){if(delayed)throw Error("branch in slot");n=3;let take=cond(w>>1&31),target=pc+sx((y&255)*65536+z,24);if(y&0x400){next=take?target:-1;slots=2}else if(take)n=target-pc}
   else throw Error("instruction "+h(pc)+" "+h(w));
@@ -52,6 +54,10 @@ function visaWindow(m,mem,start,end,registers={},traceRange=[0x80a412,0x83a412],
  }
  return {steps,events,R};
 }
+
+
+
+
 
 
 

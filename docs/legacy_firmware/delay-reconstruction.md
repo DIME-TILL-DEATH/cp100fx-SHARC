@@ -70,3 +70,5 @@ Reconstruct complete modulation/filter math, ring index and reverse behavior dur
 Stage7C: [sample core and owner correction](delay-core-reconstruction.md). HPF→LPF now required in reconstructed feedback; original overwrite diagnostic only. Restricted LDR comparison 40 cases, max3.10e-8 with abstract modulo; C core both modes PASS34536 with ASan/UBSan. Wrapper/phase open.
 
 Stage7H: [Delay/Reverb half-rate runtime and control completion](time-runtime.md). Default negative gain and exact line layout, Delay phase/hold and compensated D2, ordinary/override wet and Tails transitions, isolated combined C runtime. Reduced original-window checks and host PASS461249. Tail wire0=On; nonzero=Off. Original 48k return/send, final mix, full command adapter and target precision remain open.
+
+Stage7I: [Delay/Reverb 48k return and wire adapters](time-return.md). Exact 64-word FIR table and held-sample return; cascaded HPF/LPF, dry law, sends and independent Delay wet branch in final mix. Connected ID7/ID8 reference ports, reduced window verification and host PASS4496. Full target scheduler/boot and raw mode/ramp producers remain open.

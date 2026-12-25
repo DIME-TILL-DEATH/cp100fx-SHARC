@@ -64,6 +64,10 @@
 
 - [Time runtime](docs/legacy_firmware/time-runtime.md): owner requests reduced Reverb tests; Default Size exponent/active lengths, negative g=-exp(log(.001)*L/Fs/T), T=60^n-.97, damping, common controls. 8 size exponents/192 lengths/384 gains max5.992e-8, five damping comparisons max3.553e-8 (math helper/MANT abstractions). Delay phase+hold, D2 residual correction, high/low update, shared Tails and B7911 override state branches; 8+24+50+24 original cases max0 (clear calls abstracted). Wire Tail0=On,1=Off; preserve clear-only-negative crossing, RV fade clear Default only; type clears both long allocations. Combined C reference PASS461249 normal+ASan/UBSan. No bit-exact libm, full SPI adapter, 48k ISR send/return filtering/interpolation/mix or hardware. Next trace ISR and finish both module control adapters; no production/NAM/STM32 changes.
 
+## Stage7I — Delay/Reverb full-rate return (2026-12-26)
+
+[Evidence and API](docs/legacy_firmware/time-return.md). ID7 0..12, ID8 0..13 connected in legacy_time_ports.h; exact64 FIR words, held-sample 48k HPF->LPF->FIR, parity sends and dry/wet final mix with separate DL return. Original FIR12 exact, filter12/dry12/mix4 max2.146e-8; host PASS4496 normal+ASan/UBSan. Owner requests reduced RV tests. Remaining raw override/alternate/latch and B78D8 producers, preset/boot, async scheduling, target performance. No production or STM32/NAM changes. Continue ER and other modules after bounded flag review.
+
 ## Сохранённый контекст интеграции NAM (из dev)
 
 > **Этап 1.** В основную сборку добавлены размещение A2-Full и конфигурация SDRAM. [Карта и проверка](docs/nam/production-memory.md). Сборки Debug, Release и SDRAM подтверждены владельцем. Обе MAP проверены. Инициализация SDRAM и тест 12789 слов на DEV_BOARD подтверждены. Повторный READY и SDCLK 100 МГц подтверждены. Открыты проверка DXE и [отложенная проверка холодного старта AK4621 через READY](docs/sharc-dsp.md). Изолированный результат ниже относится к предыдущему этапу.

@@ -42,3 +42,5 @@ gcc -std=c99 -O2 -Wall -Wextra -Werror -ffp-contract=off -Isharc-cces/source/leg
 node sharc-cces/tests/legacy/verify_reverb_controls.mjs ../pangaea_cp100fx/src/application/Pangaea_CP100FX_1.ldr
 node sharc-cces/tests/legacy/verify_time_wrappers.mjs ../pangaea_cp100fx/src/application/Pangaea_CP100FX_1.ldr
 ```
+
+Stage7I: [Delay/Reverb 48k return and wire adapters](time-return.md). Exact 64-word FIR table and held-sample return; cascaded HPF/LPF, dry law, sends and independent Delay wet branch in final mix. Connected ID7/ID8 reference ports, reduced window verification and host PASS4496. Full target scheduler/boot and raw mode/ramp producers remain open.
