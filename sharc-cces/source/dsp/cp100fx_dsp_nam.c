@@ -73,7 +73,7 @@ static int nam_run(const float dm *input)
     return 1;
 }
 
-static int nam_init(void)
+static int nam_module_init(void)
 {
     cp100fx_nam_audio_status = 0;
     cp100fx_nam_audio_crc = cp100fx_nam_audio_blocks = 0u;
@@ -88,12 +88,12 @@ static int nam_init(void)
         unsigned int i;
         int result;
         cp100fx_nam_audio_status = 1;
-        if (!image) return nam_fault(-1);
+        if (!image) { nam_fault(-1); return -1; }
         for (i = 0u; i < NAM_N2P1_WORDS; ++i) image[i] = nam_audio_image[i];
         cp100fx_nam_audio_crc = image[6];
-        if (image[6] != NAM_AUDIO_FIXTURE_CRC) return nam_fault(-2);
+        if (image[6] != NAM_AUDIO_FIXTURE_CRC) { nam_fault(-2); return -1; }
         result = nam_pipeline_load(image, NAM_N2P1_WORDS);
-        if (result) return nam_fault(-10 - result);
+        if (result) { nam_fault(-10 - result); return -1; }
         return 1;
     }
 #else
@@ -103,7 +103,7 @@ static int nam_init(void)
 #endif
 }
 
-static int nam_reset(void)
+static int nam_module_reset(void)
 {
     unsigned int i, block, before;
     if (cp100fx_nam_audio_status != 1 && cp100fx_nam_audio_status != 2) return 0;
@@ -143,7 +143,7 @@ static int nam_parameter(unsigned int parameter, unsigned int value)
     }
 }
 
-static int nam_process(cp100fx_dsp_block_t *block)
+static int nam_module_process(cp100fx_dsp_block_t *block)
 {
     unsigned int i, enable, monitor, state, next_mix;
     const float dm *src;
@@ -209,8 +209,8 @@ static int nam_process(cp100fx_dsp_block_t *block)
 }
 
 const cp100fx_dsp_module_t cp100fx_dsp_nam = {
-    CP100FX_DSP_MODULE_NAM, nam_init, nam_reset,
-    nam_needs_process, nam_process, nam_parameter
+    CP100FX_DSP_MODULE_NAM, nam_module_init, nam_module_reset,
+    nam_needs_process, nam_module_process, nam_parameter
 };
 #else
 #if CP100FX_NAM_AUDIO_TEST

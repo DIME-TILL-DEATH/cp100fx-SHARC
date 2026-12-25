@@ -8,7 +8,8 @@
 #define CP100FX_NAM_AUDIO_TEST 1
 #endif
 #define dm
-#define CP100FX_NAM_MODE1_READ() (0x01011800u)
+static unsigned int test_mode1 = 0x01011800u;
+#define CP100FX_NAM_MODE1_READ() (test_mode1)
 #define NAM_AUDIO_FIXTURE_CRC 0x12345678ul
 #if CP100FX_NAM_AUDIO_TEST
 static const unsigned long nam_audio_image[12639] = { [6] = NAM_AUDIO_FIXTURE_CRC };
@@ -36,8 +37,9 @@ void nam_process_c(void)
     unsigned int i;
     assert(NAM_N[0] == 32u);
     ++calls;
+    if (fail == 2u) test_mode1 ^= 1u;
     for (i = 0u; i < 32u; ++i)
-        NAM_OUT[i] = fail ? NAN : NAM_IN[i] * 2.0f;
+        NAM_OUT[i] = fail == 1u ? NAN : NAM_IN[i] * 2.0f;
 }
 
 static int in_l[32], in_r[32], out_l[32], out_r[32], expected_l[32], expected_r[32];
@@ -122,6 +124,14 @@ int main(void)
         assert(calls == n);
     }
     assert(loads == 1u && resets == 1u);
+    /* Restart only in this stopped-DMA host context. MODE1 fault latches too. */
+    fail = 0u;
+    cp100fx_dsp_chain_init();
+    assert(cp100fx_nam_audio_status == 2);
+    fail = 2u;
+    process(); dry();
+    assert(cp100fx_nam_audio_status == -4 && cp100fx_nam_audio_state == CP100FX_NAM_FAULT);
+    assert(loads == 2u && resets == 2u);
 #else
     assert(!loads && !resets && !calls && cp100fx_nam_audio_status == 0);
     cp100fx_dsp_set_parameter(CP100FX_DSP_MODULE_NAM, CP100FX_DSP_PARAM_ENABLE, 1u);
