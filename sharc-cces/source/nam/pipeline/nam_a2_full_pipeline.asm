@@ -95,6 +95,14 @@
 #define MODE1_SIMD_BROADCAST 0x00A00000
 
 
+#include "nam_profile_mode.h"
+#if CP100FX_NAM_PROFILE
+// C writes this selector. A stale baseline-only object must fail to link.
+.SECTION/DM seg_dmda;
+.VAR _nam_profile_variant = 0;
+.GLOBAL _nam_profile_variant;
+#endif
+
 .SECTION/DM namscr;
 .VAR _NAM_IN;
 .VAR _NAM_OUT;
@@ -105,8 +113,7 @@
 
 .SECTION/PM/NW namcode;
 .GLOBAL _nam_process, _nam_reset;
-#if defined(CP100FX_NAM_PROFILE) && CP100FX_NAM_PROFILE
-.EXTERN _nam_profile_variant;
+#if CP100FX_NAM_PROFILE
 _nam_process:
         R0 = DM(_nam_profile_variant);
         R0 = R0 + R0;

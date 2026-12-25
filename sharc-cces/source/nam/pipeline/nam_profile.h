@@ -18,7 +18,7 @@ static float dm profile_output[32];
 
 #include "nam_profile_image.h"
 
-volatile unsigned long nam_profile_variant;
+extern volatile unsigned long nam_profile_variant;
 typedef struct {
 	unsigned long min, avg, max, cycles[40];
 } profile_stats_t;

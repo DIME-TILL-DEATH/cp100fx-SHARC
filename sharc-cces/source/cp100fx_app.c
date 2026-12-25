@@ -7,7 +7,8 @@
 #include "cp100fx_sru_data_routes.h"
 #endif
 
-#if defined(CP100FX_NAM_PROFILE) && CP100FX_NAM_PROFILE
+#include "nam/pipeline/nam_profile_mode.h"
+#if CP100FX_NAM_PROFILE
 #if !defined(DEV_BOARD) || !CP100FX_STANDALONE_BRINGUP || CP100FX_AUDIO_BLOCK_FRAMES != 32
 #error NAM profiling requires standalone DEV_BOARD and 32 frames
 #endif
@@ -76,7 +77,7 @@ int main(void)
 
 	nam_pipeline_memory_init();
 
-#if defined(CP100FX_NAM_PROFILE) && CP100FX_NAM_PROFILE
+#if CP100FX_NAM_PROFILE
 	nam_profile_run();
 	for (;;) { /* Keep READY inactive and results available to CCES. */ }
 #elif CP100FX_STANDALONE_BRINGUP

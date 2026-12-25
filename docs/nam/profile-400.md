@@ -6,9 +6,9 @@ DEV_BOARD, 48828.125 Гц, 32 кадра. Бюджет 262144 такта, цел
 
 ## Один запуск на DEV_BOARD с CCES 2.12.1
 
-В ветке feature/a2-full-400mhz **Release — тестовая конфигурация**. В .cproject задан CP100FX_NAM_PROFILE=1 для C и ассемблера. Debug и SDRAM сохраняют аудиотракт. Перед интеграцией убрать обе настройки профиля из Release.
+В ветке feature/a2-full-400mhz **Release — тестовая конфигурация**. Общий заголовок nam_profile_mode.h включает тест по умолчанию для C и ASM, даже без дополнительных define. Debug и SDRAM сохраняют аудиотракт. Перед интеграцией отключить профиль в заголовке.
 
-1. После checkout обновить проект cp100fx_sharc (sharc-cces) в CCES. Если проект был открыт, закрыть и открыть заново, Refresh. Выбрать Release, Clean Project, Build Project. Проверить наличие -DCP100FX_NAM_PROFILE=1 у компилятора и ассемблера. Не задавать NAM_DOT_X2.
+1. После checkout обновить проект cp100fx_sharc (sharc-cces) в CCES. Если проект был открыт, закрыть и открыть заново, Refresh. Выбрать Release, Clean Project, Build Project. В свежей карте линковки Release проверить _g_nam_profile и _nam_profile_variant. Если их нет, проверить путь проекта и успешность сборки. Если символы есть, но Expressions показывает unknown variable, завершить предыдущую сессию и загрузить новый DXE вместе с символами. Не задавать NAM_DOT_X2.
 2. Загрузить свежий Release/cp100fx_sharc.dxe на ADSP-21489 через JTAG. Run без точек останова. Через секунду Suspend. Профиль остаётся в бесконечном цикле до перезагрузки. Если blocks растёт, продолжить Run. Звука и активного READY нет. STM32 не требуется.
 3. В Expressions раскрыть g_nam_profile в десятичном формате. Сохранить status, blocks, mismatches, first_mismatch, invalid, changes и min/avg/max из baseline и x2. Если status застрял, приложить PC и Call Stack. Если сборка не удалась, сохранить первую ошибку и команду сборки проблемного файла.
 4. Для возврата к аудио загрузить обычный DXE из dev или конфигурации SDRAM. Не использовать тестовый Release как штатную прошивку.
