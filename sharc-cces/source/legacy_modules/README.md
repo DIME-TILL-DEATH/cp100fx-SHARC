@@ -17,3 +17,5 @@
 [legacy_delay_core.h](legacy_delay_core.h): explicit-position Delay sample core, default corrected HPF→LPF feedback, diagnostic original overwrite. [Evidence/tests](../../../docs/legacy_firmware/delay-core-reconstruction.md). Host PASS34536 normal + ASan/UBSan, restricted original window 40 cases with abstract modulo. No production integration or complete phase/tail wrapper.
 
 Reverb Stage7D: executable mathematical references for types1..6 in [verify_reverb.mjs](../../tests/legacy/verify_reverb.mjs), original-window interpreter and [C regression fixtures](../../tests/legacy/legacy_reverb_fixtures.h). [Evidence](../../../docs/legacy_firmware/reverb-reconstruction.md). Six modes compared on66 synthetic states; complete C kernels and Default type0 still to implement. No production includes.
+
+[legacy_reverb_core.h](legacy_reverb_core.h): six Reverb mode C kernels, layout and Spring Time. [Evidence/tests](../../../docs/legacy_firmware/reverb-reconstruction.md). Host PASS11797275 normal/ASan+UBSan; original single-tick fixtures and 1024-tick/mode aggregate checks; long host impulses. Type0 and outer wrapper not implemented.

@@ -78,3 +78,5 @@ Stage7B: [Reverb modes and networks](reverb-reconstruction.md) (72/73 per-mode l
 Stage7C: [Delay core](delay-core-reconstruction.md) C reference with owner-approved HPF→LPF correction, diagnostic original overwrite, restricted original-window comparison 40 cases and host PASS34536 (also ASan/UBSan). Phase/tail wrapper pending.
 
 Stage7D: [Reverb six-mode executable mathematical networks](reverb-reconstruction.md), restricted original instruction-window comparisons: 640 layouts/61440 word checks, 896 Spring Time checks, 66 sample states including full ring, 22 Plate tap probes. JS references and C fixtures saved; C port and Default type0/outer wrapper remain open.
+
+Stage7E: [six Reverb C cores](reverb-reconstruction.md), host PASS11797275 normal and ASan/UBSan, original sequential windows 1024 ticks/mode, C aggregate/endpoint comparison, 18 long host impulse runs. Default and outer wrapper open.
