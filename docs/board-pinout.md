@@ -7,8 +7,8 @@
 | LRCK | DAI_P09, выход PCG | PA15 / I2S3_WS | Через RN11, 22 Ω |
 | ADC data (SDTO) | DAI_P10 → SPORT3 RX | — | Через RN12, 22 Ω |
 | DAC data (SDTI) | SPORT0 TX → DAI_P20 | — | Через RN12, 22 Ω |
-| SHARC READY | DAI_P07, выход | PC15, вход | Через RN10, активный низкий уровень в standalone |
-| SHARC RESET | RESET | PC0 | Сеть RESET_DSP через D6 |
+| SHARC READY | DAI_P07, выход | PC15, вход | Через RN10, низкий в покое, высокий разрешает тело SPI |
+| SHARC RESET | RESET | PC0 | Сеть RESET_DSP через D6, не использовать для ADC педали |
 | SHARC SPI CS | DPI_P01 | PB14 | XP4 pin 9 |
 | SHARC SPI MOSI | DPI_P02 | PC3 / SPI2_MOSI | XP4 pin 8 |
 | SHARC SPI MISO | DPI_P03 | PC2 / SPI2_MISO | XP4 pin 7 |

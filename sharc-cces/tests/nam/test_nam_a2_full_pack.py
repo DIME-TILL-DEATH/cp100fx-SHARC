@@ -104,7 +104,7 @@ class FullPipelinePackTests(unittest.TestCase):
             ldf = config.find(".//option[@superClass='linker.option.ldfprocessing.ldffile']")
             self.assertEqual(ldf.get("value"), '"${ProjDirPath}/memory.ldf"')
             self.assertEqual(config.find(".//option[@superClass='linker.option.gensymbolmap']").get("value"), "true")
-            probe = config.find(".//listOptionValue[@value='CP100FX_SDRAM_BRINGUP=1']")
+            probe = config.find(".//listOptionValue[@value='CP100FX_SDRAM_TEST=1']")
             self.assertEqual(probe is not None, config.get("name") == "SDRAM")
             for flag in ("CP100FX_NAM_AUDIO_TEST", "CP100FX_NAM_PROFILE", "CP100FX_NAM_TRAINED"):
                 self.assertFalse(any(

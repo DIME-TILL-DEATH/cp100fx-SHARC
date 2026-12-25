@@ -1,5 +1,4 @@
 #include "../config.h"
-#if DSP_SPI_CONTROL
 #include "meters.h"
 
 /* Peak magnitudes in Q1.23 units. The inputs have already been saturated. */
@@ -48,4 +47,3 @@ int meters_snapshot(unsigned int point, meter_sample_t *sample)
     sample->epoch = before >> 1;
     return before == generation;
 }
-#endif

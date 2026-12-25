@@ -11,8 +11,8 @@
 #include "../nam/pipeline/nam_pipeline_loader.h"
 
 #if CP100FX_NAM_AUDIO_TEST
-#if !defined(DEV_BOARD) || !CP100FX_STANDALONE_BRINGUP || CP100FX_AUDIO_BLOCK_FRAMES != 32
-#error Baked NAM audio test requires standalone DEV_BOARD and 32 frames
+#if !defined(DEV_BOARD) || CP100FX_AUDIO_BLOCK_FRAMES != 32
+#error Baked NAM audio test requires DEV_BOARD and 32 frames
 #endif
 /* Host regression supplies a synthetic fixture and a stub kernel. */
 #ifndef NAM_AUDIO_FIXTURE_CRC

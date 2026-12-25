@@ -2,18 +2,9 @@
 #define CP100FX_CONFIG_H
 
 /*
- * Board and bring-up parameters for ADSP-21489 + AK4621 project variants.
- *
- * Every value below is a *bring-up assumption*. Items marked VERIFY have not
- * been checked on hardware. Override any of them with -D in the project
- * settings instead of editing the platform sources.
- */
-
-/*
  * Hardware/project variant selection.
  * Define exactly one of MONO_MODEL, STEREO_MODEL or DEV_BOARD in the
- * compiler preprocessor settings. If none is supplied, DEV_BOARD is used
- * for the current standalone hardware bring-up.
+ * compiler preprocessor settings. If none is supplied, DEV_BOARD is used.
  *
  * DEV_BOARD has a schematic-derived pin/clock map in this configuration.
  * MONO_MODEL and STEREO_MODEL retain the existing production-board map;
@@ -123,22 +114,6 @@
 /* Stereo frames (L+R pairs) per DMA half-buffer. */
 #ifndef CP100FX_AUDIO_BLOCK_FRAMES
 #define CP100FX_AUDIO_BLOCK_FRAMES 32u
-#endif
-
-/* Standalone JTAG audio starts at the bench gain. */
-#ifndef CP100FX_STANDALONE_BRINGUP
-#define CP100FX_STANDALONE_BRINGUP 1
-#endif
-#ifndef CP100FX_BRINGUP_MASTER_VOLUME
-#define CP100FX_BRINGUP_MASTER_VOLUME 32u
-#endif
-
-/* Paired CCES / STM32 control bench. Keep the independent audio build. */
-#ifndef DSP_SPI_CONTROL
-#define DSP_SPI_CONTROL 0
-#endif
-#if DSP_SPI_CONTROL && !defined(DEV_BOARD)
-#error "SPI control bench requires DEV_BOARD"
 #endif
 
 #endif

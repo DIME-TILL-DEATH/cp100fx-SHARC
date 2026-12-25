@@ -6,10 +6,15 @@ trap 'rm -f "$dir/test"; rmdir "$dir"' EXIT
 flags="-std=c99 -O2 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all"
 "${CC:-cc}" $flags test_audio.c ../source/audio/audio.c -o "$dir/test"
 "$dir/test"
-"${CC:-cc}" $flags -DDSP_SPI_CONTROL=1 test_control.c ../source/control/registers.c \
+"${CC:-cc}" $flags test_control.c ../source/control/registers.c \
     ../source/audio/audio.c ../source/audio/meters.c -o "$dir/test"
 "$dir/test"
 # The target pointer is one 32-bit word. Never dereference a mock DMA index.
-"${CC:-cc}" $flags -DDSP_SPI_CONTROL=1 -Wno-pointer-to-int-cast -Imock \
+"${CC:-cc}" $flags -Wno-pointer-to-int-cast -Imock \
     test_spi_port.c -o "$dir/test"
 "$dir/test"
+"${CC:-cc}" $flags test_startup.c ../source/audio/audio.c ../source/audio/meters.c -o "$dir/test"
+"$dir/test"
+# The profiling entry still bypasses audio and control. Stub only CCES syntax.
+"${CC:-cc}" $flags -Wno-unknown-pragmas -Ddm= -DCP100FX_NAM_PROFILE=1 \
+    -include mock/sysreg.h -fsyntax-only ../source/cp100fx_app.c

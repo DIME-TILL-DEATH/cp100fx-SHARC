@@ -16,8 +16,8 @@ static unsigned long *host_dm(unsigned long a)
 }
 #define NAM_DM_AT(a) host_dm(a)
 
-#ifndef CP100FX_SDRAM_BRINGUP
-#define CP100FX_SDRAM_BRINGUP 1
+#ifndef CP100FX_SDRAM_TEST
+#define CP100FX_SDRAM_TEST 1
 #endif
 #define CP100FX_SDRAM_HW_H
 #define dm
@@ -83,7 +83,7 @@ int main(int argc, char **argv)
 		assert(control == 0x2b051373u && refresh == 0x304d8u);
 		assert(port == 0xf1u && pll == 0x00c20010u);
 	}
-#if CP100FX_SDRAM_BRINGUP
+#if CP100FX_SDRAM_TEST
 	disable_failed = 1;
 	nam_pipeline_memory_init();
 	assert(cp100fx_sdram_report.status == CP100FX_SDRAM_CONFIG_ERROR);
@@ -95,7 +95,7 @@ int main(int argc, char **argv)
 	assert(cp100fx_sdram_report.sdstat_before == 8u);
 	assert(cp100fx_sdram_report.sdctl_before == 0x2b051373u);
 	assert(cp100fx_sdram_report.sdrrc_before == 0x304d8u);
-#if CP100FX_SDRAM_BRINGUP
+#if CP100FX_SDRAM_TEST
 	assert(cp100fx_sdram_report.status == CP100FX_SDRAM_READY);
 	assert(refresh == 378u && control == 0x2c075483u);
 	assert(pll == 0x00d20010u && nam_workspace.raw[0] == 0ul);
@@ -121,7 +121,7 @@ int main(int argc, char **argv)
 	refresh ^= 1u;
 	nam_pipeline_memory_init();
 	assert(cp100fx_sdram_report.pmctl == 0x00d20010u);
-#if CP100FX_SDRAM_BRINGUP
+#if CP100FX_SDRAM_TEST
 	assert(cp100fx_sdram_report.status == CP100FX_SDRAM_READY);
 	assert(nam_pipeline_staging() && nam_workspace.raw[0] == 0ul);
 	assert(pll == 0x00d20010u && refresh == 378u && control == 0x2c075483u);

@@ -1,6 +1,6 @@
 # CP100FX Rev. 3A: SHARC, codec и руководство для прошивки DSP
 
-> **Статус:** базовый аудиотракт DEV_BOARD PN_EB_V1A проверен владельцем: после запуска SHARC из CCES в standalone-режиме слышен сигнал на выходе наушников. Folded A2-Full подтверждён в реальном аудио; следующий этап — передача/активация NAM от STM32. [Текущий статус](nam/audio-isr.md), [SDRAM](nam/production-memory.md). Ниже сохраняются схемные сведения и аппаратные ограничения; не трактуйте старые вопросы bring-up как текущие задачи.
+> **Статус:** базовый аудиотракт DEV_BOARD PN_EB_V1A проверен владельцем: после запуска SHARC из CCES в standalone-режиме слышен сигнал на выходе наушников. Folded A2-Full подтверждён в реальном аудио; Для текущего [запуска](sharc-dsp.md) нужна парная STM32 с управлением по SPI. [Текущий статус](nam/audio-isr.md), [SDRAM](nam/production-memory.md). Ниже сохраняются схемные сведения и аппаратные ограничения; не трактуйте старые вопросы bring-up как текущие задачи.
 > STM32 reference: [pangaea_cp100fx/dev](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/tree/dev); особенно [main.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/main.cc), [sharc.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/sharc.cc), [gpio.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/gpio.cc) и [codec.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/codec.cc).
 
 
@@ -135,7 +135,7 @@ HRM Rev. 0.3, глава 23, разделы `SPI Port Booting`/`Master Boot Mode
 
 ### Legacy MONO/STEREO boot/runtime STM32
 
-Историческая проверка legacy-кода MONO/STEREO (не standalone DEV_BOARD с текущим READY; см. [протокол](sharc-dsp.md)). Сверено по [`sharc.cc`](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/sharc.cc), [`gpio.cc`](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/gpio.cc) и [`main.cc`](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/main.cc):
+Историческая проверка legacy-кода MONO/STEREO (отдельно от DEV_BOARD с текущим READY; см. [протокол](sharc-dsp.md)). Сверено по [`sharc.cc`](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/sharc.cc), [`gpio.cc`](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/gpio.cc) и [`main.cc`](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/main.cc):
 
 1. PB9 настроен как input с pull-up; PB9 падающий фронт привязан к EXTI9. PA0 начинается низким (reset DSP); PA1 начинается высоким (runtime DSP CS deasserted).
 2. В `main()` STM32 сначала вызывает `SHARC_SpiInit(SPI_SLAVE)` и `SHARC_StartupLoad()`, затем переводит SPI2 в `SPI_MASTER`; после этого запускаются codec и runtime preset-передачи. Это задаёт переход SPI-ролей MCU, но не переопределяет роль, выбранную BOOT_CFG у SHARC.

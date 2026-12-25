@@ -13,7 +13,7 @@ DEV_BOARD PN_EB_V1A, ADSP-21489 -4B, 400 MHz, CLKIN 25 MHz, fs 48828.125 Hz, 32 
 
 ## Build and ownership
 
-CCES 2.12.1, Debug/Release internal staging, SDRAM standalone external staging. Checked-in test defines off; ordinary audio gain-only until production transport/activation. For listening set CP100FX_NAM_AUDIO_TEST=1 in Release C and generate ignored fixture with prepare_audio.py. Comparative flags separate. Permanent audio_perf always on. One audio ISR, control polling; load/reset/prewarm before inference, no concurrent mutation. The paired build exposes coherent performance snapshots to STM32.
+CCES 2.12.1, Debug/Release internal staging, SDRAM test with external staging. Checked-in test defines off; ordinary audio gain-only until production transport/activation. For listening set CP100FX_NAM_AUDIO_TEST=1 in Release C and generate ignored fixture with prepare_audio.py. Comparative flags separate. Permanent audio_perf always on. One audio ISR, control polling; load/reset/prewarm before inference, no concurrent mutation. The paired build exposes coherent performance snapshots to STM32.
 
 ## Current branch: DSP module framework
 
@@ -21,9 +21,9 @@ Static stereo float32 chain and NAM module implemented in source; [contract and 
 
 ## Первый транспорт управления
 
-[Реализация и проверка](docs/spi-control-v1.md) в feature/dsp-module-framework с парной STM32 feature/dsp-spi-control. Оба проекта с DSP_SPI_CONTROL=1 для стенда. По умолчанию запуск без обмена. Новые каталоги board, control, audio, memory и dsp, активный memory.ldf. Заменена заглушка SHARC. Работают на хосте операции MASTER, SYS.INFO/BUDGET/LOAD/FAULTS, чтение IN/OUT и признак недоступности других сечений. Одна транзакция на CS, нет CRC коротких кадров. В оригинальный серийный LDR это не входит.
+[Единый запуск](docs/sharc-dsp.md) в feature/dsp-module-framework с парной STM32 feature/dsp-spi-control. Для DEV_BOARD используется Release из CCES, SPI всегда активен после 64 блоков, MASTER при сбросе нулевой. До снятия PDN STM32 проверяет INFO, записывает и сверяет MASTER.PARAMS. После перезапуска только SHARC повторяет последовательность без пресетов. Для автоматического запуска от питания нужен источник нового LDR. Встроенные серийные LDR к этому протоколу не подходят.
 
-Host PASS — run_control.sh, test и sanitize-ubsan в tests/nam, парный тест STM32 с 117 выборами DSP. На стенде в первую очередь проверить READY, переключение RX/TX DMA, первый ответ MISO, уровень громкости и новую MAP. CCES и аппаратный тест не выполнялись. Бинарный NAM и его загрузка по SPI отложены.
+Хостовые проверки парного обмена и кодека прошли для обоих порядков запуска, обрыва связи и перезагрузки DSP. Проверить на плате PC15, PB8, SPIA DMA, MISO, восстановление громкости, MAP и бюджет ISR. CCES и аппаратный тест этой версии не выполнялись. Передача NAM отложена.
 
 ## Next
 

@@ -1,5 +1,4 @@
 #include "../config.h"
-#if DSP_SPI_CONTROL
 #include "registers.h"
 #include "wire.h"
 #include "../audio/audio.h"
@@ -98,4 +97,3 @@ int control_write(unsigned int address, unsigned int param,
     cp100fx_set_volumes(level, expression);
     return 1;
 }
-#endif

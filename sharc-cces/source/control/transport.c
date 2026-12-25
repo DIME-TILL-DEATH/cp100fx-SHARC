@@ -1,5 +1,4 @@
 #include "../config.h"
-#if DSP_SPI_CONTROL
 #include "transport.h"
 #include "wire.h"
 #include "registers.h"
@@ -106,4 +105,3 @@ void control_poll(void)
     }
     if (phase == PRIME && port_tx_primed()) grant();
 }
-#endif

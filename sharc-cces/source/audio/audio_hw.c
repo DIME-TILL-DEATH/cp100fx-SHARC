@@ -55,7 +55,7 @@ static void perf_clear(void)
  * SPORT RX/TX are slaves of the PCG clock and frame sync, I2S mode, 24-bit
  * words (MSB first), left channel first, data sampled/driven on the I2S edges.
  * DMA runs in chained mode over two TCBs that point at each other.
- * CKRE, L_FIRST and the 24-bit/32-slot framing are bring-up assumptions;
+ * CKRE, L_FIRST and the 24-bit/32-slot framing are board settings;
  * VERIFY them against the codec stream on the scope.
  */
 #define SPORT_COMMON \

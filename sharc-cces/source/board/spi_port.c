@@ -1,6 +1,5 @@
 #include "../config.h"
 #include "spi_port.h"
-#if DSP_SPI_CONTROL
 #include <Cdef21489.h>
 #include <def21489.h>
 #include <sysreg.h>
@@ -73,4 +72,3 @@ int port_complete(int transmit)
     return (status & EXTERNAL_DONE) && !(status & errors) &&
            !(*pSPIDMAC & (SPI_DMA_ERROR | DMA_FIFO_STATUS)) && *pCSPI == 0u;
 }
-#endif

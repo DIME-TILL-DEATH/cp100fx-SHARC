@@ -1,6 +1,6 @@
 # A2-Full: память, linker и квалификация SDRAM
 
-Активный [memory.ldf](../../sharc-cces/memory.ldf) вне генератора CCES. system.svc генерирует startup и запасной app.ldf. Сохранять фиксированные диапазоны, IVT, stack/heap и KEEP. Debug/Release используют внутренний staging; SDRAM — отдельная оптимизированная standalone DEV_BOARD конфигурация с CP100FX_SDRAM_BRINGUP=1 и разрушающим тестом MS0 до DMA. Все сборки включают folded ASM/ABI и N2P1 loader. Без опционального CP100FX_NAM_AUDIO_TEST штатное аудио gain-only; тестовый профиль включается отдельно.
+Активный [memory.ldf](../../sharc-cces/memory.ldf) вне генератора CCES. system.svc генерирует startup и запасной app.ldf. Сохранять фиксированные диапазоны, IVT, stack/heap и KEEP. Debug/Release используют внутренний staging; SDRAM — отдельная оптимизированная DEV_BOARD конфигурация с CP100FX_SDRAM_TEST=1 и разрушающим тестом MS0 до DMA. Все сборки включают folded ASM/ABI и N2P1 loader. Без опционального CP100FX_NAM_AUDIO_TEST штатное аудио gain-only; тестовый профиль включается отдельно.
 
 ## Проверенная MAP: Release baked NAM
 
