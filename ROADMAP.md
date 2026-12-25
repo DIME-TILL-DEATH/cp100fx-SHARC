@@ -11,10 +11,10 @@
 
 - [Статическая цепочка, интерфейс модулей и NAM lifecycle](docs/dsp-module-framework.md): реализовано, focused host tests GCC/UBSan PASS, требуется target acceptance (обычная и baked сборки, переключение, MAP, ISR budget). Без динамического графа и SPI изменений.
 
-## Следующий этап: STM32 → SHARC модели
+## Следующий этап управления STM32 ↔ SHARC
 
-1. Согласовать framing, word order, CRC, size, ошибки и flow control в обоих репозиториях. Не переиспользовать IR/preset packets без спецификации.
-2. Передавать canonical N2P1 во staging; полная проверка до записи горячих данных. Один active model, запрет concurrent mutation. Безопасное выключение inference, load/reset/prewarm вне активного ISR, публикация активации на границе блока, bypass/failure handling.
+1. [Проект SPI](docs/spi-control-v1.md) подготовлен. Проверить READY, CS, MASTER и BUDGET, затем групповые параметры, уровни и конкуренцию управления с DATA96. Один протокол на пару прошивок.
+2. Сравнить N2P1, N2 и порядок SIMD без адресов по времени до звука и SRAM. Выбранный формат принимать во staging; полная проверка до записи горячих данных. Один active model, запрет concurrent mutation. Безопасное выключение inference, load/reset/prewarm вне активного ISR, публикация активации на границе блока, bypass/failure handling.
 3. Подключить управление DSP и телеметрию загрузки из foreground, не увеличивать SPI работу в ISR.
 4. Повторить MAP/target timing при изменении тракта, прогон реального audio/DMA, проверить cold/warm READY и модель после передачи. Квалифицировать production SDRAM только при необходимости и после проверки D4.
 5. Оптимизировать Full при необходимости (ориентир 7000 cycles/sample для kernel), развивать A2-Lite 3ch отдельным schedule, затем A1 и другие модули. Не реанимировать закрытые ring-SIMD, x2 и microkernel эксперименты.

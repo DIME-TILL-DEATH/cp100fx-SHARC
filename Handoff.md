@@ -19,8 +19,12 @@ CCES 2.12.1, Debug/Release internal staging, SDRAM standalone external staging. 
 
 Static stereo float32 chain and NAM module implemented in source; [contract and tests](docs/dsp-module-framework.md). Baked startup preserved; hard enable/disable at block boundaries, 4-block ramp and 224 live-input warm blocks on re-enable, no runtime foreground raw call. Default no-model stays integer gain-only. Focused host lifecycle tests (with/without model, GCC and UBSan) passed; new CCES build/MAP/target acceptance pending; prior audio numbers remain historical. No STM32 changes.
 
+## Проект управления
+
+[Решения аудита](docs/spi-control-v1.md) для этой ветки и STM32 `feature/dsp-spi-control`. Единый файл обновления, совместимость с legacy runtime не нужна. Короткие кадры без CRC, PARAMS вместе с ENABLE, блочные IR и NAM с CRC, уровни по SPI. Формат модели открыт, N2P1 пока эталон. На хосте проверены синтетическая раскладка без адресов и модель задержки. Обмен не включён. Проверить READY под CS, сброс кодека и реакцию управления на стенде.
+
 ## Next
 
-Coordinate model transfer, validate complete canonical N2P1 before touching hot pools; quiesce inference for load/reset/activation and handle failure/bypass. Recheck MAP and measured full handler after changes. Preserve safe codec READY cold-start and separately qualify production SDRAM. A2-Lite and further optimization later; no need to reopen closed experiments.
+Select the transfer layout and validate the complete image before touching hot pools; quiesce inference for load/reset/activation and handle failure/bypass. Recheck MAP and measured full handler after changes. Preserve safe codec READY cold-start and separately qualify production SDRAM. A2-Lite and further optimization later; no need to reopen closed experiments.
 
 Historical simulator logs, retired static estimates and early bring-up evidence: [pre-cleanup tree](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/tree/2cb873db506e95479b39e370740369cdf639d23b), [earlier harness](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/tree/b01bc07e191fd6696a3228c5e411615795f15c47).
