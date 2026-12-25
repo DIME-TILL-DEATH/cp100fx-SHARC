@@ -2,7 +2,7 @@
 #define CP100FX_DSP_CHAIN_H
 
 /* Internal module IDs/parameters, NOT the legacy STM32 wire addresses. */
-enum { CP100FX_DSP_MODULE_NAM = 1u };
+enum { CP100FX_DSP_MODULE_NAM = 2u };
 enum { CP100FX_DSP_PARAM_ENABLE = 0u,
        CP100FX_DSP_PARAM_MONITOR = 1u, CP100FX_DSP_PARAM_INPUT = 2u };
 

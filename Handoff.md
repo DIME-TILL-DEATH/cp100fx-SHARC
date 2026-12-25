@@ -2,6 +2,10 @@
 
 Рабочая база dev, текущий этап feature/dsp-module-framework. [SHARC repo](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC) и [STM32 dev](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/tree/dev). Правила [AGENTS.md](AGENTS.md), план [ROADMAP.md](ROADMAP.md), [индекс](docs/README.md).
 
+## Парное управление STM32
+
+В [SPI v1](docs/spi-control-v1.md) именованы поля LOAD, FAULTS, индикаторов и MASTER. На линии прежние кадры. Обработчики SYS и MASTER разделены. Внутренний ID NAM теперь 2, одноимённый адрес на линии зарезервирован. Формат модели без изменений. Парные хостовые тесты с STM32 `feature/dsp-spi-control` проходят от setter и очереди до SHARC. Следующая проверка — CCES и платы. Ниже приведены результаты предшествующих аппаратных испытаний.
+
 ## Подтверждённый результат
 
 DEV_BOARD PN_EB_V1A, ADSP-21489 -4B, 400 MHz, CLKIN 25 MHz, fs 48828.125 Hz, 32 frames, 262144 cycles/block. MCLK DAI_P08, BICK P06, LRCK P09, ADC SDTO P10 → SPORT3 RX DMA, SPORT0 TX → P20 DAC, XP2-43 ↔ XP2-30. STM32 I2S3 slave. Standalone JTAG, active-low persistent READY DAI_P07 → PC15, codec PDN PB8 held low until READY; see [protocol](docs/sharc-dsp.md). Production MONO/STEREO retain legacy boot/runtime SPI.

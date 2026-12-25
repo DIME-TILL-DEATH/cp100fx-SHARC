@@ -13,6 +13,9 @@
 
 ## Следующий этап управления STM32 ↔ SHARC
 
+- [Связанные исходники SPI v1](docs/spi-control-v1.md) проверены на хосте с очередью STM32, типизированными записями MASTER и отдельной телеметрией. Проверить в CCES и на стенде обе платы, включая повторную загрузку и восстановление пары.
+- До подключения остальных модулей провести аудит ID (SYS=0, MASTER=1, резерв NAM=2), типов, диапазонов и включения в общем снимке модуля.
+
 1. [Запуск и перезапуск](docs/sharc-dsp.md) и [SPI](docs/spi-control-v1.md) реализованы для DEV_BOARD и MONO. Сформировать `Pangaea_CP100FX_NAM_DEV.ldr` и `Pangaea_CP100FX_NAM_MONO.ldr` в режиме SPI Master Boot. На стенде проверить холодный старт без CCES, смену владельца SPI, первые INFO и MASTER без чтения, DXE через CCES при работающей STM32, прерывание кадра, MAP и ISR. DATA96 и пресеты отложены.
 2. Сравнить N2P1, N2 и порядок SIMD без адресов по времени до звука и SRAM. Выбранный формат принимать во staging; полная проверка до записи горячих данных. Один active model, запрет concurrent mutation. Безопасное выключение inference, load/reset/prewarm вне активного ISR, публикация активации на границе блока, bypass/failure handling.
 3. В [предложении по управлению](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/feature/dsp-spi-control/docs/control-architecture.md) разделены адреса SPI и внутренние ID цепочки. До расширения control_write зафиксировать отображение и типы значений. При добавлении модулей подключать соответствующие сечения PREAMP, AMP, CAB1 и CAB2. Сохранить SPI в основном цикле.
