@@ -12,6 +12,7 @@ static unsigned long ram[0xe8000];
 #include "../../source/nam/pipeline/nam_pipeline_loader.c"
 static unsigned long ticks;
 #define __builtin_emuclk() (++ticks)
+#define PROFILE_MODE1_READ() (0ul) /* host is not an ABI simulator */
 #include "../../source/nam/pipeline/nam_profile.h"
 
 volatile unsigned long nam_profile_variant_v2;
@@ -137,13 +138,38 @@ static void compare(void)
 	}
 }
 
+/* Independent chronological Core-order oracle for generated target fixtures. */
+static void reference_words(void)
+{
+	enum { N = 7168 };
+	static float weights[12146], history[50960], input[N], output[N];
+	nam_a2_state ref;
+	for (int i = 0; i < 12146; ++i) weights[i] = value(read_word());
+	for (int i = 0; i < N; ++i) input[i] = value(read_word());
+	assert(nam_a2_ref_init(&ref, 8, weights, 12146, history, 50960) == 0);
+	nam_a2_ref_process(&ref, input, output, N);
+	for (int i = 0; i < N; ++i) {
+		assert(isfinite(output[i]));
+		printf("%08lx\n", bits(output[i]));
+	}
+}
+
 int main(int argc, char **argv)
 {
+	if (argc == 2 && !strcmp(argv[1], "--reference-words")) {
+		reference_words();
+		return 0;
+	}
 	nam_pipeline_memory_init();
 	nam_profile_run();
+	#if CP100FX_NAM_TRAINED
+	assert(g_nam_profile.version == 3 && g_nam_profile.status == 5);
+	assert(g_nam_profile.blocks == 672 && g_nam_profile.samples == 7168);
+	#else
 	assert(g_nam_profile.version == 2 && g_nam_profile.status == 5);
 	assert(g_nam_profile.blocks == 120 && g_nam_profile.baseline.changes == 1279);
 	assert(!g_nam_profile.scheduled.mismatches && !g_nam_profile.folded.mismatches);
+	#endif
 	if (argc == 2 && !strcmp(argv[1], "--compare")) compare();
 	return 0;
 }

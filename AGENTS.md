@@ -1,5 +1,7 @@
 # Инструкции AI-агенту: CP100FX SHARC
 
+> [Trained A2-Full / IRQ ABI](docs/nam/trained-abi.md): opt-in trained profile and source review prepared in feature/nam-trained-abi; hardware and dispatcher validation pending. Default audio unchanged.
+
 ## Начало работы
 
 1. Прочитать этот файл и [Handoff.md](Handoff.md).
