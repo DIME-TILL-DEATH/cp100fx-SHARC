@@ -21,6 +21,8 @@ TEST_SCALAR = test_a2_scalar$(EXEEXT)
 TEST_MEMORY = test_memory$(EXEEXT)
 TEST_PROFILE = test_profile$(EXEEXT)
 TEST_AUDIO_PERF = test_audio_perf$(EXEEXT)
+TEST_DSP_CHAIN = test_dsp_chain$(EXEEXT)
+TEST_DSP_CHAIN_OFF = test_dsp_chain_off$(EXEEXT)
 
 .PHONY: all test test-c test-python sanitize sanitize-ubsan sanitize-address clean
 
@@ -28,13 +30,15 @@ all: test
 
 test: test-c test-python
 
-test-c: $(TEST_REF) $(TEST_BLOB) $(TEST_SCALAR) $(TEST_MEMORY) $(TEST_PROFILE) $(TEST_AUDIO_PERF)
+test-c: $(TEST_REF) $(TEST_BLOB) $(TEST_SCALAR) $(TEST_MEMORY) $(TEST_PROFILE) $(TEST_AUDIO_PERF) $(TEST_DSP_CHAIN) $(TEST_DSP_CHAIN_OFF)
 	./$(TEST_REF)
 	./$(TEST_BLOB)
 	./$(TEST_SCALAR)
 	./$(TEST_MEMORY)
 	./$(TEST_PROFILE)
 	./$(TEST_AUDIO_PERF)
+	./$(TEST_DSP_CHAIN)
+	./$(TEST_DSP_CHAIN_OFF)
 
 test-python: $(TEST_MEMORY)
 	$(PYTHON) -m unittest -v test_nam_a2_convert.py test_nam_a2_full_pack.py
@@ -64,6 +68,17 @@ $(TEST_PROFILE): test_profile.c $(REF_SRC) $(NAM_INCLUDE)/nam_a2_ref.h \
 $(TEST_AUDIO_PERF): test_audio_perf.c ../../source/cp100fx_audio_perf_core.h ../../source/cp100fx_audio_perf.h
 	$(CC) $(CFLAGS) $< -o $@
 
+DSP_DEPS = test_dsp_chain.c ../../source/cp100fx_audio.c ../../source/cp100fx_audio.h \
+		../../source/cp100fx_config.h ../../source/dsp/cp100fx_dsp_chain.c \
+		../../source/dsp/cp100fx_dsp_chain.h ../../source/dsp/cp100fx_dsp_nam.c \
+		../../source/dsp/cp100fx_dsp_nam.h
+
+$(TEST_DSP_CHAIN): $(DSP_DEPS)
+	$(CC) $(CFLAGS) -Wno-unknown-pragmas -ffp-contract=off $< ../../source/cp100fx_audio.c -lm -o $@
+
+$(TEST_DSP_CHAIN_OFF): $(DSP_DEPS)
+	$(CC) $(CFLAGS) -Wno-unknown-pragmas -ffp-contract=off -DCP100FX_NAM_AUDIO_TEST=0 $< ../../source/cp100fx_audio.c -lm -o $@
+
 sanitize:
 	$(MAKE) clean
 	$(MAKE) test CFLAGS="-std=c99 -O1 -g -Wall -Wextra -Werror -pedantic $(UBSAN_FLAGS)"
@@ -75,4 +90,4 @@ sanitize-address:
 	$(MAKE) test CFLAGS="-std=c99 -O1 -g -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined"
 
 clean:
-	$(PYTHON) -c "from pathlib import Path; import shutil; [p.unlink() for p in (Path('test_a2_ref'), Path('test_a2_ref.exe'), Path('test_a2_blob'), Path('test_a2_blob.exe'), Path('test_a2_scalar'), Path('test_a2_scalar.exe'), Path('test_memory'), Path('test_memory.exe'), Path('test_profile'), Path('test_profile.exe'), Path('test_audio_perf'), Path('test_audio_perf.exe')) if p.exists()]; [shutil.rmtree(p) for p in (Path('__pycache__'), Path('../../source/nam/tools/__pycache__')) if p.exists()]"
+	$(PYTHON) -c "from pathlib import Path; import shutil; [p.unlink() for p in (Path('test_a2_ref'), Path('test_a2_ref.exe'), Path('test_a2_blob'), Path('test_a2_blob.exe'), Path('test_a2_scalar'), Path('test_a2_scalar.exe'), Path('test_memory'), Path('test_memory.exe'), Path('test_profile'), Path('test_profile.exe'), Path('test_audio_perf'), Path('test_audio_perf.exe'), Path('test_dsp_chain'), Path('test_dsp_chain.exe'), Path('test_dsp_chain_off'), Path('test_dsp_chain_off.exe')) if p.exists()]; [shutil.rmtree(p) for p in (Path('__pycache__'), Path('../../source/nam/tools/__pycache__')) if p.exists()]"

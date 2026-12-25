@@ -1,4 +1,5 @@
 #include "cp100fx_audio.h"
+#include "dsp/cp100fx_dsp_chain.h"
 #include "cp100fx_config.h"
 #include "nam/pipeline/nam_pipeline_loader.h"
 #include "cp100fx_platform.h"
@@ -9,12 +10,6 @@
 
 #include "nam/pipeline/nam_profile_mode.h"
 #include "cp100fx_memory_guard.h"
-#if CP100FX_NAM_AUDIO_TEST
-#if CP100FX_NAM_PROFILE || !defined(DEV_BOARD) || !CP100FX_STANDALONE_BRINGUP || CP100FX_AUDIO_BLOCK_FRAMES != 32
-#error Baked NAM audio test requires standalone DEV_BOARD, 32 frames and folded-only build
-#endif
-#include "nam/pipeline/nam_audio_test.h"
-#endif
 #if CP100FX_NAM_TRAINED && !CP100FX_SDRAM_BRINGUP
 #error Trained profile requires the standalone SDRAM configuration
 #endif
@@ -86,14 +81,14 @@ int main(void)
 		return 1;
 
 	nam_pipeline_memory_init();
+#if !CP100FX_NAM_PROFILE
+	cp100fx_dsp_chain_init(); /* Module load/reset/prewarm, before DMA. */
+#endif
 
 #if CP100FX_NAM_PROFILE
 	nam_profile_run();
 	for (;;) { /* Keep READY inactive and results available to CCES. */ }
 #elif CP100FX_STANDALONE_BRINGUP
-#if CP100FX_NAM_AUDIO_TEST
-	nam_audio_init(); /* Before DMA, while READY high and volume muted. */
-#endif
 	/*
 	 * PCG clocks are running. Start SPORT and DMA after memory setup.
 	 * Standalone path uses the baked mono NAM when enabled and ready;
@@ -141,8 +136,5 @@ int main(void)
 void cp100fx_audio_dma_callback(const int *rx_left, const int *rx_right,
 		int *tx_left, int *tx_right, unsigned int frames)
 {
-#if CP100FX_NAM_AUDIO_TEST
-	if (nam_audio_process(rx_left, rx_right, tx_left, tx_right, frames)) return;
-#endif
-	cp100fx_process_block(rx_left, rx_right, tx_left, tx_right, frames);
+	cp100fx_dsp_chain_process(rx_left, rx_right, tx_left, tx_right, frames);
 }

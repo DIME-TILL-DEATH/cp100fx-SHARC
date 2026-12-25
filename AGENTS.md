@@ -40,7 +40,8 @@ MONO/STEREO сохраняют legacy firmware mapping. Схемы этих се
 - `cp100fx_sru_data_routes.c` — codec data pins и PCG clock routes.
 - `cp100fx_sru_spi_routes.c`, `cp100fx_spi_slave.c` — runtime SPIA slave.
 - `cp100fx_audio_hw.c` — SPORT3 RX / SPORT0 TX, DMA, ISR, sample packing and permanent telemetry.
-- `cp100fx_audio.c` — sample processing.
+- `cp100fx_audio.c` — legacy integer gain-only and volume controls.
+- `dsp/cp100fx_dsp_chain.c` — static stereo float module chain, final gain/quantization; `dsp/cp100fx_dsp_nam.c` — NAM lifecycle and kernel adapter.
 - `cp100fx_protocol.c` — startup/runtime parser.
 - `sharc-cces/tests/` — host unit tests; не подтверждают периферию или работу на плате.
 
@@ -81,3 +82,5 @@ STM32 firmware находится в [pangaea_cp100fx](https://github.com/DIME-T
 - [Audio instrumentation](docs/nam/audio-isr.md) постоянно включена, snapshot/reset из foreground. Планировать нагрузку по измеренному пику с резервом, не по симулятору. Сохранять SPORT/DMA/SRU и 32 frames.
 - [Memory layout](docs/nam/production-memory.md): горячие данные только SRAM; SDRAM только cold staging после квалификации. Не переносить выводы горячего рестарта SRAM на SDRAM.
 - Сохранять host oracle, converter/packer, loader/memory, comparison, audio/protocol и telemetry regression. Не восстанавливать закрытые одноразовые профили/runner и статические оценки без конкретной причины; ранние результаты доступны по pinned history.
+
+- [DSP module framework](docs/dsp-module-framework.md): fixed in-place float blocks, no allocation/reorder; single-word requests applied by ISR at block boundary. NAM hard-off releases CPU; dry monitor does not. Runtime re-enable warms live input inside normal audio blocks, never calls raw reset in foreground while DMA active.

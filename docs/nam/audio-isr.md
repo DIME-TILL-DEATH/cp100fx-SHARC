@@ -24,13 +24,15 @@ In the callback, select left ADC by default (right via cp100fx_nam_audio_input_c
 
 ## Debugger variables
 
+The results below are from pre-framework ac38b38. Current module controls and output clip counter are defined in [DSP module framework](../dsp-module-framework.md); old cp100fx_nam_audio_clips is replaced by cp100fx_dsp_output_clips (per channel). Dry monitor remains distinct from hard disable.
+
 | Symbol | Meaning |
 |---|---|
 | cp100fx_nam_audio_status | 2 ready, 1 loading/prewarm, 0 not initialized (symbol absent in non-test build), -1 no staging, -2 fixture CRC field mismatch, -3 NaN/Inf, -4 MODE1 mismatch, -5 wrong frame count, -11..-19 loader failure |
 | cp100fx_nam_audio_crc | N2P1 CRC, expected 0xE9506891 |
 | cp100fx_nam_audio_blocks | Successful ISR NAM blocks (excludes startup prewarm) |
 | cp100fx_nam_audio_mode1_before/after | Last ASM call MODE1, equality required |
-| cp100fx_nam_audio_clips | Number of clipped wet mono samples after volume |
+| cp100fx_dsp_output_clips | Current framework: clipped output channel samples; historical reports used mono cp100fx_nam_audio_clips |
 | cp100fx_nam_audio_bypass | 0 wet (default), 1 dry monitor; still computes |
 | cp100fx_nam_audio_input_channel | 0 left (default), 1 right |
 

@@ -7,6 +7,10 @@
 - Постоянный измеритель Audio ISR, snapshot/reset из polling. Worst observed 230444/262144 cycles/block (87.91%); 31700 абсолютный измеренный остаток, 5485 при 10% reserve до учёта dispatcher. Не WCET.
 - Standalone SDRAM workspace qualification, не production qualification.
 
+## Текущий этап: DSP module framework
+
+- [Статическая цепочка, интерфейс модулей и NAM lifecycle](docs/dsp-module-framework.md): реализовано в исходниках, требуется target acceptance (обычная и baked сборки, переключение, MAP, ISR budget). Без динамического графа и SPI изменений.
+
 ## Следующий этап: STM32 → SHARC модели
 
 1. Согласовать framing, word order, CRC, size, ошибки и flow control в обоих репозиториях. Не переиспользовать IR/preset packets без спецификации.
