@@ -21,7 +21,7 @@ Static stereo float32 chain and NAM module implemented in source; [contract and 
 
 ## Холодный старт и отладка
 
-[Последовательность](docs/sharc-dsp.md) согласована с STM32 `feature/dsp-spi-control` для DEV_BOARD и MONO. Владелец добавляет соответствующий плате `Pangaea_CP100FX_NAM.ldr` в STM32. Образ выдаётся один раз при старте MCU. После READY идут INFO и запись MASTER.PARAMS без чтения. Холодный старт 127/127. При замене DXE в CCES STM32 восстанавливает последние уровни и mute. Пресеты и передача модели отложены.
+[Последовательность](docs/sharc-dsp.md) согласована с STM32 `feature/dsp-spi-control` для DEV_BOARD и MONO. Владелец добавляет в STM32 `Pangaea_CP100FX_NAM_DEV.ldr` для DEV_BOARD и `Pangaea_CP100FX_NAM_MONO.ldr` для MONO. Образ выдаётся один раз при старте MCU. После READY идут INFO и запись MASTER.PARAMS без чтения. Холодный старт 127/127. При замене DXE в CCES STM32 восстанавливает последние уровни и mute. Пресеты и передача модели отложены.
 
 По PN_EB_V1A и PN_FX_V2B_Mod01 исправлены SRU2 и контроль CS. DPI 1/2/3/5 соответствуют MOSI/MISO/SCK/CS. Хостовые тесты маршрутов, запуска, обеих сторон SPI и кодека прошли. Сборка CCES, проверка MAP, загрузки LDR с питания, SPIA DMA, CS, MISO, звука, ресурса ISR и перезапуска только DSP на плате остаются открытыми.
 

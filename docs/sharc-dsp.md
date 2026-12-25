@@ -2,14 +2,14 @@
 
 ## DEV_BOARD и MONO
 
-Ветки SHARC `feature/dsp-module-framework` и [STM32](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/tree/feature/dsp-spi-control) используют [SPI v1](spi-control-v1.md). Для холодного старта нужен бинарный LDR для **SPI Master Boot ADSP-21489**. Владелец кладёт образ в `src/application/Pangaea_CP100FX_NAM.ldr` репозитория STM32 до сборки. Обычный Release DXE используется для отладки. Проверьте настройки генерации загрузчика в CCES отдельно от сборки DXE.
+Ветки SHARC `feature/dsp-module-framework` и [STM32](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/tree/feature/dsp-spi-control) используют [SPI v1](spi-control-v1.md). Для холодного старта нужен бинарный LDR для **SPI Master Boot ADSP-21489**. Владелец кладёт образ в `src/application/` репозитория STM32 до сборки. Обычный Release DXE используется для отладки. Проверьте настройки генерации загрузчика в CCES отдельно от сборки DXE.
 
-| STM32 | SHARC | CLKIN | BICK | READY / RESET / CS | PDN / CS кодека |
-|---|---|---|---|---|---|
-| DEV_BOARD | DEV_BOARD | 25 МГц | DAI_P06 | PC15 / PC0 / PB14 | PB8 / PB9 |
-| MONO | MONO_MODEL | 24,576 МГц | DAI_P05 | PB9 / PA0 / PA1 | PA10 / PC7 |
+| STM32 | Образ | SHARC | CLKIN | BICK | READY / RESET / CS | PDN / CS кодека |
+|---|---|---|---|---|---|---|
+| DEV_BOARD | `Pangaea_CP100FX_NAM_DEV.ldr` | DEV_BOARD | 25 МГц | DAI_P06 | PC15 / PC0 / PB14 | PB8 / PB9 |
+| MONO | `Pangaea_CP100FX_NAM_MONO.ldr` | MONO_MODEL | 24,576 МГц | DAI_P05 | PB9 / PA0 / PA1 | PA10 / PC7 |
 
-При смене платы заменить содержимое LDR под тем же именем и выполнить чистую сборку. Для DEV_BOARD установить [перемычку XP2-43 ↔ XP2-30](board-pinout.md) для MCLK. STEREO остаётся на прежнем образе.
+Образы хранятся под разными именами. Выбор зависит от MODIFICATION. При смене платы выполнить чистую сборку STM32. Для DEV_BOARD установить [перемычку XP2-43 ↔ XP2-30](board-pinout.md) для MCLK. STEREO остаётся на прежнем образе.
 
 ### Холодный старт
 
