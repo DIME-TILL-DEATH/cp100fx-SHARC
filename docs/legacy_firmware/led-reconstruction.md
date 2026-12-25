@@ -81,3 +81,7 @@ Input LED1G P04 (PIN0 bits21..27) / LED1R P18 (PIN4 bits7..13): threshold branch
 ## 6. Status and next work
 
 Stage 3 substantially recovered: explicit selector, four phase states and quadratic duty law, single-width Timer1/software pulse edges, separate sample countdown TAP path and peak level windows. Open (nonblocking): actual timing/LED polarity measured on board, exact timer zero-width handling and gating, detailed global tempo/time mapping, exact signal source and scaling, complete LFO waveform/state. Preserve these for effect reconstruction. Proceed to stage 4 command parameter dispatch and coefficient conversion (especially module IDs 8/10/32 and 4). No production modifications, new executable legacy source or target testing. The pseudocode is evidence documentation; do not integrate as a recovered full module yet.
+
+## Stage 4 follow-up: TAP timing
+
+Delay parameter table DM 77263D..77264A recovered. Position11 high-byte setter 12758B and position12 low-byte setter 12759D reconstruct time_ms and multiply by 24 before storing 772631 (1275AE..1275B1). Audio ISR doubles for countdown reload (48*time_ms samples) and compares countdown for equality to 772631>>3 before setting P14 HIGH. Consistent with TAP period in milliseconds and approximately 1/16-period pulse in ordinary 48k mode, exact gating/off-by-one and physical polarity open. [Dispatch evidence](command-dispatch.md). Tremolo rate/TAP and LFO coefficient formulas in [Tremolo reconstruction](tremolo-reconstruction.md).

@@ -52,3 +52,26 @@ This is a stage-4 head start, not complete module parameter reconstruction. Repr
 ## Stage 3 semantic anchors
 
 [LED reconstruction](led-reconstruction.md) maps four selectors to phase variables and code: FL BCEDC/128277, CH BBEAE/127D4F, TR E4BE9/12D61C, PH E48D0/12A024. Tremolo phase step E4BDC (writes 12D887/12D907); delay timing 772631 (writes 127593/1275B1). These provide concrete targets to link parameter cases and audio processing next.
+
+## Stage 4: nested parameter tables and Delay TAP
+
+[Tremolo reconstruction](tremolo-reconstruction.md) recovers ID10 seven case entries, parameter laws and audio gain anchors; enable ID4 array base B7902, index9 B790B read by Tremolo. Delay ID8 entry 127338 loads DM 77263D as parameter table and checks index against 14 (12733E). Full DM 77263D..77264A pointers match [MCU Delay positions](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/accessors/delay_setters.h):
+
+| Position | Parameter | SW case |
+|---:|---|---|
+| 0 | Mix | 12735A |
+| 1 | Feedback | 12739C |
+| 2 | LPF | 1273AD |
+| 3 | HPF | 1273F9 |
+| 4 | Pan1 | 127440 |
+| 5 | Volume2 | 127485 |
+| 6 | Pan2 | 127496 |
+| 7 | Offset | 1274DB |
+| 8 | Modulation | 12751A |
+| 9 | Modulation rate | 12754A |
+| 10 | Direction | 12757F |
+| 11 | Time high byte (LO name) | 12758B |
+| 12 | Time low byte (HI name) | 12759D |
+| 13 | Tail | 12760C |
+
+ID8 pos11: 12758D `023e 0000 0821` R2=R1<<8; 127593 store DM 772631. Pos12 12759D loads upper partial word; 1275A0 `4dfe 0e04 1121` adds R2+R1 (low byte) into R1, 1275AE loads 24, 1275B0 `c71c` R1=R1*R12 (SSI), 1275B1 stores 772631. Thus after complete update, 772631=24*time_ms. LED countdown reload doubles it (1260BD/1260C0), nominal period 48*time_ms samples = time_ms at 48k. 1260F4 shifts 772631 right 3 and 1260F7 compares count, 1260FA conditional NE branch skips HIGH write; HIGH set on equality, consistent with approximately 1/16-period LED pulse (exact off-by-one/gating open). See [LED reconstruction](led-reconstruction.md). Timing is computed, not measured. Further delay coefficients, actual buffer length/interpolation, global tempo ID32 and tail behavior not decoded. Do not infer stage order from table positions.

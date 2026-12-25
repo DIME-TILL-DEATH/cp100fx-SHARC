@@ -68,3 +68,7 @@ DM 0x5000 writes at 126090/126095 and 127C56; 127C3D–127C56 also uses 2001/501
 ## Stage 3 LED and modulation anchors
 
 [LED reconstruction](led-reconstruction.md): 1260A1..126103 TAP countdown, 126104..126152 input peak, 1268E9..126941 input LED branches, 1269A9..126A9F output peak/LED and timer trigger; 127D4F Chorus, 128277 Flanger, 12A024 Phaser, 12D61C Tremolo source checks and phase-dependent TM1W writes. Phase variables BBEAE/BCEDC/E48D0/E4BE9; Tremolo audio call 12673B→12D5F7. These are evidence for module computation, not full stage boundaries.
+
+## Stage 4 parameter anchors
+
+[Tremolo](tremolo-reconstruction.md): 12D80E..12D91C setter, DM E4BE2..E4BE8 table; 12D5F7..12D80D phase, waveform and gain target/smoothing; 126693..1266C4 actual two-channel gain multiply via E4BDF/E4BE0; B7E06/07 producer paths and real processing order still open. Math helper anchors 124BC1 power, 12501D square root candidate, 124300/124303 division. Delay 127338 table DM 77263D..77264A; 12758B/12759D time writes, 772631=24*time_ms. See command-dispatch.

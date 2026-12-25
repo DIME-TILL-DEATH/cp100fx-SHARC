@@ -13,6 +13,7 @@
 
 | Документ | Содержание |
 |---|---|
+| [tremolo-reconstruction.md](tremolo-reconstruction.md) | Tremolo parameter cases, coefficient laws, LFO/gain anchors and host reference |
 | [led-reconstruction.md](led-reconstruction.md) | LED stage: LFO selection, quadratic PWM, TAP counter, input/output peak LEDs |
 | [spi-and-interrupts.md](spi-and-interrupts.md) | SPI32 polling, boot/runtime IRQ, deferred-update flag |
 | [command-dispatch.md](command-dispatch.md) | 33 command cases, control entry points, tuner/indicator anchors |
@@ -47,3 +48,5 @@
 Latest milestone: stage 1 bounded closure (tuner 48k/4k, RX consumer deferred); stage 2 SPI32 polling and interrupt mask anchors mapped, exhaustive indirect IRQ proof deferred; stage 3 LED next. See plan and Handoff for status.
 
 Stage 3 result: [LED reconstruction](led-reconstruction.md). Core logic mapped; nonblocking timing/polarity and exact edge conditions deferred. Next stage 4: map module parameter dispatch and coefficient conversion.
+
+Stage 4 in progress: Tremolo coefficient equations and nested case table recovered, isolated header reference and host checks PASS; waveform math and full state/chain remain open. Delay nested table and TAP timing decoded; remaining Delay/global tempo and other module coefficients next.
