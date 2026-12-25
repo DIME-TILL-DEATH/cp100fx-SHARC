@@ -133,9 +133,9 @@ HRM Rev. 0.3, глава 23, разделы `SPI Port Booting`/`Master Boot Mode
 
 Физическая топология схемы поэтому **совместима в принципе** с SHARC-master/STM32-slave: SHARC может генерировать clock и читать данные из STM32 по MISO. Но это не доказывает, что текущий startup-код и встроенные `.ldr` реализуют требуемый master-boot endpoint.
 
-### Что делает текущий код STM32
+### Legacy MONO/STEREO boot/runtime STM32
 
-Сверено по [`sharc.cc`](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/sharc.cc), [`gpio.cc`](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/gpio.cc) и [`main.cc`](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/main.cc):
+Историческая проверка legacy-кода MONO/STEREO (не standalone DEV_BOARD с текущим READY; см. [протокол](sharc-dsp.md)). Сверено по [`sharc.cc`](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/sharc.cc), [`gpio.cc`](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/periphery/gpio.cc) и [`main.cc`](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/main.cc):
 
 1. PB9 настроен как input с pull-up; PB9 падающий фронт привязан к EXTI9. PA0 начинается низким (reset DSP); PA1 начинается высоким (runtime DSP CS deasserted).
 2. В `main()` STM32 сначала вызывает `SHARC_SpiInit(SPI_SLAVE)` и `SHARC_StartupLoad()`, затем переводит SPI2 в `SPI_MASTER`; после этого запускаются codec и runtime preset-передачи. Это задаёт переход SPI-ролей MCU, но не переопределяет роль, выбранную BOOT_CFG у SHARC.
@@ -183,18 +183,9 @@ CCES создаёт `.ldr` из `.dxe` и сегментов, описанных
 4. Сначала использовать минимальный Master Boot `.ldr` только для внутренней SRAM. Снять MOSI command/address, active CS, SCK, первый ответ MISO, header/boot blocks и reset timing; сверить ровно каждый байт со сгенерированным `.ldr`. Затем отдельно инициализировать и проверить SDRAM перед загрузкой внешних сегментов.
 5. Три уже встроенных CP100FX `.ldr` не похожи на очевидный master stream header: все начинаются 30 нулевыми байтами, а `0xA5` находится на offset 7122. Это наблюдение по бинарям, не самостоятельное доказательство неправильного CCES режима — сначала определить точное выравнивание первых transfer-байтов, включая четыре нуля из `SHARC_StartupLoad()`. Зафиксировать hash файла, CCES version/options, LDF, linker map и измеренный MISO stream.
 
-## План bring-up на стенде
+## Оставшиеся проверки серийной Rev. 3A
 
-1. **Зафиксировать ревизию.** Сверить маркировку PCB/микросхем и Rev. 3A; получить BOM и исходную CCES-прошивку, если доступны.
-2. **Проверить питание и straps.** Измерить `+3V3`, `VDDINT`, `+A5V`, RESET и BOOT_CFG0/1/2 на ножках DSP. Сверить `001` с Table 10 и планировать тест именно SPI Master Boot; менять straps на `000` без другого подтверждённого требования не нужно.
-3. **Проверить клоки и reset.** Осциллографом/частотомером проверить CLKIN/системный clock безопасным способом, длительность RESET и порядок отпускания reset. Не нагружать кристалл щупом с большой ёмкостью.
-4. **Снять SPI Master Boot waveform.** Логический анализатор на SCK, MOSI, MISO, `ADSP_CS`, RESET_DSP и PB9. Определить pin, реально выполняющий SSEL, снять 24-bit command/address, зафиксировать MISO во время команды, первый ответный байт/проверку `0xA5`, затем начало `.ldr`. Убедиться, что STM32 PA1 не драйвит линию SS одновременно с SHARC.
-5. **Загрузить минимальный внутренний тест через JTAG, затем проверить SPI Master Boot.** Использовать подтверждённый CCES output option `SPI Master`, наблюдать GPIO/handshake и фиксировать точку отказа. Сначала без SDRAM и без codec audio.
-6. **Проверить SDRAM.** Инициализировать контроллер и выполнить walking-bit/address/data test во всём нужном диапазоне; проверить linker map и DMA access.
-7. **Настроить codec.** Подтвердить PDN, serial-control waveform, последовательность reset/clock registers, `SMUTE`, MCLK/BICK/LRCK, частоту и slot width. После выхода из ADC reset отбросить минимум 516 LRCK циклов.
-8. **Подать безопасный тестовый аудиосигнал.** Проверить ADC `SDTO`/SPORT RX, затем SHARC pass-through и SPORT TX/`SDTI`; использовать низкий уровень входа и muted/ограниченный аналоговый выход для защиты от щелчков и клиппинга.
-9. **Проверить STM32 runtime protocol.** Снять PB9 edge/CS/SPI по параметрической и IR-транзакциям, сопоставить с новой прошивкой; затем проверить очередь задач, заполнение очереди, сброс DSP и повторный boot.
-10. **Только после этого включать эффекты и полный аудиотракт.** Измерить latency, частоту прерываний/DMA, запас CPU, underrun/overrun и устойчивость при изменении частоты/сбросе.
+DEV_BOARD standalone audio, folded A2-Full и её measured deadline подтверждены; повторять первоначальный bring-up без изменения аппаратуры не нужно. Pin map DEV_BOARD не переносить на Rev. 3A. Для серийной платы перед интеграцией проверить питание, straps 001, SPI Master Boot waveform (RESET_DSP, SCK, MOSI, MISO, CS/SS, read command/address, 0xA5 и начало LDR), отсутствие конфликта драйверов CS, фактическую совместимость нового LDR. Сверить маркировку SDRAM и timings, затем codec/READY, оба порядка запуска и runtime handshake. При изменениях аудиотракта проверять MAP и [перманентные счётчики Audio ISR](nam/audio-isr.md). Подробный исходный bring-up checklist сохранён [в истории](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/blob/2cb873db506e95479b39e370740369cdf639d23b/docs/sharc-electrical-and-firmware-guide.md#план-bring-up-на-стенде).
 
 ## Источники и точные разделы
 

@@ -26,7 +26,7 @@ In the callback, select left ADC by default (right via cp100fx_nam_audio_input_c
 
 | Symbol | Meaning |
 |---|---|
-| cp100fx_nam_audio_status | 2 ready, 1 loading/prewarm, 0 off, -1 no staging, -2 fixture CRC field mismatch, -3 NaN/Inf, -4 MODE1 mismatch, -5 wrong frame count, -11..-19 loader failure |
+| cp100fx_nam_audio_status | 2 ready, 1 loading/prewarm, 0 not initialized (symbol absent in non-test build), -1 no staging, -2 fixture CRC field mismatch, -3 NaN/Inf, -4 MODE1 mismatch, -5 wrong frame count, -11..-19 loader failure |
 | cp100fx_nam_audio_crc | N2P1 CRC, expected 0xE9506891 |
 | cp100fx_nam_audio_blocks | Successful ISR NAM blocks (excludes startup prewarm) |
 | cp100fx_nam_audio_mode1_before/after | Last ASM call MODE1, equality required |
