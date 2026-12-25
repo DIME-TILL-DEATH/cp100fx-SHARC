@@ -71,7 +71,7 @@ int main(int argc, char **argv)
 	for (i = 0u; i < 6u; ++i)
 	{
 		unsigned int *regs[] = { &port, &control, &refresh, &pll, &status, &status };
-		unsigned int delta[] = { 2u, SD_POWER_UP, 1u, CCLK_DIV4, 8u, 0x40u };
+		unsigned int delta[] = { 2u, SD_POWER_UP, 1u, 1u << 18, 8u, 0x40u };
 		*regs[i] ^= delta[i];
 		nam_pipeline_memory_init();
 		assert(cp100fx_sdram_report.status == CP100FX_SDRAM_BUSY);
@@ -101,6 +101,33 @@ int main(int argc, char **argv)
 	assert(control == 0x2b051373u && refresh == 0x304d8u);
 	assert(port == 0xf1u && pll == 0x00c20010u);
 #endif
+	/* Second observed JTAG preset: same SDC state, EPCKR already /4.
+	 * Reconstruct the preset, not the post-qualification controller. */
+	nam_workspace.raw[0] = 123ul;
+	pll = 0x00d20010u;
+	port = 0xf1u;
+	control = 0x2b051373u;
+	refresh = 0x304d8u;
+	status = 8u;
+	/* Even with /4, reject a different refresh preset. */
+	refresh ^= 1u;
+	nam_pipeline_memory_init();
+	assert(cp100fx_sdram_report.status == CP100FX_SDRAM_BUSY);
+	assert(!nam_pipeline_staging() && nam_workspace.raw[0] == 123ul);
+	assert(pll == 0x00d20010u && control == 0x2b051373u);
+	refresh ^= 1u;
+	nam_pipeline_memory_init();
+	assert(cp100fx_sdram_report.pmctl == 0x00d20010u);
+#if CP100FX_SDRAM_BRINGUP
+	assert(cp100fx_sdram_report.status == CP100FX_SDRAM_READY);
+	assert(nam_pipeline_staging() && nam_workspace.raw[0] == 0ul);
+	assert(pll == 0x00d20010u && refresh == 378u && control == 0x2c075483u);
+#else
+	assert(cp100fx_sdram_report.status == CP100FX_SDRAM_BUSY);
+	assert(!nam_pipeline_staging() && nam_workspace.raw[0] == 123ul);
+	assert(refresh == 0x304d8u && control == 0x2b051373u);
+#endif
+
 	nam_workspace.raw[0] = 123ul;
 	pll = 0x00c20010u;
 	port = 0xf0u;
