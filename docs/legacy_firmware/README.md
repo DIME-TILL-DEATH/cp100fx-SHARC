@@ -15,6 +15,7 @@
 
 | Документ | Содержание |
 |---|---|
+| [biquad-dynamics-reconstruction.md](biquad-dynamics-reconstruction.md) | Peaking/shelf, six Preamp sections, compressor state/makeup and static nonlinearities |
 | [ultima-cross-reference.md](ultima-cross-reference.md) | Source-assisted reconstruction, exact matched tables, filters, Gate/Compressor, Preamp and nonlinearities; variant differences |
 | [remaining-controls.md](remaining-controls.md) | Parameter-level pass across remaining module families, equations, state and unresolved helpers |
 | [amp-type-tables.md](amp-type-tables.md) | 23 amp-type cases, 22 original coefficient banks and Flat branch |
@@ -64,3 +65,5 @@ Stage 4 milestone B: Delay laws + host test, 13 nested tables, global tempo hand
 Stage 4 milestone C: remaining module families analyzed; isolated algebraic subset host test PASS 4862 checks. See [remaining controls](remaining-controls.md) and [amp banks](amp-type-tables.md). Complex filter and state-dependent parameters remain explicitly open; no full module equivalence claimed.
 
 Stage 4D: Ultima U2 cross-reference: 1792/1792 amp float words and 250/250 ER/RV declared integer words match; first-order filter and dynamics reference host PASS 18070 checks. Source-assisted, not original target equivalence. Prioritize shared helpers and matched DSP networks.
+
+Stage4E: [Biquad/dynamics](biquad-dynamics-reconstruction.md), host reference 25640 checks PASS. Exact original arithmetic/chain not yet verified.

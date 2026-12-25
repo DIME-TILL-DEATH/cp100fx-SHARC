@@ -194,3 +194,7 @@ All remaining module families received a parameter-level pass; not all parameter
 ## Stage 4D — source-assisted refinements
 
 See [Ultima cross-reference](ultima-cross-reference.md) for precise matched tables, common first-order HPF/LPF coefficient law and Gate model; strongly matching preamp tone arguments and amp/output nonlinearities; Compressor position4 Release not static Knee. U2 Q, gain, mix, timing and routing differences must not overwrite CP-specific laws. Reverb11/12 remain unresolved. The earlier stage4C reference remains a partial algebraic subset, with new independently tested header legacy_filter_dynamics.h.
+
+## Stage 4E refinement
+
+[BiQuad/dynamics](biquad-dynamics-reconstruction.md): peaking helper math and reversed coefficient storage, low shelf120Hz slope0.71, six Preamp tone argument branches, Compressor recurrence and makeup0.007, Amp/output static clip. Partial C reference host PASS25640, no original comparison. Exact legacy math, filter recurrence state ordering and routing remain open.

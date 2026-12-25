@@ -9,3 +9,5 @@
 [legacy_remaining_controls.h](legacy_remaining_controls.h): isolated algebraic subset of remaining module parameter laws (common mix/volume, Flanger, Phaser, EQ, Reverb, ER, Amp/Preamp, Gate/Compressor, RF). [Evidence and limitations](../../../docs/legacy_firmware/remaining-controls.md). Host test PASS 4862 checks; no complete effect, original math helper emulation or production integration.
 
 [legacy_filter_dynamics.h](legacy_filter_dynamics.h): first-order LPF/HPF, Gate state and coefficients, Compressor Ratio/Attack/Release controls, independently authored from source-assisted reconstruction. [Evidence, differences and host test](../../../docs/legacy_firmware/ultima-cross-reference.md). Host PASS 18070 checks; exact U2 data comparisons separate. Not a complete or target-equivalent DSP implementation.
+
+[legacy_biquad_dynamics.h](legacy_biquad_dynamics.h): mathematical peaking/shelf, six Preamp tone arguments, peaking-specific SHARC packing, compressor recurrence/makeup and static clip reference. [Evidence](../../../docs/legacy_firmware/biquad-dynamics-reconstruction.md). Actual host PASS25640 checks. No target/legacy execution or production integration.

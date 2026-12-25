@@ -154,3 +154,7 @@ Includes all128 parameter settings, both LPF/HPF coefficient checks and 64 impul
 ## 8. Next reconstruction priorities
 
 Use the verified source as a guide for CP assembly, with per-block evidence and differences documented. First finish peaking/shelf helper operands and six-section Preamp tone stack; then nonlinear amp/output clip, gate/comp consumer and FL/PH states. Map ER 30-tap arithmetic and Reverb runtime handlers against U2 accumulator primitives and matched tables; preserve CP timing and memory. Then Delay ring/feedback and remaining Chorus/Tremolo/RF from binary. Stage4 is substantially advanced but full module/source equivalence remains open. No target test, original-LDR execution, CCES build, production/NAM or STM32 changes.
+
+## Stage 4E refinement
+
+[BiQuad/dynamics reconstruction](biquad-dynamics-reconstruction.md): peaking coefficient storage order B2,B1,B0,-A2,-A1; master low shelf120Hz slope0.71; six tone arguments verified against CP setter branches. Compressor epsilon found in initialized DM B7E0B/0C (15F79688); envelope/gain consumer and makeup0.007 decoded. Static Amp/limiter reference. Host PASS25640 checks, not original execution. This supersedes earlier uncertainty about epsilon and compressor sample recurrence.

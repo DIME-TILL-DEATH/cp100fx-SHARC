@@ -84,3 +84,7 @@ DM 0x5000 writes at 126090/126095 and 127C56; 127C3D–127C56 also uses 2001/501
 ## Stage4D source-assisted anchors
 
 [Ultima cross-reference](ultima-cross-reference.md): first-order HPF/LPF pairs128ED7/128F01 and128F2B/128F55; Gate state126E83 B7E4A/B7E4C/B7E51; compressor ratio126CE2/attack126D0D/release126D31, consumer126D79. ER actual30-word table B7E58 and loop37 (1279B6); exact Hall/Room/Plate/Gate-Reverse tables BD6F6..BD72D and E48F8..E49A7. Candidate RV runtime targets1286BC,12C133,12A462,12CB10,12B731; type0 separate. Amp nonlinear clip anchors1261D8/126592, output clip126674..6E5; full CFG remains to transcribe.
+
+## Stage 4E helper anchors
+
+12906A peaking coefficient helper BD7C6..CB, writes B2/B1/B0/-A2/-A1; 128F7F high shelf; 129671 low shelf120Hz; Preamp12994D..129B21 six tone sections. Compressor126D79 uses initialized epsilon B7E0B/0C, slope B7E0D, threshold B7E24, output B7E2D; makeup126C95..CD5. Static clip in ISR1261D8..203 /126724..73A and output126693..1266E4. [Evidence](biquad-dynamics-reconstruction.md).

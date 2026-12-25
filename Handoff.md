@@ -23,6 +23,10 @@
 - Owner provided [Ultima U2](https://github.com/DIME-TILL-DEATH/ultima_u2_src/tree/d5828215fdbca7ad89335309e34c4568112802b3); [cross-reference](docs/legacy_firmware/ultima-cross-reference.md). Exact 14 amp arrays x128 =1792 float32 words and 18 ER/RV arrays =250 integer words match CP LDR. Shared DSP lineage strongly supported, not complete identity. CP keeps 1024 taps, ER30 active taps (corrected loop count37), 24k time effects and original variant-specific laws.
 - First-order LPF/HPF and Gate coefficients/state, Compressor Ratio/Attack/Release recovered using binary and source; MCU KNEE position4 actually release coefficient. Host reference PASS18070 checks, no original LDR execution. Strong preamp tone-stack and PA/output nonlinear fingerprints; Reverb mode setup/runtime addresses mapped from matched tables. No U2 code copied or changed. Next finish shared peaking/shelf and preamp, then dynamics/amp/FL/PH, ER/RV/Delay, CP-only Chorus/Tremolo/RF and ISR. Earlier outstanding statements in milestone C superseded where specified in cross-reference. Production/NAM untouched.
 
+### Stage4E — biquad and dynamics
+
+- [Biquad/dynamics](docs/legacy_firmware/biquad-dynamics-reconstruction.md): 12906A peaking helper and B2,B1,B0,-A2,-A1 packing; master low shelf120Hz slope0.71, six Preamp section arguments. Compressor epsilon actual DM B7E0B/0C=15F79688, sample envelope and makeup0.007 decoded; static Amp/output clip. Header-only host PASS25640 checks, original LDR/target comparison not done. No production changes. Next IR/FIR and selectable module routing, modulation/time state reconstruction.
+
 ## Сохранённый контекст интеграции NAM (из dev)
 
 > **Этап 1.** В основную сборку добавлены размещение A2-Full и конфигурация SDRAM. [Карта и проверка](docs/nam/production-memory.md). Сборки Debug, Release и SDRAM подтверждены владельцем. Обе MAP проверены. Инициализация SDRAM и тест 12789 слов на DEV_BOARD подтверждены. Повторный READY и SDCLK 100 МГц подтверждены. Открыты проверка DXE и [отложенная проверка холодного старта AK4621 через READY](docs/sharc-dsp.md). Изолированный результат ниже относится к предыдущему этапу.
