@@ -47,3 +47,7 @@ AK4621 D5D uses shared STM32 SPI2 CLK/MOSI with separate CODEC_CS. Confirm PCG, 
 | LED3R | P14 | RN12D 22 ohm |
 
 LED3G, LED4G, LED4R связаны со STM32 (PB11, PC5, PB14 соответственно). Функции цветов, активные уровни и конкретный индикатор уровня/статуса не следуют из этих сетей. OWNER: светодиод отражает сигнал и разные состояния; второй ISR может быть таймером его обслуживания. Проверить DAI pin buffer enable and output routing, DAI/SRU register writes и timer setup; сравнить bit masks в 0x12549F с P04/P14/P16/P17/P18. Установить, какие переменные уровня/клиппинга/статуса читает ISR, и откуда их записывает audio path. Не считать гипотезу подтверждённой просто наличием LED nets.
+
+## Feedback follow-up
+
+STM32 source establishes SPI3 slave TX and I2S3ext RX, so I2S_SD (PB5→DAI_P13) is MCU transmit and I2S_EXT_SD (DAI_P19→PB4) MCU receive in this configuration. Independent sideband clock expected ~4 kHz from tuner Fs, not measured. See [feedback-and-leds](feedback-and-leds.md) for timer/LED register evidence and MISO investigation. Exact SRU configuration remains open.

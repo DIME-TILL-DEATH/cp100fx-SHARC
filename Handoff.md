@@ -10,6 +10,14 @@
 - Следующий шаг: корректный ISA/VISA disassembly, main/startup, PICR/IMASK, SRU/SPORT/DMA/timer, установить реальные ISR и SPI parser. OWNER hypotheses: SPI в main loop, второй ISR может быть таймером обслуживания LED; Tremolo может стоять до Delay/Early Reflections/Reverb вместо последней позиции GUI. Схема подтверждает DAI LED1G/LED1R/LED2G/LED2R/LED3R; назначения ISR и реальный порядок не доказаны.
 - Восстановить цепочку каждого модуля от MCU descriptor до coefficients/state и actual sample processing, включая EQ/PH/FL pre/post относительно IR. Документировать каждую следующую находку и ограничения; не менять production build, NAM, shared protocol и другие ветки без отдельной задачи.
 
+### Дополнение 2026-12-25 — функциональная разметка и feedback
+
+- [Coarse functional map](docs/legacy_firmware/firmware-map.md): reset→125C6A, SPI polling foreground 125ECA vicinity, receive/dispatch candidate 1259BC, foreground update 12AA5E, audio ISR candidate 125FD0, short timer/LED ISR 12549F, dense IOP setup 12D0FA–12D5DD. SW addresses are analysis windows, not proven symbol boundaries.
+- [Feedback/LED research](docs/legacy_firmware/feedback-and-leds.md): обязательная часть восстановления — мигание, плавное затухание, PWM/hold/decay, аудио и статусная индикация, TAP/tuner behavior, физический и экранный LED mapping. Short ISR accesses 1408 and 2463; audio ISR tail uses same registers, candidate Timer1/DAI_P14 LED3R pulse service. Verify exact 21489 registers, masks, timing, polarity and signal-dependent state.
+- MCU tuner and meters consume separate full-duplex I2S via I2S3ext DMA. Fs=3999.91 in tuner source suggests ~4k sideband; MCU returns mirrored sample in TX outside tuner, DSP use unknown. Trace actual SPORT/PCG, decimation, channel selection and IND_SRC=15 (ten taps), TUNER_PROCESS=14.
+- SPI polling supported by status/RX access and loop after IRQ registration. No reads in MCU SHARC SPI send paths; no full 32-bit TXSPI/TXSPIB absolute address literal found in initialized SW image; likely no meaningful runtime MISO replies, indirect/DMA not excluded. READY is separate. Need recover exact SPICTL, SRU2 and dispatch.
+- Next: use IND_SRC and parameter IDs to locate true stage boundaries, coefficient functions, and dataflow; verify timer/LED and I2S paths in parallel. No production changes or complete disassembly yet.
+
 ## Сохранённый контекст интеграции NAM (из dev)
 
 > **Этап 1.** В основную сборку добавлены размещение A2-Full и конфигурация SDRAM. [Карта и проверка](docs/nam/production-memory.md). Сборки Debug, Release и SDRAM подтверждены владельцем. Обе MAP проверены. Инициализация SDRAM и тест 12789 слов на DEV_BOARD подтверждены. Повторный READY и SDCLK 100 МГц подтверждены. Открыты проверка DXE и [отложенная проверка холодного старта AK4621 через READY](docs/sharc-dsp.md). Изолированный результат ниже относится к предыдущему этапу.

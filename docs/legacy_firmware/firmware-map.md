@@ -1,0 +1,58 @@
+# Legacy MONO firmware — coarse functional map
+
+2026-12-25, LDR blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. See [binary-analysis](binary-analysis.md), [feedback and LEDs](feedback-and-leds.md), [protocol](protocol-and-modules.md). Addresses are SW (16-bit short-word program memory) unless DM/NW or ISA explicitly stated. Regions below are **analysis windows, not recovered linker sections or proven function boundaries**. Labels are working labels, not original symbols.
+
+Method: reparse all INIT_L16 records (39930 initialized words), scan for 48-bit direct DM accesses with first parcel 0x10xx (read) or 0x11xx (write), following two parcels high/low address, and for CJUMP sequences 1804 0012 xxxx. Match against adjacent instructions, reset flow, ISR registrations and known STM32/schematic behavior. Since scan slides over every short word, false instruction boundaries are possible; anchor decoded examples are manually checked against [Ghidra ISA/VISA definitions](https://github.com/roblg/ghidra-sharc/blob/main/data/languages/sharc214xx.sinc). Indirect accesses, relative calls and jump tables are not exhaustively enumerated. No full Ghidra run or target test.
+
+## Major windows
+
+| SW range / entry | Working label | Evidence / confidence |
+|---|---|---|
+| ISA 8C000–8C0FF | reset and vector table | Recovered from FINAL_INIT |
+| 124300–1244AD | early/runtime support | Unclassified |
+| 1244AE–124B33 | ISR dispatch/context wrappers | Vector targets at 0x29 SW intervals, table DM B200C, common return |
+| 124B34–124DBF | shared numerical/runtime helpers | Repeated calls to 124B34, 124BAB, 124BC1, 124D43, 124D73; function semantics open |
+| 124DC0–12545A | startup and shared utilities | Reset calls 124DC0; helpers 124EC3, 124F93, 12501D, 1253F6, 12542A |
+| 12545B–12549E | reset/C runtime handover | Calls 12DE32, delayed branch to 125C6A from 12548A |
+| 12549F–1254B9 | timer/LED ISR | Registered handler, TM1STAT/SRU_PIN3 candidate mapping, exact IOP accesses; see LED notes |
+| 1254BA–1259BB | shared DSP/utility routines | Float math and state globals; individual roles unknown |
+| 1259BC–125C69 | SPI command receiver/dispatch region | RXSPI read at 1259C5, SDRAM state/dispatch and READY writes; upper boundary approximate |
+| 125C6A–125EF5 | application startup, initial data loading, main service loop | Reset branch, initialization calls, SPI polling, ISR registration and repeat loop |
+| 125EF6–125FCF | DSP helper routines | Calls from startup / big ISR to 125EF6, 125F18, 125F46, 125F74, 125FA2; use of DM C0050/C0054 groups |
+| 125FD0–126ABF | large audio ISR candidate | registered P3I, substantial floating-point arithmetic, hardware loops, many helper calls, IOP/LED tail; return-like sequence at 126A2D–126A4C, branches after it reach earlier code. Exact CFG/ISR extent unresolved |
+| 126AC0–129F53 | DSP computation/initialization/helper pool | Called from audio ISR and startup; effect identities and coefficient math unknown |
+| 129F54–129FDA | PLL/external memory init candidates | PMCTL 2000 and 1800..1807 register references; called during startup |
+| 129FDB–12AA5D | DSP helper/algorithm pool | Cross-references from audio and command processing; modules not yet assigned |
+| 12AA5E–12D0F9 | foreground update/algorithm and coefficient candidates | Main-loop call into 12AA5E, internal backward branch; calls into earlier DSP routines; do not call whole region coefficient-only |
+| 12D0FA–12D47D | SRU and DAI setup cluster | dense direct references 2430..247B; entry 12D0FA, call to 12D27D from startup |
+| 12D47E–12D5DD | SPORT/DMA, DPI/SPI, timer and digital I/O setup | register clusters 0800..0C4F, 1000..1084, 1408..140C, 1C00..1C22, 2490..24A0 |
+| 12D5DE–12D97E | remaining peripheral/runtime helpers | Timer width references 12D644/12D65C; calls to 12D5F7 from ISR, 12D91D from startup |
+| 12D97F–12DF20 | runtime IRQ registration/service and default handler | table xref 12DB9B, registration 12DE7E, startup call 12DE32, default 12DF03 |
+
+## Startup and foreground
+
+Reset SW 12545B calls 124DC0 and 12DE32, then 12548A sequence 063e 0412 5c6a (delayed branch to 125C6A). From 125C6A direct calls to 129F92, 129F54, 12D91D, 126C1A, 126D4F, 126E34, 12D27D and other helpers. 125E07/125E3A/125E6F read DM 1002, BCLR bit 5, write DM 1002 at 125E0D/125E40/125E75, read DM 1004 at 125E10/125E43/125E78. Preceded by polling loops and DAI READY manipulation at 2461. These are startup receive paths; match exact data-transfer order against STM32 preset loader.
+
+After two ISR registrations at 125EAC and 125EC1, foreground loop:
+
+- 125DF6: 0f95 1002, I5 = 0x1002 (signed 16-bit immediate).
+- At 125ED2 area: 9b52, R2 = DM(I5,M5) (postmodify); ABI M5=0, then 023e 0033 0502 = BTST R2 BY 5. Conditional back-branch near 125ED6; 9b72 = DM(I5,M5) = R2 after bit clear. Need verify precise instruction starts and all changes to I5/M5 along path.
+- 125EDF: CJUMP (1259BC) (DB), whose 1259C5 instruction 100c 0000 1004 reads R12 = DM(0x1004).
+- 125EEC: CJUMP (12AA5E) (DB) after write to DM B78F1, followed by backward branch. Candidate for foreground state updates.
+- 1259BC vicinity references external DM 660008, 660006/7, 77262C, 76602C, B78D9/B78F0 and masks E000/1000/2000/F000. Need reconstruct framing and dispatch table; do not identify wire encodings solely from those constants.
+
+Conclusion: strong binary evidence for foreground SPI polling; not merely absence of SPI IRQ registration. Exact command routing/parameter writes and all concurrency paths open. SPI status bit meaning and W1C semantics to verify on exact 21489 header.
+
+## Audio ISR and helper anchors
+
+Registered large handler SW 125FD0. Example CJUMP sites/targets (non-exhaustive): 12615D→126E83, 126317→127CEE, 126384/1263DF/12643E/126458/1264EB/126516→12542A, 1264D0→125F74, 1264D7→125FA2, 1264FB→125F18, 126502→125F46, 126713/1267BC/1267D6/1267EF/12683C/1268BE→1253F6, 12673B→12D5F7, 12679A/1268A1→128234, 1267A4/1268AD→129FDB, 1268CD→126D79, 1268DC→129B22. These are likely computational/support functions; no one-to-one assignment to effects yet. Many operations are inline; call order alone cannot establish DSP chain. Trace dataflow from input buffer through stage taps (IND_SRC) and output buffer.
+
+DM 0x5000 writes at 126090/126095 and 127C56; 127C3D–127C56 also uses 2001/501C. Candidate hardware acceleration block, register definitions not yet verified. Do not label it FIR/IIR or claim utilization without exact register mapping.
+
+## Search priorities
+
+1. Recover actual control-flow graph of 125C6A, 1259BC, 125FD0 and 12AA5E. Identify dispatch for module IDs 4, 14, 15, 32 and parameter writes.
+2. Recover audio buffers and SRU/PICR/SPORT/PCG initialization, identify main audio sample/block size, sideband I2S stream and channel selection.
+3. Identify LED timer and signal envelope, blink, PWM/fade, status and TAP controls; map references by LED pin fields.
+4. Use selector ID 15 tap locations plus module-specific parameters to name the DSP stage blocks. Prove real order incl. EQ/PH/FL pre/post and Tremolo relative to DL/ER/RV.
+5. Extract coefficient conversion functions and state layout, then reconstruct module reference code. No recovered algorithms are claimed yet.

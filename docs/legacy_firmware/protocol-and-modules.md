@@ -64,3 +64,7 @@ OWNER doubts TR last: actual DSP may place Tremolo before DL/ER/RV; old interfac
 ## Evidence template per module
 
 Track ID and parameter, STM32 descriptor/offset/encoding/range, byte/word order, DSP receive/dispatch address, destination storage, conversion function/address and constants, coefficient formula and precision, state memory/length, sample/block call sites and dataflow, bypass/reset/tails, test vectors and unresolved cases. Reconstructed implementation belongs in [legacy_modules](../../sharc-cces/source/legacy_modules/README.md). Maintain per-module markdown notes here. Compare to actual firmware where feasible (CCES, dump or reproducible board/host oracle); current document contains no verified DSP coefficient formula or effect order.
+
+## Feedback follow-up
+
+[Feedback and LEDs](feedback-and-leds.md) identifies MCU I2S audio feedback, tuner computation on STM32 and IND_SRC (module 15) as semantic anchors for signal tap locations. [Firmware map](firmware-map.md) identifies foreground polling and command/update entry candidates. Runtime MISO likely unused by inspected MCU paths; no direct full-address TXSPI literal in initialized LDR SW, but indirect/DMA usage not excluded. Do not derive stage order from enum values.

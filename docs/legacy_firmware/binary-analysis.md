@@ -106,3 +106,7 @@ Raw words перед первым вызовом: `0f08 0012 5fd0 0f04 0e00 000b
 ## Следующая работа
 
 Использовать [Ghidra SHARC extension](https://github.com/roblg/ghidra-sharc) (LDR loader, ISA/VISA, compiler conventions). Ограничения SIMD/circular addressing/p-code/delay slots требуют сверки с ISA reference. Если доступен CCES, сверить критичные участки и аппаратные определения. Найти startup→main, SRU/PICR/IMASK и handler registration cross-references, SPI status/RX/TX accesses, все записи таблицы и аудиотракт. Функции обозначать по назначению только после проверки; список candidate addresses — отправная точка. Никаких измерений, тестов или сборки на этом этапе.
+
+## Follow-up 2026-12-25
+
+[Coarse functional map](firmware-map.md) and [feedback/LED analysis](feedback-and-leds.md) refine these initial candidates: foreground SPI polling after the two ISR registrations, short handler timer/DAI LED evidence, large handler call anchors and peripheral initialization windows. Initial guesses above are superseded where newer evidence is more specific. Exact ADSP-21489 register map not yet available; provisional register names based on related-family definitions and binary patterns.
