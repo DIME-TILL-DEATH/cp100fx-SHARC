@@ -202,3 +202,5 @@ See [Ultima cross-reference](ultima-cross-reference.md) for precise matched tabl
 ## Stage7A refinement
 
 [Modulation and ER](modulation-er-reconstruction.md) recovers FL/PH sample cores, single FL interpolated tap and 2048 ring, actual Phaser 4+wire stage count versus GUI4+2*v, ER 30-tap network with 3 diffusers and output taps. Actual limited original-VISA comparison for ER: 236 instructions, 10 states, max output error 5.6324376052074854e-8. C host PASS3935. FL/PH source-assisted only; no target execution.
+
+Stage7H: [Delay/Reverb half-rate runtime and control completion](time-runtime.md). Default negative gain and exact line layout, Delay phase/hold and compensated D2, ordinary/override wet and Tails transitions, isolated combined C runtime. Reduced original-window checks and host PASS461249. Tail wire0=On; nonzero=Off. Original 48k return/send, final mix, full command adapter and target precision remain open.

@@ -84,3 +84,5 @@ Stage7E: [six Reverb C cores](reverb-reconstruction.md), host PASS11797275 norma
 Stage7F: [Default Reverb](reverb-default-reconstruction.md), both original feedback routes and short input delay, 12 original single states/2048 sequential ticks, C PASS2290616 normal+ASan/UBSan. All seven sample cores available; Default control initialization and common wrapper open.
 
 Stage7G: [Reverb PreDelay and common advance](reverb-reconstruction.md), 48 original preamble cases/786432 ring words exact, 36 phase/cursor cases, C helpers PASS983336 normal+ASan/UBSan. Full enable/tails and Default control init pending.
+
+Stage7H: [Delay/Reverb half-rate runtime and control completion](time-runtime.md). Default negative gain and exact line layout, Delay phase/hold and compensated D2, ordinary/override wet and Tails transitions, isolated combined C runtime. Reduced original-window checks and host PASS461249. Tail wire0=On; nonzero=Off. Original 48k return/send, final mix, full command adapter and target precision remain open.

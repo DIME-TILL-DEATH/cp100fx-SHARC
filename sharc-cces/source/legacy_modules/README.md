@@ -23,3 +23,5 @@ Reverb Stage7D: executable mathematical references for types1..6 in [verify_reve
 [legacy_reverb_default.h](legacy_reverb_default.h): type0 dual feedback route, 16 comb and8 diffuser lines, short input delay, explicit valid lengths/gains. [Evidence/tests](../../../docs/legacy_firmware/reverb-default-reconstruction.md), host PASS2290616 normal+ASan/UBSan, restricted original single/sequential comparison. Original coefficient initialization and shared wrapper open.
 
 [legacy_reverb_io.h](legacy_reverb_io.h): shared Reverb PreDelay and types1..6 post-core phase/cursor helper. [Evidence/tests](../../../docs/legacy_firmware/reverb-reconstruction.md), original window checks and C PASS983336 normal+ASan/UBSan. Full wet/tails/mode changes remain open.
+
+[legacy_time_runtime.h](legacy_time_runtime.h): integrated research half-rate Delay (corrected feedback), all seven Reverb cores, Default control geometry and negative gains, time hold and fade transitions. [Evidence/tests](../../../docs/legacy_firmware/time-runtime.md), reduced original-window checks, host PASS461249 normal+ASan/UBSan. 48k ISR return/send, full adapter and target still open.

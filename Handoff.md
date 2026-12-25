@@ -60,6 +60,10 @@
 
 - [Reverb](docs/legacy_firmware/reverb-reconstruction.md): shared PreDelay12ACEA..12AD26 writes doubled input before read, masked16384-word ring, cursor decrement, 129*v ticks, gains782667/666. Original48 cases/786432 ring cells exact. Types1..6 post-core phase/cursor12B4CD..12B4F5 reset above2, modulo196608, verified36 cases (final delayed cursor store checked statically). C helpers PASS983336 normal+ASan/UBSan, impulse alignment. Default internal phase period1 before processing. Next Default coefficient init and full wet/enable/tails/mode-change wrapper, Delay wrapper, Chorus/Tremolo/RF. No production/NAM/STM32 changes or CCES/board test.
 
+### Stage7H — connected Delay/Reverb half-rate runtime
+
+- [Time runtime](docs/legacy_firmware/time-runtime.md): owner requests reduced Reverb tests; Default Size exponent/active lengths, negative g=-exp(log(.001)*L/Fs/T), T=60^n-.97, damping, common controls. 8 size exponents/192 lengths/384 gains max5.992e-8, five damping comparisons max3.553e-8 (math helper/MANT abstractions). Delay phase+hold, D2 residual correction, high/low update, shared Tails and B7911 override state branches; 8+24+50+24 original cases max0 (clear calls abstracted). Wire Tail0=On,1=Off; preserve clear-only-negative crossing, RV fade clear Default only; type clears both long allocations. Combined C reference PASS461249 normal+ASan/UBSan. No bit-exact libm, full SPI adapter, 48k ISR send/return filtering/interpolation/mix or hardware. Next trace ISR and finish both module control adapters; no production/NAM/STM32 changes.
+
 ## Сохранённый контекст интеграции NAM (из dev)
 
 > **Этап 1.** В основную сборку добавлены размещение A2-Full и конфигурация SDRAM. [Карта и проверка](docs/nam/production-memory.md). Сборки Debug, Release и SDRAM подтверждены владельцем. Обе MAP проверены. Инициализация SDRAM и тест 12789 слов на DEV_BOARD подтверждены. Повторный READY и SDCLK 100 МГц подтверждены. Открыты проверка DXE и [отложенная проверка холодного старта AK4621 через READY](docs/sharc-dsp.md). Изолированный результат ниже относится к предыдущему этапу.
