@@ -17,7 +17,7 @@
 | [nam/a2-lite-math-mapping.md](nam/a2-lite-math-mapping.md) | A2-Lite math graph, Core weight contract, memory sizing and SHARC optimization questions |
 | [PN_FXS_V3A-circuit.PDF](PN_FXS_V3A-circuit.PDF) | Схема серийной платы Rev. 3A; не является схемой DEV_BOARD |
 
-Краткий постоянный контекст: [../Handoff.md](../Handoff.md). План развития: [../ROADMAP.md](../ROADMAP.md).
+Контекст активной задачи текущей ветки: [../Handoff.md](../Handoff.md). План развития: [../ROADMAP.md](../ROADMAP.md).
 
 ## Связанный STM32 репозиторий
 
