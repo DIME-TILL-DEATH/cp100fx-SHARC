@@ -3,8 +3,21 @@
 #include "legacy_remaining_controls.h"
 
 /* MONO SW129B22, isolated research reference. All filter/modulation paths;
- * exact legacy rand() implementation remains an explicit dependency. */
+ * legacy rand() provider reconstructed separately; injection remains supported. */
 typedef uint32_t (*legacy_rf_random_fn)(uint32_t seed,void *context);
+/* Original srand: low word = seed-1 modulo 32 bits, high word = 0.
+ * RF reseeds at every refresh. Keep unsigned wrap defined by C. */
+static inline uint64_t legacy_rand_seed(uint32_t seed)
+{return (uint64_t)(uint32_t)(seed-1u);}
+static inline uint32_t legacy_rand_step(uint64_t *state)
+{
+    *state=*state*UINT64_C(0x5851f42d4c957f2d)+UINT64_C(0x14057b7ef767814f);
+    return (uint32_t)(*state>>32)&UINT32_C(0x7fffffff);
+}
+static inline uint32_t legacy_rf_original_random(uint32_t seed,void *context)
+{
+    (void)context;uint64_t state=legacy_rand_seed(seed);return legacy_rand_step(&state);
+}
 typedef struct {
     float step,lo,hi,resonance,threshold,attack,release,volume,external,dry,wet;
     unsigned mode,filter,lfo;
@@ -99,4 +112,7 @@ static inline int legacy_rf_process(legacy_rf_state *s,const legacy_rf_controls 
     if(!legacy_rf_modulate(s,c,x,next,context,&mod))return 0;
     *out=legacy_rf_core(s,c,x,mod);return 1;
 }
+/* Use the recovered RF reseed/step provider, not the host libc RNG. */
+static inline int legacy_rf_process_original(legacy_rf_state *s,const legacy_rf_controls *c,float x,float *out)
+{return legacy_rf_process(s,c,x,legacy_rf_original_random,0,out);}
 #endif

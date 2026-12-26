@@ -48,3 +48,9 @@ cc -std=c99 -O2 -Wall -Wextra -Werror -ffp-contract=off -Isharc-cces/source/lega
 ```
 
 [Budget](compute-budget.md): estimated100–180 C /45–100 optimized cycles/frame at48k, random refresh extra; no large ring or LUT. Next finish exact RNG, then full dynamics/amp/tone/IR processing and chain-level verification. Modular .c/.h refactor later per owner; no production/NAM/STM32 changes.
+
+## Stage7U — exact integer RNG reconstruction
+
+SW124D73..124D7D seed window: B2081 low word receives seed-1 modulo 2^32, B2080 high word zero. SW124D4B..124D6C rand arithmetic implements unsigned 64-bit LCG modulo 2^64, multiplier 0x5851F42D4C957F2D, increment 0x14057B7EF767814F. Return high word masked 0x7FFFFFFF. UUF high product is unshifted per [ADI SHARC Programming Reference p.3-14](https://www.analog.com/media/en/dsp-documentation/processor-manuals/adsp-2136x_2137x_214xx_pgr_rev2.4.pdf#page=88) (signed/signed fractional is the special left shift). Carry from low-word add feeds high-word addition. RF reseeds with the previous returned value on every refresh; generic continuous rand stream differs. New legacy_rf_original_random and legacy_rf_process_original preserve this behavior; callback remains available for controlled fixtures.
+
+Verifier verify_legacy_rng.mjs, pinned MONO LDR: undefined transitions including undefined RF-style reseeded transitions, undefined seed windows, undefined comparisons, exact words/returns. Direct JS function executed; local opcode-checked overrides model unsupported instructions and skip unused stack restore/prologue/return, no RF full-ISR test. BigInt 64-bit oracle separate from split-word arithmetic. C fixture test added, not compiled here. No hardware measurements. RNG refresh cost only rough tens of cycles depending on 64-bit lowering; no new detailed budget. Prior callback-only RNG limitation superseded at arithmetic level.
