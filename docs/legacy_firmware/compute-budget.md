@@ -60,6 +60,8 @@ Half-rate core derivation (source-level ring R/W counts before compiler reuse, n
 | Compressor | partial | 190–560 | 2.28–6.72% | 75–195 | 0.90–2.34% | 0.80–2.08% | one log + exp per sample; optimized requires tested math implementation |
 | Flanger | wire core | 45–90 | 0.54–1.08% | 20–45 | 0.24–0.54% | 0.21–0.48% | one mono core incl HPF, interpolation and ramp; LFO table in fast memory |
 | Phaser (8 sections) | wire core | 99–177 | 1.19–2.12% | 44–88 | 0.53–1.06% | 0.47–0.94% | one mono core, max observed 4+v sections |
+| Chorus (2 triangle taps) | wire core | 70–125 | 0.84–1.50% | 28–65 | 0.34–0.78% | 0.30–0.69% | mono HPF, 2 linear taps, phase/mix/ramp, two wet outputs; modes1/2 |
+| Chorus x3 (3 sine taps) | wire core | 95–165 | 1.14–1.98% | 40–85 | 0.48–1.02% | 0.43–0.91% | 3 table reads, 3 linear taps, mono HPF and mix; modes3/4 |
 | EQ (5 biquad + 2 first order) | projected | 110–200 | 1.32–2.40% | 45–85 | 0.54–1.02% | 0.48–0.91% | provisional cascade cost, mono |
 | Preamp (6 biquad only) | projected | 108–192 | 1.30–2.30% | 42–78 | 0.50–0.94% | 0.45–0.83% | only reconstructed tone sections, mono; excludes nonlinear path |
 | Master/Presence (per biquad) | projected | 18–32 | 0.22–0.38% | 7–13 | 0.08–0.16% | 0.07–0.14% | per section per channel; count/routing not closed |
@@ -92,14 +94,14 @@ Example subset: Gate, Compressor, FL, PH8, 5-band EQ+HP/LP, six Preamp filter se
 
 | Scenario | Cycles/frame | CCLK load 400MHz | CCLK load 450MHz |
 |---|---:|---:|---:|
-| recovered subset C | 3351–6179 | 40.21–74.14% | 35.74–65.90% |
-| recovered subset optimized | 798–1705 | 9.57–20.46% | 8.51–18.19% |
-| optimized + illustrative external penalty 4..12/access + platform | 1320–3171 | 15.83–38.05% | 14.07–33.82% |
-| Full measured handler + optimized subset/ext (new dispatch extra) | 8321–9872 | 99.85–118.47% | 88.76–105.31% |
+| recovered subset C | 3446–6344 | 41.35–76.12% | 36.76–67.66% |
+| recovered subset optimized | 838–1790 | 10.05–21.48% | 8.93–19.09% |
+| optimized + illustrative external penalty 4..12/access + platform | 1360–3256 | 16.31–39.07% | 14.50–34.73% |
+| Full measured handler + optimized subset/ext (new dispatch extra) | 8361–9957 | 100.33–119.49% | 89.18–106.21% |
 | Full measured handler + CAB host service only (contention extra) | 7211–7241 | 86.54–86.90% | 76.92–77.24% |
-| Full 7000 goal + optimized subset/platform/ext | 8320–10171 | 99.83–122.05% | 88.74–108.49% |
-| Lite scalar planning + C subset/platform/ext | 11873–21645 | 142.48–259.73% | 126.65–230.87% |
-| Lite optimized planning + optimized subset/platform/ext | 3120–6671 | 37.43–80.05% | 33.27–71.16% |
+| Full 7000 goal + optimized subset/platform/ext | 8360–10256 | 100.31–123.07% | 89.17–109.40% |
+| Lite scalar planning + C subset/platform/ext | 11968–21810 | 143.62–261.71% | 127.66–232.63% |
+| Lite optimized planning + optimized subset/platform/ext | 3160–6756 | 37.91–81.07% | 33.70–72.06% |
 
 Full measured handler already includes existing platform work, so only incremental legacy subset and illustrative external stalls are added; new dispatch overhead, contention beyond model and remaining modules are extra. At 400MHz/48k the optimistic complete known subset is effectively at the raw deadline, not at a safe 10% reserve; at actual DEV_BOARD Fs even the lower scenario exceeds budget. Cabinet-only host service is projected10–40 cycles/frame (not including stalls), therefore a realistic first integration candidate with Full. Full7000 goal + subset/platform/ext row remains the earlier hypothetical isolated-kernel model, not measured handler. Lite optimized scenario remains conditional on unmeasured Lite and all optimization assumptions. Priority Cabinet accelerator test, then quantify incremental return FIR and other effects, optimize/measure Lite. Do not conclude full chain fits until measured worst-case combined callback and accelerator deadlines.
 
@@ -138,3 +140,7 @@ ER connected reference: 786–1288 estimated C / 133–278 optimized-target cycl
 ## Stage7K — FL/PH wire cores
 
 FL ID13 and PH ID6 now have isolated sample ports and restricted original-window comparison. Current estimate unchanged: FL45–90 C /20–45 optimized cycles/frame; PH8 stages99–177 C /44–88 optimized. At400MHz/48k FL0.54–1.08% /0.24–0.54%; PH1.188–2.124% /0.528–1.056%. One mono invocation; shared sine table in fast memory assumed, additional external lookup stall separately. LED/PWM and parameter writes not in steady core estimates, ISR gate/placement still to integrate. Original interpreted instruction counts FL57–65, PH76–112 for post-HPF/phase windows with abbreviated calls/epilogues are not measured cycles. No CCLK claims from instruction counts. [Evidence](modulation-port-reconstruction.md).
+
+## Stage7L — Chorus normal modes
+
+C70–125 / opt28–65 cycles/frame for 2 taps, C95–165 / opt40–85 for 3 taps; one 48k invocation, mono HPF, two wet outputs. 2/3 linear reads: each tap two ring reads, 1 write total; three sine reads for x3. C estimate assumes 10–20 HPF + 12–20 phase/triangle/geometry + 15–25 per interpolated tap + 12–25 mix/ramp/address; x3 adds LUT/index costs. Optimized assumes DAG/mask addressing and parallel arithmetic, hoisted controls. These are engineering ranges, not measured cycles. Detune and MidSide Dub excluded. Existing subset now includes x3 (not all four simultaneously): 3446–6344 C / 838–1790 optimized cycles/frame before extra external/platform. If tables external, add three accesses/frame (12–36 cycles/frame at illustrative 4–12 cycles/access) beyond scenario table. If ring external also add ring access sensitivity. Known reference memory allowance updated from 902480 to 1037648 logical float words (3.9583 MiB), including two additional 65536-word shifted sine tables and two 2048-word Chorus rings (second reserved for unresolved Detune). This is a conservative full-original geometry; one shared base table with masked shifted indices may replace two copies after exact table-generation verification. New total supersedes previous 3.4427 MiB baseline; see [preset memory](preset-memory.md). [Evidence](chorus-reconstruction.md). No new CCES/hardware test.

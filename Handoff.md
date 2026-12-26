@@ -84,6 +84,10 @@
 
 [Modulation ports](docs/legacy_firmware/modulation-port-reconstruction.md): 6 HPF/phase states, 8 FL +8 PH sample/ramp/feedback states, max0, FL full rings16384; sine lookup/epilogue abstracted, no LED path. ID13/ID6 0..7 adapters and host test source, C build not run here. FL45–90/20–45, PH8 99–177/44–88 C/optimized cycles/frame estimates. Next Chorus, Tremolo/RF; preset/accelerator plan and production unchanged.
 
+### Stage7L — Chorus normal modes
+
+[Chorus](docs/legacy_firmware/chorus-reconstruction.md): GUI wire0..5 -> internal1..6; four normal modes1..4 implemented, 24 original states / 49152 ring cells max0, 108 control branch checks (explicit normalization), new C test source not built. Mono HPF A, both dry from B, 2 complementary triangle or3 shifted sine taps, phase/cursor/ramp. Detune and MidSide Dub remain open. C/opt estimates70–125/28–65 (2 taps),95–165/40–85 (3); original table/ring allowance increases to1037648 known reference words, 100 Full slots still fit. Owner wants per-effect .c/.h and shared utilities after reconstruction, math-preserving separate milestone. Next finish CH5/6, then TR/RF. No production changes.
+
 ## Сохранённый контекст интеграции NAM (из dev)
 
 > **Этап 1.** В основную сборку добавлены размещение A2-Full и конфигурация SDRAM. [Карта и проверка](docs/nam/production-memory.md). Сборки Debug, Release и SDRAM подтверждены владельцем. Обе MAP проверены. Инициализация SDRAM и тест 12789 слов на DEV_BOARD подтверждены. Повторный READY и SDCLK 100 МГц подтверждены. Открыты проверка DXE и [отложенная проверка холодного старта AK4621 через READY](docs/sharc-dsp.md). Изолированный результат ниже относится к предыдущему этапу.

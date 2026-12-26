@@ -30,3 +30,5 @@ Reverb Stage7D: executable mathematical references for types1..6 in [verify_reve
 
 Stage7J: [ER port and send correction](../../../docs/legacy_firmware/er-port-reconstruction.md), legacy_time_ports.h. ID17 Mix/Size, FIR-only return, gating/mix/ramp, shared ER/RV cross-add. Original windows pass; new C test not yet compiled.
 Stage7K: [FL/PH wire ports](../../../docs/legacy_firmware/modulation-port-reconstruction.md), original restricted sample checks PASS, ID13/6 adapters, no new C build or ISR integration.
+
+Stage7L: [Chorus normal modes](chorus-reconstruction.md). Four of six wire modes (internal1..4), exact restricted original sample comparisons 24 states / 49152 ring cells, 108 type-dependent control comparisons with normalization inputs explicit. C reference and test source added, new C build not run here. Detune/MidSide Dub remain open. Budget and SDRAM allowance updated. Later split header-only references into module-specific .c/.h without changing math, per owner.

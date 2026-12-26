@@ -34,7 +34,7 @@ function visaWindow(m,mem,start,end,registers={},traceRange=[0x80a412,0x83a412],
   else if((w&0xff00)===0x0f00){n=w&128?2:3;nr[w&127]=n===2?sx(y,16):y*65536+z;if((w&127)>=64&&(w&127)<80)nr[(w&127)-48]=nr[w&127];}
   else if((w&0xfe00)===0x1000){n=3;let ad=y*65536+z,k=w&127;if(w&256)set(ad,old[k]);else nr[k]=read(ad)}
   else if((w&0xff00)===0x0100){if(w&128){n=2;comp(w&127,y,old,nr)}else{n=3;if(cond(w>>1&31))comp(y&127,z,old,nr)}}
-  else if(w===0x023e){n=3;let op=y&63,sh=sx(z>>8,8),dst=z>>4&15,src=z&15;if(y===0x1010){nr[dst]=(old[src]>>>(z>>8&63))&255;}else{if(op!==0)throw Error("shift "+h(pc)+" "+h(y));nr[dst]=sh<0?old[src]>>>-sh:old[src]<<sh;}flags.sz=nr[dst]===0;flags.sv=false}
+  else if(w===0x023e){n=3;let op=y&63,sh=sx(z>>8,8),dst=z>>4&15,src=z&15;if(y===0x1010){let len=(y>>11&15)*4+(z>>>14);nr[dst]=(old[src]>>>(z>>8&63))&(2**len-1);}else{if(op!==0)throw Error("shift "+h(pc)+" "+h(y));nr[dst]=sh<0?old[src]>>>-sh:old[src]<<sh;}flags.sz=nr[dst]===0;flags.sv=false}
   else if(w===0x857e&&y===0x1810&&z===0x8011){n=3;nr[1]=old[1]&16383;nr[0]=read(old[18]);nr[18]=old[18]+old[37];flags.sz=nr[1]===0;flags.sv=false}
   else if((w&0xf800)===0x7000){n=(y&127)===63?2:3;let src=((a>>>22)&31)*4+((a>>>15)&3),dest=a>>>7&127;if(cond(a>>>17&31)){comp(y&127,z,old,nr);nr[dest]=old[src];if(dest>=64&&dest<80)nr[dest-48]=nr[dest]}}
   else if((w&0xf000)===0x6000){n=(y&127)===63?2:3;let idx=16+(w>>9&7),off=sx(a>>>11&63,6),reg=a>>>7&15,post=!!(w&64),ad=post?old[idx]:(old[idx]+off)>>>0;if(cond(a>>>17&31)){comp(y&127,z,old,nr);if(w&128)set(ad,old[reg]);else nr[reg]=read(ad);if(post)nr[idx]=old[idx]+off}}
@@ -48,12 +48,15 @@ function visaWindow(m,mem,start,end,registers={},traceRange=[0x80a412,0x83a412],
   else if(w===0x1422&&y===1&&z===0){n=3;nr[114]=old[114]&~0x10000}
   else if((w&0xff00)===0x0d00){n=3;if(loop)throw Error('nested loop');loop={start:pc+3,end:pc+sx((y&255)*65536+z,24),left:old[w&127]}}
   else if((w&0xff00)===0x0c00){n=3;if(loop)throw Error("nested loop");loop={start:pc+3,end:pc+sx((y&255)*65536+z,24),left:(w&255)*256+(y>>8)}}
+  else if(w===0x083f&&(y&127)===63){n=old[24+(a>>>14&7)]+(old[40+(a>>>11&7)]|0)-pc;}
   else if((w&0xff00)===0x0700){if(delayed)throw Error("branch in slot");n=3;let take=cond(w>>1&31),target=pc+sx((y&255)*65536+z,24);if(y&0x400){next=take?target:-1;slots=2}else if(take)n=target-pc}
   else throw Error("instruction "+h(pc)+" "+h(w));
   R=nr;let prev=pc;pc+=n;if(delayed&&--slots===0){if(next>=0)pc=next;next=null}if(loop&&prev===loop.end){if(--loop.left>0)pc=loop.start;else loop=null}
  }
  return {steps,events,R};
 }
+
+
 
 
 
