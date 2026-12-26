@@ -129,16 +129,74 @@ static void slots(void)
 }
 #endif
 #if CP100FX_FX_HOST_EXTENDED
+#include "../../source/dsp/effects/fx_delay_xfade.h"
+static void delay_heads(void)
+{
+    static legacy_delay_state d;
+    fx_delay_heads h;
+    unsigned i;
+    for(i=0;i<LEGACY_DELAY_RING_WORDS;i++)d.ring[i]=sinf((float)i*.001f);
+    d.forward=3000;
+    fx_delay_heads_init(&h,240,0);
+    fx_delay_heads_request(&h,720,0);
+    for(i=0;i<FX_DELAY_XFADE_TICKS;i++){
+        float g=(float)(i+1)/FX_DELAY_XFADE_TICKS;
+        float a=d.ring[(d.forward-240)&65535u];
+        float b=d.ring[(d.forward-720)&65535u];
+        legacy_rv_pair y=fx_delay_heads_read(&h,&d,0);
+        assert(fabsf(y.a-(a+(b-a)*g))<1.e-7f&&y.b==0.f);
+        if(i==100)fx_delay_heads_request(&h,960,0);
+        if(i<FX_DELAY_XFADE_TICKS-1){assert(h.from.period==240&&h.to.period==720);}
+        d.forward=(d.forward+1)&65535u;
+    }
+    assert(h.from.period==720&&h.to.period==960&&h.remaining==FX_DELAY_XFADE_TICKS);
+    for(i=0;i<FX_DELAY_XFADE_TICKS;i++)(void)fx_delay_heads_read(&h,&d,0);
+    assert(h.from.period==960&&!h.remaining);
+    fx_delay_heads_init(&h,65520,0);d.forward=0;
+    assert(fx_delay_heads_read(&h,&d,0).a==d.ring[16]);
+}
+static void tails(void)
+{
+    unsigned id=CP100FX_DSP_MODULE_SPATIAL,j,i,hits=0;
+    cp100fx_dsp_chain_init();
+    set(id,CP100FX_FX_PARAM_TAILS,1);
+    set(id,CP100FX_FX_PARAM_TIME_MS,100);
+    set(id,CP100FX_FX_SPATIAL_DELAY(0),100);
+    set(id,CP100FX_FX_SPATIAL_DELAY(1),80);
+    set(id,CP100FX_FX_SPATIAL_DELAY(7),0);
+    set(id,CP100FX_FX_SPATIAL_ER_ENABLE,0);
+    constant(0,0);enable(id);
+    il[0]=ir[0]=2097152;run(1);constant(0,0);
+    set(id,0,0);run(4);
+    assert(cp100fx_fx_status(id)==CP100FX_FX_TAIL);
+    /* Echo arrives well AFTER bypass ramp. */
+    for(j=0;j<180;j++){run(1);for(i=0;i<32;i++)hits+=(ol[i]!=0||orr[i]!=0);}
+    assert(hits>0&&cp100fx_fx_status(id)==CP100FX_FX_TAIL);
+    /* Re-enable retains prior feedback history, without fresh excitation. */
+    enable(id);hits=0;
+    for(j=0;j<180;j++){run(1);for(i=0;i<32;i++)hits+=(ol[i]!=0||orr[i]!=0);}
+    assert(hits>0);
+    set(id,CP100FX_FX_PARAM_TIME_MS,150);run(32);
+    assert(cp100fx_fx_status(id)==CP100FX_FX_ACTIVE);
+    set(id,CP100FX_FX_PARAM_TYPE,CP100FX_FX_SPACE_RV);run(4);
+    assert(cp100fx_fx_status(id)==CP100FX_FX_ACTIVE);
+    /* Old delay tail remains audible after structural switch. */
+    hits=0;for(j=0;j<240;j++){run(1);for(i=0;i<32;i++)hits+=(ol[i]!=0||orr[i]!=0);}
+    assert(hits>0);
+    set(id,CP100FX_FX_PARAM_TAILS,0);disable(id);
+    cp100fx_dsp_chain_init();
+}
 static void spatial(void)
 {
     unsigned id=CP100FX_DSP_MODULE_SPATIAL,k,j,i;
     unsigned long hits;
+    set(id,CP100FX_FX_PARAM_TAILS,0);
     set(id,CP100FX_FX_PARAM_TIME_MS,10);
     set(id,CP100FX_FX_SPATIAL_DELAY(0),127);
     set(id,CP100FX_FX_SPATIAL_DELAY(1),0);
     set(id,CP100FX_FX_SPATIAL_ER_ENABLE,0);
     constant(0,0);enable(id);
-    assert(!cp100fx_dsp_set_parameter(id,CP100FX_FX_PARAM_TIME_MS,11));
+    set(id,CP100FX_FX_PARAM_TIME_MS,11);
     il[0]=ir[0]=2097152;run(1);constant(0,0);
     hits=0;for(j=0;j<128;j++){run(1);for(i=0;i<32;i++)hits+=(ol[i]!=0||orr[i]!=0);}
     assert(hits>0&&cp100fx_fx_status(id)==CP100FX_FX_ACTIVE);
@@ -209,7 +267,7 @@ int main(void)
     slots();
 #endif
 #if CP100FX_FX_HOST_EXTENDED
-    spatial();extended();
+    delay_heads();tails();spatial();extended();
 #endif
     assert(cp100fx_dsp_output_invalid==0);
     printf("FX profile gate=%d slots=%d extended=%d PASS\n",CP100FX_FX_GATE,CP100FX_FX_SLOTS,CP100FX_FX_HOST_EXTENDED);

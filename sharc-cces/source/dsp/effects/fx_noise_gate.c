@@ -11,7 +11,7 @@ static float envelope,gain;
 static unsigned open;
 static gate_controls prepare(void)
 {
-    float fs=(float)CP100FX_AUDIO_SAMPLE_RATE_HZ;
+    float fs=(float)CP100FX_FX_DESIGN_FS;
     int db=-(int)(17.f+70.f*(127.f-(float)raw[0])/127.f);
     gate_controls c;
     c.threshold=expf(.1151292546497022f*(float)db);

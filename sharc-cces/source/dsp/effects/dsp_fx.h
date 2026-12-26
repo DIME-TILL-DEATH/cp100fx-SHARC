@@ -21,6 +21,10 @@
 #error Extended FX requires a separate target memory and timing qualification
 #endif
 
+/* Nominal algorithm design rate. Board clock and measured ISR deadline
+ * are independent; DEV_BOARD deliberately runs about 1.725% faster. */
+#define CP100FX_FX_DESIGN_FS 48000u
+#define CP100FX_FX_DESIGN_HALF_FS 24000u
 /* Internal IDs ONLY, not STM32 SPI addresses. */
 enum {
     CP100FX_DSP_MODULE_GATE=0x100u, CP100FX_DSP_MODULE_FX_PRE,
@@ -31,7 +35,7 @@ enum {
     CP100FX_DSP_MODULE_OUTPUT
 };
 enum { CP100FX_FX_OFF=0u, CP100FX_FX_FADING=1u, CP100FX_FX_ACTIVE=2u,
-       CP100FX_FX_FAULT=3u };
+       CP100FX_FX_FAULT=3u, CP100FX_FX_TAIL=4u };
 enum { CP100FX_FX_CM=1u, CP100FX_FX_RF, CP100FX_FX_CH,
        CP100FX_FX_FL, CP100FX_FX_PH, CP100FX_FX_EQ };
 enum { CP100FX_FX_SPACE_DL_ER=0u, CP100FX_FX_SPACE_RV=1u };
@@ -42,6 +46,7 @@ enum { CP100FX_FX_SPACE_DL_ER=0u, CP100FX_FX_SPACE_RV=1u };
 #define CP100FX_FX_SLOT_PARAM(kind,pos) (16u+32u*((kind)-1u)+(pos))
 #define CP100FX_FX_PARAM_TIME_MS 128u
 #define CP100FX_FX_PARAM_FREQUENCY_HZ 129u
+#define CP100FX_FX_PARAM_TAILS 130u
 #define CP100FX_FX_SPATIAL_DELAY(pos) (16u+(pos))
 #define CP100FX_FX_SPATIAL_ER(pos) (32u+(pos))
 #define CP100FX_FX_SPATIAL_RV(pos) (48u+(pos))

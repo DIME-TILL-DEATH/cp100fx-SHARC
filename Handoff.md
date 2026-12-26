@@ -45,3 +45,7 @@ Owner goal: sonic recreation and justified improvements, not bit-exact parity. [
 
 Host qualification of code commit `ff3fdf0` completed: [run 51943977051](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/actions/runs/51943977051), all four profiles (default, gate, gate+slots, extended) PASS in normal and ASan/UBSan builds, existing NAM lifecycle regressions PASS. Full 65536-index compact LFO comparison max absolute bipolar error 4.76837158e-6; all seven RV modes produce nonzero wet impulse returns. This does not certify target timing, combined A2 resource admission, SDRAM or subjective sound matching. First next target milestone: CCES default/gate/slots builds, MAP and hardware smoke test; then FIR accelerator/SDRAM spatial target integration and live preset/tail/control semantics.
 Research branch closure: `83708c7` (`legacy-firmware-analysis`). Old source remains available only as reference; no merge into dev or framework branch performed.
+
+## Nominal DSP timing and spatial transitions
+
+Owner: all sound algorithm design calculations nominal 48000 Hz / 24000 Hz; DEV_BOARD actual 48828.125 Hz intentionally stricter deadline, direct DSP cycle/performance telemetry remains actual. Delay Time only fixed-head crossfade; no swept read position. Live spatial host implementation: tail drain, 20ms time crossfade, smooth controls, two-bank structural transition; at most two states, target allocation/admission still open. See docs/legacy-fx-integration.md. Preset transaction next.

@@ -2,6 +2,10 @@
 #define CP100FX_FX_COMMON_H
 #include "dsp_fx.h"
 typedef struct {float l,r;} fx_pair;
+/* Bounded linear ramp, sample-rate independent of board clock. */
+typedef struct {float value,target,delta;unsigned left;} fx_ramp;
+void fx_ramp_set(fx_ramp *r,float target,unsigned samples);
+float fx_ramp_tick(fx_ramp *r);
 typedef struct {
     volatile unsigned requested, published, consumed, status, staged_enable;
     unsigned active_enable, fade;

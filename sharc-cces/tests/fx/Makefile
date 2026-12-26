@@ -5,7 +5,7 @@ SRC := ../../source
 FX := $(SRC)/dsp/effects
 CORE := $(SRC)/dsp/dsp_chain.c $(SRC)/audio/audio.c $(FX)/fx_common.c $(FX)/fx_noise_gate.c
 SLOTS := $(FX)/fx_slots.c $(FX)/kernels/legacy_dsp_utils.c $(FX)/kernels/legacy_flanger.c $(FX)/kernels/legacy_chorus.c $(FX)/kernels/legacy_compressor.c $(FX)/kernels/legacy_eq.c $(FX)/kernels/legacy_phaser.c $(FX)/kernels/legacy_resonance_filter.c
-EXT := $(FX)/fx_slots.c $(FX)/fx_extended.c $(FX)/fx_spatial.c $(wildcard $(FX)/kernels/*.c)
+EXT := $(FX)/fx_slots.c $(FX)/fx_extended.c $(FX)/fx_spatial.c $(FX)/fx_delay_xfade.c $(wildcard $(FX)/kernels/*.c)
 HEADERS := $(wildcard $(FX)/*.h $(FX)/kernels/*.h) $(SRC)/dsp/dsp_chain.h $(SRC)/config.h
 BUILD ?= build
 .PHONY: test sanitize clean

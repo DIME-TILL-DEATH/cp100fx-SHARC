@@ -3,6 +3,18 @@
 #include <float.h>
 #include <string.h>
 #define FX_FADE_SAMPLES 128u
+void fx_ramp_set(fx_ramp *r,float target,unsigned samples)
+{
+    if(target==r->target&&r->left)return;
+    r->target=target;r->left=samples;
+    if(!samples){r->value=target;r->delta=0.f;}
+    else r->delta=(target-r->value)/(float)samples;
+}
+float fx_ramp_tick(fx_ramp *r)
+{
+    if(r->left){r->value+=r->delta;if(!--r->left)r->value=r->target;}
+    return r->value;
+}
 void fx_mailbox_init(fx_mailbox *m)
 {
     memset(m,0,sizeof *m);
