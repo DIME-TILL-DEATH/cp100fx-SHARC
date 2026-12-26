@@ -64,6 +64,9 @@ Half-rate core derivation (source-level ring R/W counts before compiler reuse, n
 | Chorus x3 (3 sine taps) | wire core | 95–165 | 1.14–1.98% | 40–85 | 0.48–1.02% | 0.43–0.91% | 3 table reads, 3 linear taps, mono HPF and mix; modes3/4 |
 | Chorus Detune (4 weighted taps) | wire core | 125–215 | 1.50–2.58% | 55–105 | 0.66–1.26% | 0.59–1.12% | 4 interpolations, 4 window reads, no delay/width modulation, mono HPF/stereo mix |
 | Chorus MidSide Dub | wire core | 75–135 | 0.90–1.62% | 30–65 | 0.36–0.78% | 0.32–0.69% | 3 first-order sections incl HPF, one retained-offset interpolation, opposite-sign output |
+| Tremolo Square | wire core | 30–60 | 0.36–0.72% | 15–30 | 0.18–0.36% | 0.16–0.32% | two phase compares, two target/ramp updates and output gains |
+| Tremolo Sin | wire core | 85–230 | 1.02–2.76% | 22–45 | 0.26–0.54% | 0.23–0.48% | two bipolar table reads and divisions; optimized precomputed shape table, qualify rounding |
+| Tremolo Sawtooth | wire core | 235–670 | 2.82–8.04% | 25–60 | 0.30–0.72% | 0.27–0.64% | two powf; optimized parameter-dependent LUT/interpolation approximate, qualify error near phase zero |
 | EQ (5 biquad + 2 first order) | projected | 110–200 | 1.32–2.40% | 45–85 | 0.54–1.02% | 0.48–0.91% | provisional cascade cost, mono |
 | Preamp (6 biquad only) | projected | 108–192 | 1.30–2.30% | 42–78 | 0.50–0.94% | 0.45–0.83% | only reconstructed tone sections, mono; excludes nonlinear path |
 | Master/Presence (per biquad) | projected | 18–32 | 0.22–0.38% | 7–13 | 0.08–0.16% | 0.07–0.14% | per section per channel; count/routing not closed |
@@ -96,14 +99,14 @@ Example subset: Gate, Compressor, FL, PH8, 5-band EQ+HP/LP, six Preamp filter se
 
 | Scenario | Cycles/frame | CCLK load 400MHz | CCLK load 450MHz |
 |---|---:|---:|---:|
-| recovered subset C | 3476–6394 | 41.71–76.72% | 37.08–68.20% |
-| recovered subset optimized | 853–1810 | 10.23–21.72% | 9.09–19.31% |
-| optimized + illustrative external penalty 4..12/access + platform | 1375–3276 | 16.49–39.31% | 14.66–34.94% |
-| Full measured handler + optimized subset/ext (new dispatch extra) | 8376–9977 | 100.51–119.73% | 89.34–106.43% |
+| recovered subset C | 3711–7064 | 44.53–84.76% | 39.58–75.34% |
+| recovered subset optimized | 878–1870 | 10.53–22.44% | 9.36–19.95% |
+| optimized + illustrative external penalty 4..12/access + platform | 1400–3336 | 16.79–40.03% | 14.93–35.58% |
+| Full measured handler + optimized subset/ext (new dispatch extra) | 8401–10037 | 100.81–120.45% | 89.61–107.07% |
 | Full measured handler + CAB host service only (contention extra) | 7211–7241 | 86.54–86.90% | 76.92–77.24% |
-| Full 7000 goal + optimized subset/platform/ext | 8375–10276 | 100.49–123.31% | 89.33–109.61% |
-| Lite scalar planning + C subset/platform/ext | 11998–21860 | 143.98–262.31% | 127.98–233.17% |
-| Lite optimized planning + optimized subset/platform/ext | 3175–6776 | 38.09–81.31% | 33.86–72.28% |
+| Full 7000 goal + optimized subset/platform/ext | 8400–10336 | 100.79–124.03% | 89.59–110.25% |
+| Lite scalar planning + C subset/platform/ext | 12233–22530 | 146.80–270.35% | 130.49–240.31% |
+| Lite optimized planning + optimized subset/platform/ext | 3200–6836 | 38.39–82.03% | 34.13–72.92% |
 
 Full measured handler already includes existing platform work, so only incremental legacy subset and illustrative external stalls are added; new dispatch overhead, contention beyond model and remaining modules are extra. At 400MHz/48k the optimistic complete known subset is effectively at the raw deadline, not at a safe 10% reserve; at actual DEV_BOARD Fs even the lower scenario exceeds budget. Cabinet-only host service is projected10–40 cycles/frame (not including stalls), therefore a realistic first integration candidate with Full. Full7000 goal + subset/platform/ext row remains the earlier hypothetical isolated-kernel model, not measured handler. Lite optimized scenario remains conditional on unmeasured Lite and all optimization assumptions. Priority Cabinet accelerator test, then quantify incremental return FIR and other effects, optimize/measure Lite. Do not conclude full chain fits until measured worst-case combined callback and accelerator deadlines.
 
@@ -150,3 +153,7 @@ C70–125 / opt28–65 cycles/frame for 2 taps, C95–165 / opt40–85 for 3 tap
 ## Stage7M — Chorus Detune and MidSide Dub
 
 All six wire modes now represented. Detune125–215 C /55–105 optimized cycles/frame, counts 4 interpolations (8 ring reads), 4 read-only window accesses, 1 ring write, phase arithmetic, mono first-order HPF and stereo mix. MidSide75–135 C /30–65 optimized, 3 first-order filters, one effective interpolated tap (discarded initial original read removed in semantic reference), phase/cursor and opposite-sign mix. Same valid-input assumptions; no target measured. Current subset picks Detune worst case, not sum: 3476–6394 C /853–1810 optimized cycles/frame before external/platform. If window in SDRAM add4 accesses/frame (16–48 illustrative cycles), ring external another9; x3 external table case remains3. Correct BC6C2 allocation description: 2048-word read-only sqrt window (startup generated), not second delay ring; size unchanged1037648 words. Place small 8KiB ring and window in fast SRAM if possible; retain old state through type changes, no optimization that resets held_mod. FIRA/IIRA plan unchanged. Next Tremolo/RF. [Evidence](chorus-reconstruction.md).
+
+## Stage7N — Tremolo all three shapes
+
+48k two-phase gain update + two sample multiplies. Square C30–60 / optimized15–30 cycles/frame; Sin C85–230 / optimized22–45 (two divides estimated25–80 each; precompute shaped table at parameter changes); Sawtooth C235–670 / optimized25–60 (two powf estimated100–300 each; proposed per-parameter phase LUT with interpolation). Optimized Sin may preserve original discrete index exactly after qualification; Sawtooth LUT is approximate and must be checked near phase0 and fractional exponents, no bit-exact or timing guarantee. Worst mode Sawtooth selected in combined scenario, not sum; 3711–7064 C /878–1870 optimized cycles/frame before extras. Extra2 lookup stalls/frame if table external, plus parameter-update costs (not in audio loop). Ordinary bypass skips LFO. Original bipolar LUT69002A adds65536 words to known reference allowance1103184 float words (4.2083 MiB), no large ring. Reusing shared unipolar LUT via 2*x-1 or precomputing shaped tables requires equivalence check and separate transition/memory plan; optional double-buffered LUT is additional allocation. No measured cycles; [evidence](tremolo-reconstruction.md). FIRA/IIRA/preset plan unchanged.

@@ -94,6 +94,11 @@
 
 Stage7M host validation follow-up: GCC C99 -O2 -Wall -Wextra -Werror -ffp-contract=off, and -O1 -g ASan+UBSan, both executed PASS58454. Exact source header/test blobs 05d73f3fa1bf7590d5c91d369073b062c1781553 / df62198a42e21e2a4961a68ccf82b5fe725a1ac7. The container could not resolve raw.githubusercontent.com, so used matching local source copies and only the identical used helper definitions from existing dependencies, not full repository build. Added six LDR-derived fixtures, all ring cells, phase/ramp/cursor/held_mod; output and write tolerance1e-7. Corrected MidSide LPF a1 hex literal to 0x1.3cbbeep-1f (exact word3F1E5DF7) before test. No target validation or cycle measurement. Historical uncompiled statements above superseded for Chorus only.
 
+### Stage7N — Tremolo sample completion
+
+
+Stage7N: [Tremolo complete sample reference](tremolo-reconstruction.md), all3 waveforms and all7 wire controls, ordinary ISR skips disabled phase, gains1, late after DL/ER/RV. 144 original states/1296 comparisons max0 (math helpers abstracted); GCC and ASan/UBSan PASS99498 exact local source copies. Sin and Saw math expensive in C; separate LUT optimization projection. Budget and memory updated. Next RF. Production unchanged.
+
 ## Сохранённый контекст интеграции NAM (из dev)
 
 > **Этап 1.** В основную сборку добавлены размещение A2-Full и конфигурация SDRAM. [Карта и проверка](docs/nam/production-memory.md). Сборки Debug, Release и SDRAM подтверждены владельцем. Обе MAP проверены. Инициализация SDRAM и тест 12789 слов на DEV_BOARD подтверждены. Повторный READY и SDCLK 100 МГц подтверждены. Открыты проверка DXE и [отложенная проверка холодного старта AK4621 через READY](docs/sharc-dsp.md). Изолированный результат ниже относится к предыдущему этапу.

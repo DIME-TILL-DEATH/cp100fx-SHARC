@@ -20,6 +20,9 @@ function buildBudget(){
  row("Chorus x3 (3 sine taps)",48000,7,[95,165],[40,85],"3 table reads, 3 linear taps, mono HPF and mix; modes3/4",0,"wire core");
  row("Chorus Detune (4 weighted taps)",48000,9,[125,215],[55,105],"4 interpolations, 4 window reads, no delay/width modulation, mono HPF/stereo mix",0,"wire core");
  row("Chorus MidSide Dub",48000,3,[75,135],[30,65],"3 first-order sections incl HPF, one retained-offset interpolation, opposite-sign output",0,"wire core");
+ row("Tremolo Square",48000,0,[30,60],[15,30],"two phase compares, two target/ramp updates and output gains",0,"wire core");
+ row("Tremolo Sin",48000,0,add([35,70],mul([25,80],2)),[22,45],"two bipolar table reads and divisions; optimized precomputed shape table, qualify rounding",0,"wire core");
+ row("Tremolo Sawtooth",48000,0,add([35,70],mul([100,300],2)),[25,60],"two powf; optimized parameter-dependent LUT/interpolation approximate, qualify error near phase zero",0,"wire core");
  row("EQ (5 biquad + 2 first order)",48000,0,add(mul([18,32],5),mul([10,20],2)),add(mul([7,13],5),mul([5,10],2)),"provisional cascade cost, mono",0,"projected");
  row("Preamp (6 biquad only)",48000,0,mul([18,32],6),mul([7,13],6),"only reconstructed tone sections, mono; excludes nonlinear path",0,"projected");
  row("Master/Presence (per biquad)",48000,0,[18,32],[7,13],"per section per channel; count/routing not closed",0,"projected");
@@ -27,7 +30,7 @@ function buildBudget(){
  row("Output clip",48000,0,[30,100],[12,30],"one channel nonlinear branch, not complete limiter/gain",0,"partial");
  row("Cab FIR accelerator host service",48000,0,[20,60],[10,40],"staging and descriptors estimate; separate accelerator deadline, no ready C module",0,"projected");
  const find=n=>rows.find(x=>x.name===n);
- const named=["Delay","ER","RV Room","Gate","Compressor","Flanger","Phaser (8 sections)","Chorus Detune (4 weighted taps)","EQ (5 biquad + 2 first order)","Preamp (6 biquad only)","Cab FIR accelerator host service"];
+ const named=["Delay","ER","RV Room","Gate","Compressor","Flanger","Phaser (8 sections)","Chorus Detune (4 weighted taps)","Tremolo Sawtooth","EQ (5 biquad + 2 first order)","Preamp (6 biquad only)","Cab FIR accelerator host service"];
  // A planning scenario, not the full original chain: mono before stereo, two master biquads and output clips per channel.
  const c=add(...named.map(n=>find(n).c),mul(find("Master/Presence (per biquad)").c,4),mul(find("Output clip").c,2));
  const o=add(...named.map(n=>find(n).o),mul(find("Master/Presence (per biquad)").o,4),mul(find("Output clip").o,2));
@@ -41,6 +44,6 @@ function buildBudget(){
  const liteC=[8000,14000],liteO=[1800,3500];
  const scenarios=[{name:"recovered subset C",r:c},{name:"recovered subset optimized",r:o},{name:"optimized + illustrative external penalty 4..12/access + platform",r:add(o,mul([4,12],ext),infra)},{name:"Full measured handler + optimized subset/ext (new dispatch extra)",r:add([full,full],o,mul([4,12],ext))},{name:"Full measured handler + CAB host service only (contention extra)",r:add([full,full],find("Cab FIR accelerator host service").o)},{name:"Full 7000 goal + optimized subset/platform/ext",r:add([7000,7000],o,mul([4,12],ext),infra)},{name:"Lite scalar planning + C subset/platform/ext",r:add(liteC,c,mul([4,12],ext),infra)},{name:"Lite optimized planning + optimized subset/platform/ext",r:add(liteO,o,mul([4,12],ext),infra)}];
  const cabinet=[4096,8192].map(n=>({taps:n,coreDirectIdeal:n/2,peakFiraOccupancy48k:n*48000/800e6,peakFiraOccupancyDev:n*48828.125/800e6,idealUs32:n*32/800,exampleUs32:(n/1024)*(49+4*1024+32*(1024/4+2))/200,referenceWords:(n/4096)*(4096+4127+32)}));
- return {retC,retO,rows,ext,c,o,chorusExtraExternalPerFrame:4,knownReferenceWords:1037648,liteMAC,fullMAC,liteC,liteO,scenarios,cabinet,clocks:[{f:400e6,fs:48000},{f:450e6,fs:48000},{f:400e6,fs:48828.125},{f:450e6,fs:48828.125}].map(x=>({...x,budget:x.f/x.fs,historicalNamAvg:263084/32,historicalNamMax:historicalFull,fullHandlerMax:full,fullHandlerSpare:x.f/x.fs-full,fullHandlerSpare90:Math.floor(.9*(x.f/x.fs)*32)/32-full}))};
+ return {retC,retO,rows,ext,c,o,chorusExtraExternalPerFrame:4,tremoloExtraExternalPerFrame:2,knownReferenceWords:1103184,liteMAC,fullMAC,liteC,liteO,scenarios,cabinet,clocks:[{f:400e6,fs:48000},{f:450e6,fs:48000},{f:400e6,fs:48828.125},{f:450e6,fs:48828.125}].map(x=>({...x,budget:x.f/x.fs,historicalNamAvg:263084/32,historicalNamMax:historicalFull,fullHandlerMax:full,fullHandlerSpare:x.f/x.fs-full,fullHandlerSpare90:Math.floor(.9*(x.f/x.fs)*32)/32-full}))};
 }
 console.log(JSON.stringify(buildBudget(),null,2));
