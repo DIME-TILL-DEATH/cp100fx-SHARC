@@ -27,8 +27,10 @@ static void set(unsigned id,unsigned p,unsigned v)
 {assert(cp100fx_dsp_set_parameter(id,p,v));}
 static void run(unsigned n)
 {while(n--){cp100fx_dsp_chain_service();block();}}
+#if CP100FX_FX_HOST_EXTENDED
 static void enable(unsigned id)
 {set(id,CP100FX_DSP_PARAM_ENABLE,1);run(4);assert(cp100fx_fx_status(id)==CP100FX_FX_ACTIVE);}
+#endif
 static void disable(unsigned id)
 {
     set(id,CP100FX_DSP_PARAM_ENABLE,0);run(4);
