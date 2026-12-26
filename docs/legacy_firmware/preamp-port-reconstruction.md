@@ -1,6 +1,8 @@
 # Stage7R — Preamp and Power Amp coefficient bank selection
 
-Pinned MONO LDR 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. [C reference](../../sharc-cces/source/legacy_modules/legacy_preamp_port.h). No production inclusion or original coefficient bank data republishing.
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+
+Pinned MONO LDR 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. C reference (historical reference; not retained in dev: `../../sharc-cces/source/legacy_modules/legacy_preamp_port.h`). No production inclusion or original coefficient bank data republishing.
 
 ## Preamp (ID26)
 
@@ -12,7 +14,7 @@ The nonlinear function is **asymmetric**, not the Power Amp static clip:
 - Otherwise y=x.
 - Multiply by Volume after clip. Exact float literals taken from 12684C..126870 and12687A..12689E; asymmetry is observed not a proposed defect by itself. Threshold equality goes through nonlinear branch. No invented oversampling or symmetric clamp.
 
-[verify_preamp.mjs](../../sharc-cces/tests/legacy/verify_preamp.mjs): executed 84 original nonlinear states /168 comparisons (return and monitor), max0, 12–22 interpreted instructions excluding divide helper and stack epilogue. 21 input values including adjacent float32 at both thresholds x4 volume values; exact checked divide delay-slot inputs, host rounded divide used instead of original library. Six-section recurrence separately verified at Stage7Q. Full original setter and combined caller ABI not executed. C test source added, not compiled here.
+verify_preamp.mjs (historical reference; not retained in dev: `../../sharc-cces/tests/legacy/verify_preamp.mjs`): executed 84 original nonlinear states /168 comparisons (return and monitor), max0, 12–22 interpreted instructions excluding divide helper and stack epilogue. 21 input values including adjacent float32 at both thresholds x4 volume values; exact checked divide delay-slot inputs, host rounded divide used instead of original library. Six-section recurrence separately verified at Stage7Q. Full original setter and combined caller ABI not executed. C test source added, not compiled here.
 
 ## Power Amp ID23 bank selector
 

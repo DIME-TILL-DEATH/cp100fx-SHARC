@@ -1,5 +1,7 @@
 # MONO legacy feedback, tuner, meters, LED and SPI return
 
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+
 2026-12-25. OWNER requests explicitly include LED blinking, smooth fade, signal/status relationship, DSP↔STM32 audio link for screen meters/tuner and actual use of SPI MISO. Keep these tasks alongside module reconstruction, not as optional extras. [Coarse binary map](firmware-map.md), [board](mono-hardware.md).
 
 ## STM32 evidence: separate audio sideband

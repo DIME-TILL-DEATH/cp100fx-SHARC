@@ -1,5 +1,7 @@
 # Legacy MONO — SPI runtime and interrupt architecture
 
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+
 2026-12-25. Same LDR blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. SW = short-word code address; ISA = 48-bit boot address; DM = normal-word data address. Selected instructions manually decoded, no full CFG or hardware trace. Sources: [ADSP-214xx HRM rev1.1](https://www.analog.com/media/en/dsp-documentation/processor-manuals/ADSP-214xx_hwr_rev1.1.pdf), chapter 2 and SPI/register chapters; SHARC Programming Reference rev2.4 core register tables; [Ghidra ISA/VISA definitions](https://github.com/roblg/ghidra-sharc/blob/main/data/languages/sharc214xx.sinc); [STM32 framing](protocol-and-modules.md).
 
 ## Runtime SPI configuration

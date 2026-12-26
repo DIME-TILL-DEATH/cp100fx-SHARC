@@ -1,6 +1,8 @@
 # Stage7S — Cabinet/PA ordinary route and FIR software exchange
 
-Pinned MONO LDR 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. [C reference](../../sharc-cces/source/legacy_modules/legacy_fir_exchange.h). Prior [hardware descriptor map](fir-ir-reconstruction.md). Original ordinary route B78D2=0 only; accelerator return values supplied, not emulated. No production integration.
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+
+Pinned MONO LDR 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. C reference (historical reference; not retained in dev: `../../sharc-cces/source/legacy_modules/legacy_fir_exchange.h`). Prior [hardware descriptor map](fir-ir-reconstruction.md). Original ordinary route B78D2=0 only; accelerator return values supplied, not emulated. No production integration.
 
 ## Ordinary PA/Cab
 
@@ -25,7 +27,7 @@ Boot125E43..125E4B: arithmetic shift right8 of RX word, signed float conversion,
 
 ## Verification
 
-[verify_fir_exchange.mjs](../../sharc-cces/tests/legacy/verify_fir_exchange.mjs) executed on pinned blob:
+verify_fir_exchange.mjs (historical reference; not retained in dev: `../../sharc-cces/tests/legacy/verify_fir_exchange.mjs`) executed on pinned blob:
 - 8 exchange states incl cursor wraps and varying volume; 74680 comparisons (all three rings + two 24-word output arrays + cursors), max0. Actual restricted loop with synthetic captured blocks/accelerator outputs.
 - 96 ordinary route states /288 checks, all PA/Cab enable/Flat/wet combinations x6 signed samples, max0; original high-clip divide delayed slots abstracted with host float32 division, no full ISR.
 - 27 PCM24 words (9 signed samples x3 low-byte patterns), max0; ASHIFT -8 modeled locally.

@@ -1,5 +1,7 @@
 # Legacy MONO nested command tables
 
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+
 2026-12-25. LDR blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. All INIT_L32 records scanned including external SDRAM. For each direct module setter, inspect loaded table base and argument bound/shift guard, then read exactly bounded count of DM pointers. Adjacent tables can share a contiguous list of code pointers: do not infer length solely by scanning until non-code word (notably EQ/EQ_BAND/PREAMP/RFILTER). All entries listed in zero-based order. SW entry labels not original symbols. Some shared cases may require predispatch state; not standalone C ABI functions.
 
 | ID | Name | Setter SW | DM table | Count | SW case entries (in parameter/type order) |

@@ -21,14 +21,10 @@ Coordinate model transfer, validate complete canonical N2P1 before touching hot 
 
 Historical simulator logs, retired static estimates and early bring-up evidence: [pre-cleanup tree](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/tree/2cb873db506e95479b39e370740369cdf639d23b), [earlier harness](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/tree/b01bc07e191fd6696a3228c5e411615795f15c47).
 
-## Effect library boundary (owner clarification)
+## Independent DSP effects and legacy research
 
-Independent library work only: [effect-library](sharc-cces/effect-library/README.md) outside firmware source roots. No effect registration, Audio ISR changes, shared slot or preset manager. The integration experiment was rejected; do not merge it. Research branch remains evidence. Work on this library until owner explicitly approves integration; dev and feature/dsp-module-framework are unchanged.
+- Библиотека [effect-library](sharc-cces/effect-library/README.md) находится в dev после squash merge `09b2548`: 17 независимых модулей с caller-owned state, отдельными API и host-тестами. Общие pure helpers и read-only constants допустимы. Никаких изменений Audio ISR, firmware source roots, NAM, SPI, slots или preset manager.
+- [CI dev run 51956459558](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/actions/runs/51956459558) на `d261f4d` завершился SUCCESS. Исторический source-branch CI также подтвердил 17 независимых сборок, instance isolation, exact block partition invariance, bypass, специальные регрессии, ASan/UBSan и отсутствие изменяемых static data. CCES, target memory/timing, FIRA/IIRA и listening ещё не квалифицированы.
+- [Результаты исследования MONO](docs/legacy_firmware/README.md) и [актуальные решения](docs/legacy_firmware/library-decisions.md) сохранены в dev. Исследование закрыто для реконструкции характера звучания, не bit parity. Старый исследовательский код и тесты не переносились. По решению владельца обе лишние ветки подлежат удалению без архивного тега; фактическое удаление проверяется отдельно. Не использовать их историю как рабочую базу.
+- Framework `feature/dsp-module-framework` и связанная STM32 SPI разработка остаются отдельными. Совместимость API и интеграцию DSP-модулей отложить до явного указания владельца. [Design notes](docs/design/README.md) — неутверждённые исторические идеи, не спецификация.
 
-## Verified independent build
-
-Verified host result: commit `163a2fc`, [CI run 51950842064](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/actions/runs/51950842064), job 160622162974. All 17 effects independently linked and passed instance isolation, exact block partition invariance, bypass and specialized regressions in both normal and ASan/UBSan builds. Ordinary object nm audit found no writable static data. No target build or listening qualification. The comparison with dev `0d772f8` contains only the new library, its workflow, AGENTS.md and Handoff.md; no firmware source or CCES project edits.
-
-## Current consolidation
-
-Standalone library squashed into dev in `09b2548`, outside firmware source roots. [Research evidence](docs/legacy_firmware/README.md), [owner decisions](docs/legacy_firmware/library-decisions.md), [historical design notes](docs/design/README.md). Historical code/test snapshot `83708c7e3985472c26b3e45756255da2a439556c` is not a development base; rejected integration `b85da08b42fc067045e4fd0ce348ce0380a0ab85` must not be merged. Framework and paired STM32 SPI branch remain separate. No target FX qualification or firmware integration. Archive research with immutable tag before branch deletion; do not mistake a SHA link for a durable ref.

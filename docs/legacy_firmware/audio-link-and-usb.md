@@ -1,5 +1,7 @@
 # Legacy MONO audio link: SPORT, DMA, clocks and USB Audio feasibility
 
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+
 2026-12-25. BINARY source: Pangaea_CP100FX_1.ldr blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6; same source as [binary-analysis](binary-analysis.md). SW addresses are 16-bit code words, DM addresses normal words. Selective manual decoding and scans, not complete CFG or target measurements. Register definitions: [ADI ADSP-214xx HRM](https://www.analog.com/media/en/dsp-documentation/processor-manuals/adsp-214xx_hwr_rev1.1.pdf), [readable mirror](https://www.scribd.com/document/120404108/SHARC-Processor-Hardware-Reference-Manual), Appendix A/B, SRU tables A-67/A-79, SPCTL A-84; compare with [Ghidra ISA/VISA](https://github.com/roblg/ghidra-sharc). Schematic pin names in [mono-hardware](mono-hardware.md). Names below are working interpretations, not original symbols.
 
 ## 1. Initial clock tree

@@ -40,7 +40,7 @@
 
 ## Legacy research and independent effects
 
-- [MONO firmware research archive](legacy_firmware/README.md) — original evidence, historical estimates and source snapshot.
+- [MONO firmware research results](legacy_firmware/README.md) — technical findings, original LDR evidence and historical estimates; no dependency on research branches.
 - [Current library decisions](legacy_firmware/library-decisions.md) — agreed boundaries and outstanding qualification.
 - [Future design notes](design/README.md) — not production architecture.
 - [Independent effect library](../sharc-cces/effect-library/README.md) — maintained algorithms and isolated tests.

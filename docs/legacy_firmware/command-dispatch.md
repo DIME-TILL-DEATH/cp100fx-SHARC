@@ -1,5 +1,7 @@
 # Legacy MONO command dispatch — recovered entry map
 
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+
 2026-12-25. LDR blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. Names from STM32 enum; entries from binary, not recovered original symbols.
 
 Scan all INIT_L32 records including external memory, not just internal SRAM. DM 0x660008 contains 33 SW code pointers indexed by module ID 0..32. Receive routine SW 1259BC reads RXSPI at 1259C5; extracts low 16-bit command and upper 16-bit argument and uses the table. Framing and IRQ evidence: [spi-and-interrupts.md](spi-and-interrupts.md). Argument low byte parameter, high byte value. Startup/streaming payload state machines, all parameter bounds and semantic interpretation of shared/default entries remain to be recovered.

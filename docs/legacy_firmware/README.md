@@ -1,14 +1,8 @@
-# Archived MONO firmware research — reading guide
+# Исследование оригинальной MONO прошивки CP100FX
 
-Historical reverse engineering completed for sound reconstruction. The original reports below are retained as evidence, not current firmware instructions. Old code and tests are not part of dev. Historical relative links to source/tests refer to the [research snapshot](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/tree/83708c7e3985472c26b3e45756255da2a439556c), not the current tree. The sole maintained FX implementation is [effect-library](../../sharc-cces/effect-library/README.md). No integration experiment is an active development base. See [final ISR routing](legacy-audio-isr.md), [current library decisions](library-decisions.md) and [design notes](../design/README.md). Estimates are historical, not target measurements.
+Исследование завершено в объёме, необходимом для реконструкции характера звучания. Цель не bit-exact parity. Здесь сохранены технические результаты: оригинальные адреса, формулы, таблицы, порядок обработки, аппаратная конфигурация, доказательства и известные неопределённости. Исследовательский код, его тесты и история веток не входят в рабочую базу; архивный тег не требуется.
 
----
-
-# Legacy firmware — восстановление модулей MONO
-
-**Current source layout:** [modular C library and host build](source-completion.md). Historical stage notes below refer to their respective snapshots.
-
-Дата начала: 2026-12-25. Рабочая ветка: `legacy-firmware-analysis`, база `dev` (2682d19). Основная цель — восстановить исходный код оригинальных модулей аудиообработки CP100FX насколько это возможно, с доказуемой связью с машинным кодом, параметрами и реальным порядком обработки. Не заменять реконструкцию новым алгоритмом с похожим звучанием.
+**Единственная поддерживаемая реализация:** [независимая effect-library](../../sharc-cces/effect-library/README.md) в dev. Для актуальных правил см. [library-decisions.md](library-decisions.md). Исследовательские отчёты описывают оригинальную MONO прошивку и историческую реконструкцию, не текущую архитектуру. Старые пути/команды тестов оставлены только как описание проведённых проверок; запускать следует текущие тесты библиотеки. Старые результаты не квалифицируют dev или реальное устройство.
 
 ## Исходные материалы
 
@@ -19,49 +13,69 @@ Historical reverse engineering completed for sound reconstruction. The original 
 
 - [Ultima U2 source, pinned d5828215](https://github.com/DIME-TILL-DEATH/ultima_u2_src/tree/d5828215fdbca7ad89335309e34c4568112802b3): сравнительный источник, предложен владельцем; 14 amp arrays and 18 ER/RV tables bit/word-exact matches, but variant-specific DSP differences. [Cross-reference](ultima-cross-reference.md).
 
-## Документы ветки
 
-| Документ | Содержание |
-|---|---|
-| [biquad-dynamics-reconstruction.md](biquad-dynamics-reconstruction.md) | Peaking/shelf, six Preamp sections, compressor state/makeup and static nonlinearities |
-| [ultima-cross-reference.md](ultima-cross-reference.md) | Source-assisted reconstruction, exact matched tables, filters, Gate/Compressor, Preamp and nonlinearities; variant differences |
-| [remaining-controls.md](remaining-controls.md) | Parameter-level pass across remaining module families, equations, state and unresolved helpers |
-| [amp-type-tables.md](amp-type-tables.md) | 23 amp-type cases, 22 original coefficient banks and Flat branch |
-| [delay-reconstruction.md](delay-reconstruction.md) | Delay control laws, half-rate memory, global tempo, host reference |
-| [parameter-case-map.md](parameter-case-map.md) | 13 nested tables, 134 bounded case/type entries |
-| [fir-ir-reconstruction.md](fir-ir-reconstruction.md) | Three FIR channels, 24-frame batches, MONO IR banks, transport and ordinary pre/post boundaries |
-| [audio-dataflow.md](audio-dataflow.md) | Foreground time effects, Tremolo placement and pre/post slots |
-| [tremolo-reconstruction.md](tremolo-reconstruction.md) | Tremolo parameter cases, coefficient laws, LFO/gain anchors and host reference |
-| [led-reconstruction.md](led-reconstruction.md) | LED stage: LFO selection, quadratic PWM, TAP counter, input/output peak LEDs |
-| [spi-and-interrupts.md](spi-and-interrupts.md) | SPI32 polling, boot/runtime IRQ, deferred-update flag |
-| [command-dispatch.md](command-dispatch.md) | 33 command cases, control entry points, tuner/indicator anchors |
-| [reconstruction-plan.md](reconstruction-plan.md) | Восемь этапов, критерии завершения и текущие задачи |
-| [audio-link-and-usb.md](audio-link-and-usb.md) | SPORT/SRU/PCG/DMA, обратный канал, 48 kHz, feasibility USB Audio |
-| [firmware-map.md](firmware-map.md) | Крупные функциональные окна, startup/main, SPI, ISR и аппаратная инициализация |
-| [feedback-and-leds.md](feedback-and-leds.md) | LED blink/fade, timer, I2S feedback, экранные индикаторы, tuner и runtime MISO |
-| [binary-analysis.md](binary-analysis.md) | Формат LDR, карта памяти, IVT, диспетчеризация и кандидаты ISR |
-| [mono-hardware.md](mono-hardware.md) | Разводка MONO, SPI, DAI, LED, codec и SDRAM |
-| [protocol-and-modules.md](protocol-and-modules.md) | STM32 как ключ к адресам параметров, цепочке модулей и пересчёту коэффициентов |
-| [sharc-cces/source/legacy_modules](../../sharc-cces/source/legacy_modules/README.md) | Изолированные частичные control-law references, без production integration |
+## Карта документов
 
-## План исследования
+### Оригинальная прошивка и аппаратная часть
 
-Актуальная очередность и критерии: [reconstruction-plan.md](reconstruction-plan.md). Первый этап частично выполнен; [результаты](audio-link-and-usb.md). Следующие пункты сохраняют общие методические требования.
+- [binary-analysis.md](binary-analysis.md)
+- [firmware-map.md](firmware-map.md)
+- [mono-hardware.md](mono-hardware.md)
+- [audio-link-and-usb.md](audio-link-and-usb.md)
+- [spi-and-interrupts.md](spi-and-interrupts.md)
+- [command-dispatch.md](command-dispatch.md)
+- [protocol-and-modules.md](protocol-and-modules.md)
+- [parameter-case-map.md](parameter-case-map.md)
+- [audio-dataflow.md](audio-dataflow.md)
+- [legacy-audio-isr.md](legacy-audio-isr.md)
+- [feedback-and-leds.md](feedback-and-leds.md)
+- [led-reconstruction.md](led-reconstruction.md)
 
-1. Получить корректный 48-bit ISA/VISA disassembly; восстановить final IVT, runtime startup, таблицу регистрации и реальные обработчики; размечать SW/NW/ISA адресные пространства.
-2. Определить источник каждого ISR по PICR, IMASK, SRU, SPORT/DMA, таймерам и DAI; установить размер и период аудиоблока, где выполняются DSP и SPI, очередность и вложенность.
-3. Отследить SPI boot/runtime и READY: распаковка пары 16-битных слов, выбор модуля и параметра, preset storage и загрузка IR. Сопоставлять с точным STM32 отправителем, не подменять современным SHARC протоколом.
-4. Для каждого модуля восстановить UI/descriptor → wire word → preset offset → SHARC global/state → пересчёт коэффициентов → обработка sample/block. Установить порядок по вызовам и dataflow, bypass, pre/post, dry/wet, tail, state reset и smoothing. Особенно проверить Tremolo относительно Delay, Early Reflections, Reverb.
-5. Переносить подтверждённые или явно маркированные реконструкции в `sharc-cces/source/legacy_modules/`; документы и журнал доказательств обновлять в `docs/legacy_firmware/`. Для каждого модуля указывать адреса, исходный blob, параметры, коэффициенты, precision, память, неопределённости и тесты. Сначала host/reference, затем отдельно согласованная target integration; не включать автоматически в production build.
+### DSP-алгоритмы, коэффициенты и параметры
 
-## Правила доказательств
+- [amp-type-tables.md](amp-type-tables.md)
+- [biquad-dynamics-reconstruction.md](biquad-dynamics-reconstruction.md)
+- [dynamics-port-reconstruction.md](dynamics-port-reconstruction.md)
+- [eq-port-reconstruction.md](eq-port-reconstruction.md)
+- [preamp-port-reconstruction.md](preamp-port-reconstruction.md)
+- [master-presence-reconstruction.md](master-presence-reconstruction.md)
+- [chorus-reconstruction.md](chorus-reconstruction.md)
+- [modulation-er-reconstruction.md](modulation-er-reconstruction.md)
+- [modulation-port-reconstruction.md](modulation-port-reconstruction.md)
+- [resonance-filter-reconstruction.md](resonance-filter-reconstruction.md)
+- [tremolo-reconstruction.md](tremolo-reconstruction.md)
+- [delay-reconstruction.md](delay-reconstruction.md)
+- [delay-core-reconstruction.md](delay-core-reconstruction.md)
+- [er-port-reconstruction.md](er-port-reconstruction.md)
+- [reverb-reconstruction.md](reverb-reconstruction.md)
+- [reverb-default-reconstruction.md](reverb-default-reconstruction.md)
+- [time-runtime.md](time-runtime.md)
+- [time-return.md](time-return.md)
+- [fir-ir-reconstruction.md](fir-ir-reconstruction.md)
+- [fir-exchange-reconstruction.md](fir-exchange-reconstruction.md)
+- [remaining-controls.md](remaining-controls.md)
+- [ultima-cross-reference.md](ultima-cross-reference.md)
+- [legacy-bugs.md](legacy-bugs.md)
 
-Различать: **BINARY** (прочитанные слова/декодированные инструкции), **STM32** (код отправителя/GUI), **SCHEMATIC** (сети конкретной платы), **RELATED SOURCE** (сопоставленный исходник другой модели, не доказательство CP без проверки), **OWNER** (сообщение владельца), **HYPOTHESIS** (не подтверждено), **TESTED** (конкретный воспроизводимый тест). Любая реконструкция — не оригинальный исходник; имена функций, типы и комментарии могут быть восстановлены только приблизительно. Не переносить результаты MONO на DEV_BOARD/STEREO или наоборот. Не менять существующую NAM, LDF, audio pipeline, shared protocol и build без отдельной задачи. Новые находки — в соответствующую legacy-папку и кратко в Handoff, одним осмысленным коммитом на этап.
+### Ресурсы, квалификация и решения
 
-Открытые вопросы владельца: SPI может обслуживаться в main loop, второй ISR может обслуживать сигнальный/статусный LED через таймер, Tremolo может стоять до пространственных/временных эффектов вопреки старому GUI. Это именно гипотезы, не требования к реконструируемой цепи.
+- [compute-budget.md](compute-budget.md)
+- [full-slot-profile.md](full-slot-profile.md)
+- [preset-memory.md](preset-memory.md)
+- [source-completion.md](source-completion.md)
+- [reconstruction-plan.md](reconstruction-plan.md)
+- [library-decisions.md](library-decisions.md)
 
-Дополнительный обязательный scope владельца (2026-12-25): восстановить светодиодную индикацию (моргание, плавное затухание, уровни сигнала и состояния), отдельный обмен аудиоданными DSP↔STM32 для экранных индикаторов/тюнера, определить фактическое использование SPI MISO. См. [feedback-and-leds](feedback-and-leds.md); новые адреса и evidence — [firmware-map](firmware-map.md).
+## Итог и ограничения
 
+- Восстановлены 16 семейств DSP-обработок и выходная утилита; актуальная библиотека включает 17 самостоятельных модулей. Исследовательская квалификация: 23 C-теста и sanitizer-прогоны PASS (исторический результат, не текущий набор тестов).
+- Порядок Audio ISR дополнен анализом CAB_CONFIG: 64 комбинации, 584 проверки. См. [legacy-audio-isr.md](legacy-audio-isr.md).
+- Полная дизассемблировка всех ISR/IRQ/служебных веток, точное исходное округление и крайние состояния, аппаратная FIR-задержка, target timing и прослушивание не объявляются подтверждёнными.
+- Различать BINARY, STM32, SCHEMATIC, RELATED SOURCE, OWNER, HYPOTHESIS и TESTED. Не переносить выводы о MONO на DEV_BOARD/STEREO без проверки. Не изменять действующий Audio ISR, NAM или SPI без отдельного согласования.
+
+## Исторические результаты проверок
+
+Ниже — зафиксированные на этапах исследования численные результаты и ограничения. Упоминания «Next», старых исходников и тестов описывают состояние на момент исследования, а не текущие задачи. Актуальный план — [ROADMAP.md](../../ROADMAP.md).
 
 Latest milestone: stage 1 bounded closure (tuner 48k/4k, RX consumer deferred); stage 2 SPI32 polling and interrupt mask anchors mapped, exhaustive indirect IRQ proof deferred; stage 3 LED next. See plan and Handoff for status.
 
@@ -130,9 +144,7 @@ Stage7T: [Master EQ and Presence](master-presence-reconstruction.md), separate 3
 
 Stage7U: RF integer RNG recovered: seed low32=seed-1, high32=0, 64-bit LCG, masked high-word return, reseed per RF refresh. 360 transitions/189 seed windows/1458 checks max0, opcode-checked local overrides, stack/ABI excluded. Original-provider wrapper added, injected callback retained. C fixture test not compiled. [Evidence](resonance-filter-reconstruction.md). No production changes.
 
-Stage8A: [modular source completion](source-completion.md). 21 former reference headers -> 20 module/utility .c/.h pairs plus generated PA bank asset, 222 existing function bodies and 3 tables preserved, all16 effect/filter stages plus output utility. Added exact22528-word PA bank source and reproducible pinned-LDR generator, LFO startup factory (libm substitute), 23-program isolated host Makefile. All three CCES source entries exclude legacy_modules; production/NAM/STM32 unchanged. Remaining FIRA alignment, full ISR/preset routing, original math precision and target qualification explicitly open. Historical header-only compiler commands apply only to old snapshot; use Makefile now. No detailed budget recalculation.
+Stage8A: [modular source completion](source-completion.md). 21 former reference headers -> 20 module/utility .c/.h pairs plus generated PA bank asset, 222 existing function bodies and 3 tables preserved, all16 effect/filter stages plus output utility. Added exact22528-word PA bank source and reproducible pinned-LDR generator, LFO startup factory (libm substitute), 23-program isolated host Makefile. All three CCES source entries exclude legacy_modules; production/NAM/STM32 unchanged. Remaining FIRA alignment, full ISR/preset routing, original math precision and target qualification explicitly open. Historical header-only and old research Makefile commands are not runnable in dev. No detailed budget recalculation.
 
 Stage8A host PASS: [GitHub Actions run 51938973193](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/actions/runs/51938973193) on `93b4761`, all21 translation units, all23 C99 test programs and all23 ASan+UBSan test programs successful. First run's transitive string.h dependency fixed in test sources only. No target execution. [Source completion and qualification](source-completion.md).
-
-**Migration:** По решению владельца цель — восстановить характер звучания, а не побитовую идентичность. Все 16 семейств обработок восстановлены и проверены на host; 23 C-теста и sanitizer-прогоны PASS в исследовательском снимке `a3fd07b`. Порядок Audio ISR дополнен анализом CAB_CONFIG: 64 комбинации, 584 проверки. Исследование закрыто в необходимом для переноса DSP объёме. Остаточные вопросы полной дизассемблировки ISR/IRQ/служебных веток, аппаратной FIR-задержки и исходных пограничных состояний не объявляются восстановленными. Дальнейшая интеграция ведётся в [feature/legacy-dsp-modules](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/tree/b85da08b42fc067045e4fd0ce348ce0380a0ab85), на основе feature/dsp-module-framework; [Audio ISR](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/blob/b85da08b42fc067045e4fd0ce348ce0380a0ab85/docs/legacy-audio-isr.md), [интеграция](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/blob/b85da08b42fc067045e4fd0ce348ce0380a0ab85/docs/legacy-fx-integration.md). Исторические тесты и исходники этой ветки сохранены как reference, не включаются в новый production graph. Target qualification, listening, SDRAM/accelerators and preset/control migration remain open.
 

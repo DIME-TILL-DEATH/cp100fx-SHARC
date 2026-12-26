@@ -1,5 +1,7 @@
 # Legacy MONO LED control — stage 3
 
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+
 2026-12-25. Original LDR Git blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. SW = short-word program address, DM = normal-word data address. BINARY: targeted decoding of initialized VISA parcels, constants and cross-references; not full CFG, simulator or target test. STM32 and schematic anchors in [feedback-and-leds](feedback-and-leds.md) and [mono-hardware](mono-hardware.md). Decoder reference [SHARC ISA/VISA SLEIGH](https://github.com/roblg/ghidra-sharc/blob/main/data/languages/sharc214xx.sinc); [ADSP-214xx HRM](https://www.analog.com/media/en/dsp-documentation/processor-manuals/adsp-214xx_hwr_rev1.1.pdf), chapter 16, especially 16-7..16-11 (timer single-width mode); [HTML mirror](https://www.manualzz.com/doc/70715462/analog-devices-sharc-adsp-2148-series-hardware-reference-...). No change to production source.
 
 ## 1. GUI selector and effect phase state

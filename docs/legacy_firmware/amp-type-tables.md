@@ -1,5 +1,7 @@
 # Legacy MONO Power Amp coefficient banks
 
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+
 2026-12-25. LDR Git blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. SW 127A13 parameter selects type 0..22 (bound23). All raw DM data read directly from tag4 records. No original symbols or full execution. Names 0..13 from current MONO [GuiModules::createAmpMenu](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/gui/menus/modulesmenu/guimodules.cc); later names not assigned. Current STEREO menu/comments are not proof for MONO binary.
 
 | Type | MONO UI name if present | SW case | Source DM | Destination / action |

@@ -1,6 +1,8 @@
 # Stage7P — Noise Gate and Compressor wire/sample ports
 
-Pinned MONO LDR 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. [C adapters](../../sharc-cces/source/legacy_modules/legacy_dynamics_ports.h) reuse existing kernels in legacy_filter_dynamics.h and legacy_biquad_dynamics.h (no duplicate algorithms). Prior [coefficient and dynamics evidence](biquad-dynamics-reconstruction.md), [controls](remaining-controls.md). Product priority from owner [Full slots](full-slot-profile.md). No production inclusion.
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+
+Pinned MONO LDR 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. C adapters (historical reference; not retained in dev: `../../sharc-cces/source/legacy_modules/legacy_dynamics_ports.h`) reuse existing kernels in legacy_filter_dynamics.h and legacy_biquad_dynamics.h (no duplicate algorithms). Prior [coefficient and dynamics evidence](biquad-dynamics-reconstruction.md), [controls](remaining-controls.md). Product priority from owner [Full slots](full-slot-profile.md). No production inclusion.
 
 ## Noise Gate ID28
 
@@ -14,10 +16,10 @@ SW126D79..126DDC; B7E0B and B7E0C epsilon1e-25; state update target=max(log(abs(
 
 ## Verification
 
-[verify_gate.mjs](../../sharc-cces/tests/legacy/verify_gate.mjs) now covers both dynamics windows. Executed against original pinned LDR:
+verify_gate.mjs (historical reference; not retained in dev: `../../sharc-cces/tests/legacy/verify_gate.mjs`) now covers both dynamics windows. Executed against original pinned LDR:
 - Gate: 720 states =5 modes x3 detector values x6 signed samples x8 gains, 2880 comparisons of detector/state/gain/return, max0, 14 negative gain cases, 20–34 interpreted instructions. Checked BTGL and return delay slots locally, no full stack/ABI/ISR emulation.
 - CM: 210 states (7 input magnitudes/signs x5 previous envelopes x2 thresholds x3 slopes), 420 envelope and output comparisons, max0, 33 interpreted instructions excluding actual log/exp bodies. Calls checked by opcode and supplied rounded math return; original approximation and 40-bit math unresolved.
-- C test new [test_legacy_dynamics_ports.c](../../sharc-cces/tests/test_legacy_dynamics_ports.c): GCC C99 -O2 -Wall -Wextra -Werror -ffp-contract=off, plus -O1 -g ASan/UBSan, both executed PASS1808. All128 control values, 3 gate fixtures incl bypass, negative and clamp branches, one original CM output/envelope fixture, CM bypass/epsilon. Exact new header/test Git blobs 8872a62cbc2fb1ce116b38702d97ef918a6384cd / 4a37ea65b05dba28f32fbb363e701182d788026d; local copies used with identical relevant definitions from the two existing dependencies (not full repository build). Full setter/initialization and library helper execution not compared. No CCES/board timing or target build.
+- C test new test_legacy_dynamics_ports.c (historical reference; not retained in dev: `../../sharc-cces/tests/test_legacy_dynamics_ports.c`): GCC C99 -O2 -Wall -Wextra -Werror -ffp-contract=off, plus -O1 -g ASan/UBSan, both executed PASS1808. All128 control values, 3 gate fixtures incl bypass, negative and clamp branches, one original CM output/envelope fixture, CM bypass/epsilon. Exact new header/test Git blobs 8872a62cbc2fb1ce116b38702d97ef918a6384cd / 4a37ea65b05dba28f32fbb363e701182d788026d; local copies used with identical relevant definitions from the two existing dependencies (not full repository build). Full setter/initialization and library helper execution not compared. No CCES/board timing or target build.
 
 ```sh
 node sharc-cces/tests/legacy/verify_gate.mjs ../pangaea_cp100fx/src/application/Pangaea_CP100FX_1.ldr

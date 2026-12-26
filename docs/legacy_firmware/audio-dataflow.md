@@ -1,5 +1,7 @@
 # Legacy MONO — audio dataflow anchors (stage 4 discovery, stages 5/6 partial)
 
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+
 2026-12-25. Original LDR blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. Targeted local decode, no complete ISR CFG or execution. Working semantic names supported by MCU command table, state xrefs and processing code. See [Delay](delay-reconstruction.md), [Tremolo](tremolo-reconstruction.md), [parameter cases](parameter-case-map.md). Do not conclude full serial chain merely from increasing SW addresses; out-of-line branch blocks rejoin earlier. Use actual call sites and DM producer/consumer pairs.
 
 ## 1. Foreground time-domain processing at nominal 24 kHz
@@ -62,4 +64,4 @@ Stage7S: [Cabinet/PA ordinary route and FIR software exchange](fir-exchange-reco
 
 ## Final migration pass (2026-12-26)
 
-See [legacy Audio ISR routing](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/blob/feature/legacy-dsp-modules/docs/legacy-audio-isr.md) for CAB_CONFIG modes, 64 route cases / 584 checks and explicit remaining limitations. The new fixed framework graph is deliberately not a cycle/bit-exact replica. Sound-relevant analysis complete; use the integration branch for new implementations.
+See [legacy Audio ISR routing](legacy-audio-isr.md) for CAB_CONFIG modes, 64 route cases / 584 checks and explicit remaining limitations. The new fixed framework graph is deliberately not a cycle/bit-exact replica. Sound-relevant analysis complete; use the integration branch for new implementations.

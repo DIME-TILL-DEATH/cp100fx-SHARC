@@ -17,6 +17,17 @@
 
 Фиксированные ограничения: 400 MHz DEV_BOARD, fs 48828.125 Hz, 32 stereo frames, one audio ISR + polling, горячие данные только SRAM. Серийная частота 48 kHz; не переносить hardware timing между платами.
 
-## Independent FX library and archived research
+## Независимая библиотека DSP-эффектов
 
-Reverse engineering closed for sonic reconstruction; library in dev, 17 host-verified independent effects. Keep out of Audio ISR and CCES source roots until explicit integration decision. Framework/interface and paired control qualification proceed separately. Future per-effect target memory/timing, FIRA/IIRA, listening, full preset resource transaction and SDRAM admission remain open. See [current decisions](docs/legacy_firmware/library-decisions.md) and [design notes](docs/design/README.md). Do not merge rejected integration.
+Завершено: исследование старой MONO прошивки для восстановления характера звучания; 17 независимых эффектов и техническая документация в dev. [CI dev run 51956459558](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/actions/runs/51956459558) — SUCCESS. Старый исследовательский код, его тесты и история веток не являются частью рабочей базы; архивный тег не требуется.
+
+До явного решения владельца:
+- Поддерживать независимые модули, caller-owned state, host-тесты и документацию; не подключать их к Audio ISR, DSP Framework, SPI и preset manager.
+- Framework и связанное STM32 управление развивать отдельно; не фиксировать API библиотеки под ещё меняющийся framework.
+
+После согласования интеграции:
+- Определить контракт API и размещение состояния, квалифицировать CCES, SRAM/SDRAM, worst-case target timing и FIRA/IIRA.
+- Проверить характер звучания на реальном устройстве, затем интегрировать согласованные модули и квалифицировать весь тракт.
+- Отдельно спроектировать и проверить полный preset resource transaction и распределение SDRAM.
+
+См. [техническое исследование](docs/legacy_firmware/README.md), [актуальные решения](docs/legacy_firmware/library-decisions.md), [неутверждённые design notes](docs/design/README.md). Не возобновлять отвергнутую интеграцию.

@@ -1,5 +1,7 @@
 # Potential legacy algorithm defects and compatibility decisions
 
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+
 Original MONO LDR 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. Owner decision 2026-12-26: prioritize algorithm reconstruction, preserve original behavior by default, collect questionable behavior for a later explicit fix/qualification stage. A verified behavior is not automatically an audible defect. No automatic changes to production, NAM, STM32 or the original image. Only the previously approved Delay correction is applied in the primary reference.
 
 | ID | Module | Evidence / observed behavior | Disposition |

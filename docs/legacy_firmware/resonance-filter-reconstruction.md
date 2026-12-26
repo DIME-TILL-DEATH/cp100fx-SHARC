@@ -1,6 +1,8 @@
 # Stage7O — Resonance Filter (MONO ID30)
 
-Pinned LDR blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. Original helper129B22, caller126153 enable B790F branches to1268DA/1268DC call, early before Gate/Compressor and EQ/pre/post processing. No production integration. [C core and control API](../../sharc-cces/source/legacy_modules/legacy_resonance_filter.h). All filters and modulation timing recovered; exact library random sequence remains open.
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+
+Pinned LDR blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. Original helper129B22, caller126153 enable B790F branches to1268DA/1268DC call, early before Gate/Compressor and EQ/pre/post processing. No production integration. C core and control API (historical reference; not retained in dev: `../../sharc-cces/source/legacy_modules/legacy_resonance_filter.h`). All filters and modulation timing recovered; exact library random sequence remains open.
 
 ## Control corrections and wire API
 
@@ -37,7 +39,7 @@ Previous v and y1..y4 stored BD7D2..6; BD7D0/1 duplicate old y3/y2 for scratch t
 
 ## Verification
 
-[verify_rf.mjs](../../sharc-cces/tests/legacy/verify_rf.mjs) executed restricted original instructions129B33..129DD1. 216 states: 3 filter modes x (7 LFO types + Dyn + Ext) x8 fixtures; 3672 state/return/seed checks (17/state), 69 checked random refresh calls, max absolute error5.960464477539063e-8. 85–138 interpreted instructions with helper calls/epilogues shortened, not measured cycles. Signed inputs, envelope attack/release, phase boundaries, random trigger/nontrigger and stored outputs/coefficients. BTGL and computed jump with compare modeled locally, seed/RNG call bodies replaced by checked synthetic callback word; no full original binary/stack/40-bit or random-sequence parity.
+verify_rf.mjs (historical reference; not retained in dev: `../../sharc-cces/tests/legacy/verify_rf.mjs`) executed restricted original instructions129B33..129DD1. 216 states: 3 filter modes x (7 LFO types + Dyn + Ext) x8 fixtures; 3672 state/return/seed checks (17/state), 69 checked random refresh calls, max absolute error5.960464477539063e-8. 85–138 interpreted instructions with helper calls/epilogues shortened, not measured cycles. Signed inputs, envelope attack/release, phase boundaries, random trigger/nontrigger and stored outputs/coefficients. BTGL and computed jump with compare modeled locally, seed/RNG call bodies replaced by checked synthetic callback word; no full original binary/stack/40-bit or random-sequence parity.
 
 C99 GCC -O2 -Wall -Wextra -Werror -ffp-contract=off and -O1 -g ASan+UBSan both executed PASS1523, nine original-window output/state fixtures, all random trigger variants with explicit provider and no-provider failure, all128 valid scalar controls, bypass and TAP. Source/test blob hashes 73b9a7989781b0ab0c7c0d20f682a91f3e101c71 / 7ac4aa3e7c406f54e751e46fee5233342a16a8db; container DNS blocks direct repo fetch, so exact local copies and only matching used helper definitions from corrected legacy_remaining_controls.h. Full existing test_legacy_remaining_controls.c expectation updated but its entire suite not rerun here. No full repo/CCES/target build. Node CLI supplied, actual JS verifier executed.
 

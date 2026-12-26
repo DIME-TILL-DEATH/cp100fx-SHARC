@@ -1,5 +1,7 @@
 # MONO Reverb Default — stage7F
 
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+
 Pinned original LDR blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. This is the separate type0 network, not U2 early1 or the common mode1..6 rotating ring. See [Reverb overview](reverb-reconstruction.md). Original sample window starts **12AD26** (not approximate12AD27) after wrapper prepares F4, ends at12AF03 exclusive, including alternate branches12B08A..12B17E. Nominal24k foreground.
 
 ## Allocations and live state
@@ -51,7 +53,7 @@ Four all-pass sections per output at12ADDF..12AE26 and12AEB9..12AEFB, fixed g=.7
 
 ## Verification
 
-[verify_reverb_default.mjs](../../sharc-cces/tests/legacy/verify_reverb_default.mjs) extends actual restricted VISA interpretation with fixed I4 address modifications, 8-bit FEXT, PM DAG MODIFY, branch range and tracing options. Synthetic M13=0,M14=1,M15=-1, F4 input and R15=0. Tests twelve states: both flags, six seeds, varied gains, damping0..1, cursor0/255 and phase reset, independent positions at wrap. Explicit lengths100+9*i and25+5*i intentionally synthetic, not claimed actual preset values. Independent mathematical model compares both outputs, every main allocation cell (539728), all 256 short delay cells, all16 histories, all24 active indices, cursor and phase. Original window 383 instructions (normal fixture),340 alternate. Results:
+verify_reverb_default.mjs (historical reference; not retained in dev: `../../sharc-cces/tests/legacy/verify_reverb_default.mjs`) extends actual restricted VISA interpretation with fixed I4 address modifications, 8-bit FEXT, PM DAG MODIFY, branch range and tracing options. Synthetic M13=0,M14=1,M15=-1, F4 input and R15=0. Tests twelve states: both flags, six seeds, varied gains, damping0..1, cursor0/255 and phase reset, independent positions at wrap. Explicit lengths100+9*i and25+5*i intentionally synthetic, not claimed actual preset values. Independent mathematical model compares both outputs, every main allocation cell (539728), all 256 short delay cells, all16 histories, all24 active indices, cursor and phase. Original window 383 instructions (normal fixture),340 alternate. Results:
 ```text
 runs 12
 maxOut 2.9333591278213333e-8
@@ -64,7 +66,7 @@ Also executes 1024 sequential ticks for each flag with original memory retained,
 node sharc-cces/tests/legacy/verify_reverb_default.mjs ../pangaea_cp100fx/src/application/Pangaea_CP100FX_1.ldr
 ```
 
-[legacy_reverb_default.h](../../sharc-cces/source/legacy_modules/legacy_reverb_default.h) independently authored C semantic core with explicit valid length/gain controls, short delay, history, both banks, both routes. Call validation before use; no dynamic mutation or real-time integration. [Host test](../../sharc-cces/tests/test_legacy_reverb_default.c) GCC C99 -O2 -Wall -Wextra -Werror -ffp-contract=off, separately -O1 -g ASan+UBSan, both executed:
+legacy_reverb_default.h (historical reference; not retained in dev: `../../sharc-cces/source/legacy_modules/legacy_reverb_default.h`) independently authored C semantic core with explicit valid length/gain controls, short delay, history, both banks, both routes. Call validation before use; no dynamic mutation or real-time integration. Host test (historical reference; not retained in dev: `../../sharc-cces/tests/test_legacy_reverb_default.c`) GCC C99 -O2 -Wall -Wextra -Werror -ffp-contract=off, separately -O1 -g ASan+UBSan, both executed:
 ```text
 Default flag0 synthetic impulse peak 0.068328358 energy 0.18073327
 Default flag1 synthetic impulse peak 0.07852944 energy 3.4033401

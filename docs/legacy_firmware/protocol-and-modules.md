@@ -1,5 +1,7 @@
 # STM32 → legacy SHARC: параметры и цепочка модулей
 
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+
 ## Источники и назначение
 
 Владелец предлагает использовать STM32 как семантическую карту бинарного DSP: STM32 загружает пресеты, IR и отправляет значения параметров SPI. Найдя receive/dispatch/storage в SHARC, восстановить пересчёт управляющих значений в коэффициенты и фактическую последовательность обработки.
@@ -63,7 +65,7 @@ OWNER doubts TR last: actual DSP may place Tremolo before DL/ER/RV; old interfac
 
 ## Evidence template per module
 
-Track ID and parameter, STM32 descriptor/offset/encoding/range, byte/word order, DSP receive/dispatch address, destination storage, conversion function/address and constants, coefficient formula and precision, state memory/length, sample/block call sites and dataflow, bypass/reset/tails, test vectors and unresolved cases. Reconstructed implementation belongs in [legacy_modules](../../sharc-cces/source/legacy_modules/README.md). Maintain per-module markdown notes here. Compare to actual firmware where feasible (CCES, dump or reproducible board/host oracle); current document contains no verified DSP coefficient formula or effect order.
+Track ID and parameter, STM32 descriptor/offset/encoding/range, byte/word order, DSP receive/dispatch address, destination storage, conversion function/address and constants, coefficient formula and precision, state memory/length, sample/block call sites and dataflow, bypass/reset/tails, test vectors and unresolved cases. Reconstructed implementation belongs in legacy_modules (historical reference; not retained in dev: `../../sharc-cces/source/legacy_modules/README.md`). Maintain per-module markdown notes here. Compare to actual firmware where feasible (CCES, dump or reproducible board/host oracle); current document contains no verified DSP coefficient formula or effect order.
 
 ## Feedback follow-up
 

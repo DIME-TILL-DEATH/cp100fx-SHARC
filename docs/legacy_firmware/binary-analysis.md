@@ -1,5 +1,7 @@
 # Первичный бинарный анализ Pangaea_CP100FX_1.ldr
 
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+
 2026-12-25; [источник и границы](README.md). Git blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6, размер 178884 (0x2BAC4) bytes. Получен из STM32 GitHub, разобран JavaScript по little-endian словам. Полноценный Ghidra/CCES disassembly и target execution пока не выполнены. Ниже не исходный C.
 
 ## Loader stream (BINARY)

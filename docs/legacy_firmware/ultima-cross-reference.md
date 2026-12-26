@@ -1,5 +1,7 @@
 # Ultima U2 — source-assisted MONO DSP reconstruction (stage 4D)
 
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+
 2026-12-25. Owner supplied the hypothesis that original CP100FX and Ultima U2 effects may share algorithms; original developer unavailable. Comparison source pinned to [ultima_u2_src d5828215fdbca7ad89335309e34c4568112802b3](https://github.com/DIME-TILL-DEATH/ultima_u2_src/tree/d5828215fdbca7ad89335309e34c4568112802b3). MONO LDR blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. Read-only inspection of U2, no changes to that repository or STM32. Source links are immutable. Shared lineage of specific data and algorithm families is strongly evidenced; author/history and complete implementation identity are not established. Treat U2 as a comparative oracle, never substitute it wholesale for MONO binary evidence.
 
 ## 1. Exact data comparisons — performed on actual repositories
@@ -143,7 +145,7 @@ Examples of exact constants: 19/63 3E9A69A7 SW129958; 2/64 3D000000 at12998B/129
 
 ## 7. Isolated reference and host test
 
-[legacy_filter_dynamics.h](../../sharc-cces/source/legacy_modules/legacy_filter_dynamics.h) implements first-order coefficient math/recurrence, compressor Ratio/Attack/Release controls, Gate coefficient math and source-assisted state machine. Independently authored C from recovered equations; no direct U2 source file imported. Does not include full compressor, peaking/shelf or Preamp algorithms. Valid domains: unsigned 0..127 controls, positive filter cutoff, positive attack/decay ms, valid gate states. Float host math not original SHARC libm. Actual local test:
+legacy_filter_dynamics.h (historical reference; not retained in dev: `../../sharc-cces/source/legacy_modules/legacy_filter_dynamics.h`) implements first-order coefficient math/recurrence, compressor Ratio/Attack/Release controls, Gate coefficient math and source-assisted state machine. Independently authored C from recovered equations; no direct U2 source file imported. Does not include full compressor, peaking/shelf or Preamp algorithms. Valid domains: unsigned 0..127 controls, positive filter cutoff, positive attack/decay ms, valid gate states. Float host math not original SHARC libm. Actual local test:
 ```sh
 cc -std=c99 -O2 -Wall -Wextra -Werror -ffp-contract=off -Isharc-cces/source/legacy_modules sharc-cces/tests/test_legacy_filter_dynamics.c -lm -o /tmp/test_legacy_filter_dynamics
 /tmp/test_legacy_filter_dynamics

@@ -1,5 +1,7 @@
 # Legacy MONO Delay — stage 4, parameter laws and half-rate processing
 
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+
 2026-12-25. Original LDR blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. SW = short-word program address, DM = normal-word data address. Targeted manual decode, not full CFG or CCES execution. Sources: [STM32 delay_setters.h](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/accessors/delay_setters.h), [delay_setters.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/accessors/delay_setters.cc), [system.cc](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/system.cc), [system.h](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/system.h), [GUI](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/src/application/gui/menus/modulesmenu/guimodules.cc), [SLEIGH](https://github.com/roblg/ghidra-sharc/blob/main/data/languages/sharc214xx.sinc), [ADI SHARC Programming Reference rev2.4](https://www.analog.com/media/en/dsp-documentation/processor-manuals/ADSP-2136x_2137x_214xx_pgr_rev2.4.pdf), LEFTZ flags 11-82. Critical: LEFTZ sets SV iff result=32, i.e. operand zero; NOT SV tests nonzero. SLEIGH flag simplifications are not enough to emulate this idiom. Relative branches use signed displacement from current SW; respect delayed slots.
 
 ## 1. Command table and conversion
@@ -50,7 +52,7 @@ ID32 case125C64 stores whole R4 argument to DM660005 (not only a BPM number). MC
 
 ## 4. Host algebraic reference
 
-Header [legacy_delay_control.h](../../sharc-cces/source/legacy_modules/legacy_delay_control.h) and host-only test. Reference covers eight scalar laws plus two pan gains (9 comparisons because pan shares one law and wet/feedback are separately compared), time conversion, no Delay DSP buffer, interpolation, filters, state or runtime side effects. Header-only isolation follows existing Tremolo reference; no changes to CCES project or production includes.
+Header legacy_delay_control.h (historical reference; not retained in dev: `../../sharc-cces/source/legacy_modules/legacy_delay_control.h`) and host-only test. Reference covers eight scalar laws plus two pan gains (9 comparisons because pan shares one law and wet/feedback are separately compared), time conversion, no Delay DSP buffer, interpolation, filters, state or runtime side effects. Header-only isolation follows existing Tremolo reference; no changes to CCES project or production includes.
 
 ```sh
 cc -std=c99 -O2 -Wall -Wextra -Werror -ffp-contract=off -Isharc-cces/source/legacy_modules sharc-cces/tests/test_legacy_delay_control.c -lm -o /tmp/test_legacy_delay_control

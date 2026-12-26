@@ -1,5 +1,7 @@
 # Master EQ and Presence — Stage 7T
 
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+
 Original MONO ID9 pos7–11, separate from the five parametric bands. Shared verified DF-II kernel (12540D..125423). Header `legacy_master_presence.h` supplies explicit stage calls, not a complete ISR router.
 
 | Stage | Wire | Gain dB | Frequency | Shape |

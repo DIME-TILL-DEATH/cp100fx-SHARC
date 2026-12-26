@@ -2,7 +2,7 @@
 
 # Legacy MONO Audio ISR — routing closure for sonic migration
 
-Original pinned LDR blob `8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6`; earlier evidence [audio-dataflow](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/blob/a3fd07bc668996d52eee7be0fbe5ac38550f416f/docs/legacy_firmware/audio-dataflow.md), [FIR exchange](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/blob/a3fd07bc668996d52eee7be0fbe5ac38550f416f/docs/legacy_firmware/fir-exchange-reconstruction.md), [Master/Presence](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/blob/a3fd07bc668996d52eee7be0fbe5ac38550f416f/docs/legacy_firmware/master-presence-reconstruction.md). Owner now prioritizes sound and improvements, not original bit-exact execution or legacy scheduler replication.
+Original pinned LDR blob `8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6`; earlier evidence audio-dataflow (historical reference; not retained in dev: `blob/a3fd07bc668996d52eee7be0fbe5ac38550f416f/docs/legacy_firmware/audio-dataflow.md`), FIR exchange (historical reference; not retained in dev: `blob/a3fd07bc668996d52eee7be0fbe5ac38550f416f/docs/legacy_firmware/fir-exchange-reconstruction.md`), Master/Presence (historical reference; not retained in dev: `blob/a3fd07bc668996d52eee7be0fbe5ac38550f416f/docs/legacy_firmware/master-presence-reconstruction.md`). Owner now prioritizes sound and improvements, not original bit-exact execution or legacy scheduler replication.
 
 ## Additional branch reconstruction
 

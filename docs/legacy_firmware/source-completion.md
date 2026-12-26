@@ -1,10 +1,12 @@
 # Stage 8A — modular source completion (MONO research reference)
 
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+
 Source recovery is now organized as a compiled C99 library, not header-only snippets. All original algorithm-family references from the previous Stage7U are retained; module-source completion is separate from target/ISR qualification. Pinned original: STM32 `Pangaea_CP100FX_1.ldr`, Git blob `8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6`. Pinned pre-split reference commit: `0ec5f8a4fa259ca672ca2a9cc020e571bac19b16`.
 
 ## Source layout
 
-Every module has its own `.c/.h` in [legacy_modules](../../sharc-cces/source/legacy_modules/README.md).
+Every module has its own `.c/.h` in legacy_modules (historical reference; not retained in dev: `../../sharc-cces/source/legacy_modules/README.md`).
 
 | Module | Header/source stem | Main entry points |
 |---|---|---|
@@ -42,16 +44,16 @@ All function names have the `legacy_` prefix. Caller owns state, buffers, valid 
 - Fixed wording from Stage7K: FL ring is 2048 samples, 16384 is the total number of ring-word comparisons over eight cases, not the ring length.
 - No changes to the potential-defects decisions. Delay feedback primary remains corrected HPF→LPF, old overwrite only in diagnostic function. All other reported peculiarities retained.
 
-## Host regression build
+## Historical host regression build (not runnable in dev)
 
-Run from the repository root:
+The following commands were run against the research tree, not the current dev tree:
 
 ```sh
 make -C sharc-cces/tests/legacy test
 make -C sharc-cces/tests/legacy sanitize
 ```
 
-The Makefile builds an isolated static library and links every `tests/test_legacy_*.c` program (23 with the asset test). The sanitizer build is separate, AddressSanitizer + UndefinedBehaviorSanitizer. Old one-file gcc commands in historical evidence documents refer to the pre-split snapshot; use the above now. No target build/measurements implied by a host run. The new asset test checks exact bank selection, duplicate banks and the LUT factory.
+The Makefile builds an isolated static library and links every `tests/test_legacy_*.c` program (23 with the asset test). The sanitizer build is separate, AddressSanitizer + UndefinedBehaviorSanitizer. Old one-file gcc commands in historical evidence documents refer to the pre-split snapshot; they are retained as evidence only; use the current effect-library Makefile for maintained code. No target build/measurements implied by a host run. The new asset test checks exact bank selection, duplicate banks and the LUT factory.
 
 The local container cannot resolve github.com; the full checkout-based test was instead executed through the branch-scoped GitHub Actions workflow. See confirmed result below.
 

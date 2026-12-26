@@ -1,5 +1,7 @@
 # Legacy MONO FIR, IR transport and ordinary-route stage boundaries
 
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+
 2026-12-25. Original LDR Git blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. SW = short-word program address; DM = normal-word data address. Direct LDR tag4 extraction plus local VISA dataflow decode. No full CFG, target execution, timing measurement or new production implementation. See [amp banks](amp-type-tables.md), [audio dataflow](audio-dataflow.md), [biquad/dynamics](biquad-dynamics-reconstruction.md).
 
 Register/descriptor field interpretation follows ADSP-214xx Hardware Reference Manual, [FIR accelerator chapter](https://www.analog.com/media/en/dsp-documentation/processor-manuals/ADSP-214xx_hwr_rev1.1.pdf), FIRCTL1/FIRCTL2 and FIR DMA chaining, not SPORT DMA descriptor layout.

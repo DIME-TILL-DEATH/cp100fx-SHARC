@@ -1,5 +1,7 @@
 # MONO PN_FX Rev. 2B / Mod.01 — привязка legacy firmware
 
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+
 Источник: предоставленная владельцем схема `PN_FX_V2B_Mod01-circuit.PDF` (см. [identity](README.md)), лист 1 Digital, D1D.1, RN10D–RN14D, R31D–R33D; лист 2 Analog Mod.01; лист 3 Powering. Владелец подтвердил соответствие LDR этой плате. Ниже физические сети (SCHEMATIC), проверенные по увеличенному изображению листа 1, не предположенные маршруты SPORT/SPI внутри SRU. Не использовать DEV_BOARD pinout.
 
 ## SPI/boot/handshake

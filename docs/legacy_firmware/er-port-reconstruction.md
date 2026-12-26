@@ -1,5 +1,7 @@
 # Stage7J — Early Reflections port and time-effect routing refinement
 
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+
 Pinned MONO LDR 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. Completes the semantic ER port based on the previously compared [core](modulation-er-reconstruction.md). No new production include or CCES project changes.
 
 ## Control and routing
@@ -14,7 +16,7 @@ B78D8 update126498..1264AA: when B78D7 nonzero, if ramp<1 increment .0001 every 
 
 ## Tests
 
-[verify_er_port.mjs](../../sharc-cces/tests/legacy/verify_er_port.mjs) executed against actual pinned LDR using retained limited VISA interpreter: 32 ER dry/mix and B78D8 states, 12 ER/RV parity/send cases, 10 ER output/ramp states, 2 foreground enable/publish cases, max abs error 0. Synthetic register and memory initialization, wrapper epilogue omitted, ER call replaced by deterministic output only in foreground gating test, unrelated SPDIF FIX conversion abstracted (no SPDIF test). No full ABI/40-bit/ISR execution. Previous ER core full-ring comparisons remain unchanged; Node CLI wrapper supplied, not separately executed here.
+verify_er_port.mjs (historical reference; not retained in dev: `../../sharc-cces/tests/legacy/verify_er_port.mjs`) executed against actual pinned LDR using retained limited VISA interpreter: 32 ER dry/mix and B78D8 states, 12 ER/RV parity/send cases, 10 ER output/ramp states, 2 foreground enable/publish cases, max abs error 0. Synthetic register and memory initialization, wrapper epilogue omitted, ER call replaced by deterministic output only in foreground gating test, unrelated SPDIF FIX conversion abstracted (no SPDIF test). No full ABI/40-bit/ISR execution. Previous ER core full-ring comparisons remain unchanged; Node CLI wrapper supplied, not separately executed here.
 
 ```sh
 node sharc-cces/tests/legacy/verify_er_port.mjs ../pangaea_cp100fx/src/application/Pangaea_CP100FX_1.ldr
@@ -22,4 +24,4 @@ gcc -std=c99 -O2 -Wall -Wextra -Werror -ffp-contract=off -Isharc-cces/source/leg
 /tmp/test_legacy_time_ports
 ```
 
-[legacy_time_ports.h](../../sharc-cces/source/legacy_modules/legacy_time_ports.h) adds ER port, shared cross-add capture, B78D8 tick. [C regression](../../sharc-cces/tests/test_legacy_time_ports.c) extended with ER and corrected RV fixture, **new full C host build and sanitizer run not executed in this session**; historical PASS4496 applies only to old commit. No target execution. Cost estimate 786–1288 C / 133–278 optimized cycles/frame at48k (fast memory assumptions plus external sensitivity in [budget](compute-budget.md)); no measured cycles. Next FL/PH instruction comparison and control adapters, then Chorus and remaining effects.
+legacy_time_ports.h (historical reference; not retained in dev: `../../sharc-cces/source/legacy_modules/legacy_time_ports.h`) adds ER port, shared cross-add capture, B78D8 tick. C regression (historical reference; not retained in dev: `../../sharc-cces/tests/test_legacy_time_ports.c`) extended with ER and corrected RV fixture, **new full C host build and sanitizer run not executed in this session**; historical PASS4496 applies only to old commit. No target execution. Cost estimate 786–1288 C / 133–278 optimized cycles/frame at48k (fast memory assumptions plus external sensitivity in [budget](compute-budget.md)); no measured cycles. Next FL/PH instruction comparison and control adapters, then Chorus and remaining effects.
