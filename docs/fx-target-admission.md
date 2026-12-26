@@ -14,7 +14,7 @@ Default Reverb had 16*28778 +8*9910 =539728 float words reserved for individuall
 | One RV bank (large arrays only) | 752720 | 241664 |
 | Two RV banks (large arrays only) | 1505440 | 483328 |
 
-68% smaller, about1.84 MiB for two banks (32-bit samples) instead of5.74 MiB. Plus metadata, short/return buffers, controls. DL+ER union alternative uses 65536+16384 ring words. New host test checks all128 Size geometries; dense reference compares 5 geometries x40000 ticks x2 outputs plus state, exact expected comparison, CI result to be recorded. All modes remain available. No assumption that host byte layout equals CCES word layout.
+68% smaller, about1.84 MiB for two banks (32-bit samples) instead of5.74 MiB. Plus metadata, short/return buffers, controls. DL+ER union alternative uses 65536+16384 ring words. New host test checks all128 Size geometries; dense reference compares 5 geometries x40000 ticks x2 outputs plus state, exact expected comparison, CI result PASS (see below). All modes remain available. No assumption that host byte layout equals CCES word layout.
 
 ## Target memory and accelerator milestones
 
@@ -26,3 +26,7 @@ Default Reverb had 16*28778 +8*9910 =539728 float words reserved for individuall
 - CCES and physical acceptance: compile all target candidates, inspect MAP and LDF placement, measure ISR max at real DEV_BOARD rate with existing direct telemetry, test transitions and tails, then MONO listening and hardware accelerator measurements. No CCES compilation, FIRA/IIRA programming or physical measurements performed here.
 
 Host profiles and source changes are regression evidence only. Neither external hot SDRAM throughput nor simultaneous two-bank tail processing has been admitted on target.
+
+## Verified host result
+
+Host qualification of `3b2ce7a`: [run 51948473624](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/actions/runs/51948473624), job 160614748939, all four profiles PASS normally and under ASan/UBSan; existing NAM lifecycle tests PASS. Packed Reverb validates all128 sizes, max223948 packed words, 969164-byte host legacy_rv_port; 5 geometries x40000 ticks x2 outputs (400000 exact dense-oracle comparisons per build), matching final state cursors/history. All seven RV modes nonzero wet impulses. Delay fixed-head crossfade/queued time, Delay and RV tails after bypass, re-enable with history, retiring-bank release, atomic READY/reject/commit, inactive IR token and active host slot transitions verified. No target build, measured cycles, FIRA/IIRA, full NAM/IR preset transport or listening qualification. All sound calculations remain nominal 48/24 kHz, actual hardware telemetry unchanged.
