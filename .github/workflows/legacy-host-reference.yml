@@ -1,0 +1,21 @@
+name: Legacy MONO host references
+on:
+  push:
+    branches: [legacy-firmware-analysis]
+    paths:
+      - 'sharc-cces/source/legacy_modules/**'
+      - 'sharc-cces/tests/test_legacy_*.c'
+      - 'sharc-cces/tests/legacy/**'
+      - '.github/workflows/legacy-host-reference.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: C99 regression
+        run: make -C sharc-cces/tests/legacy test
+      - name: ASan and UBSan
+        run: make -C sharc-cces/tests/legacy sanitize

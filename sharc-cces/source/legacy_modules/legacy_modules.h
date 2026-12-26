@@ -1,0 +1,25 @@
+#ifndef LEGACY_MODULES_H
+#define LEGACY_MODULES_H
+/* Umbrella for research tests. Prefer the module's own header in new code. */
+#include "legacy_cabinet.h"
+#include "legacy_chorus.h"
+#include "legacy_compressor.h"
+#include "legacy_delay.h"
+#include "legacy_dsp_utils.h"
+#include "legacy_early_reflections.h"
+#include "legacy_eq.h"
+#include "legacy_fir_common.h"
+#include "legacy_flanger.h"
+#include "legacy_master_eq.h"
+#include "legacy_noise_gate.h"
+#include "legacy_output.h"
+#include "legacy_phaser.h"
+#include "legacy_power_amp.h"
+#include "legacy_preamp.h"
+#include "legacy_presence.h"
+#include "legacy_resonance_filter.h"
+#include "legacy_reverb.h"
+#include "legacy_time_common.h"
+#include "legacy_tremolo.h"
+#include "legacy_amp_banks.h"
+#endif

@@ -4,7 +4,7 @@
 
 Восстановить насколько возможно исходный код **оригинальных модулей обработки MONO** по STM32 LDR `Pangaea_CP100FX_1.ldr` (blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6), а не реализовать новые эффекты. Отдельная исследовательская ветка от dev 2682d19; NAM/production milestone ниже сохраняется как контекст, не является текущей задачей этой ветки.
 
-- Все находки, карта адресов, гипотезы и доказательства: [docs/legacy_firmware](docs/legacy_firmware/README.md). Реконструированные модули: [sharc-cces/source/legacy_modules](sharc-cces/source/legacy_modules/README.md), частичные header-only references Tremolo, Delay и remaining controls, без включения в сборку.
+- Все находки, карта адресов, гипотезы и доказательства: [docs/legacy_firmware](docs/legacy_firmware/README.md). Реконструированные модули: [sharc-cces/source/legacy_modules](sharc-cces/source/legacy_modules/README.md), полный набор исследовательских C-референсов всех семейств в отдельных .c/.h, без включения в production. [Текущий статус](docs/legacy_firmware/source-completion.md).
 - Использовать предоставленную владельцем схему MONO PN_FX Rev. 2B Mod.01 (этот LDR работал на ней) и STM32 исходники как ключ к SPI, пресетам, параметрам, коэффициентам и порядку эффектов. [MONO pinout](docs/legacy_firmware/mono-hardware.md), [параметры и GUI](docs/legacy_firmware/protocol-and-modules.md).
 - Первичный разбор LDR: 178884 bytes, 145 blocks, ISA IVT и VISA wrappers, DM handler table 0xB200C, два candidate registration sites с targets 0x125FD0 и 0x12549F. [Binary evidence](docs/legacy_firmware/binary-analysis.md). Полная декомпиляция пока не выполнена.
 - Следующий шаг: корректный ISA/VISA disassembly, main/startup, PICR/IMASK, SRU/SPORT/DMA/timer, установить реальные ISR и SPI parser. OWNER hypotheses: SPI в main loop, второй ISR может быть таймером обслуживания LED; Tremolo может стоять до Delay/Early Reflections/Reverb вместо последней позиции GUI. Схема подтверждает DAI LED1G/LED1R/LED2G/LED2R/LED3R; назначения ISR и реальный порядок не доказаны.
@@ -134,6 +134,10 @@ Stage7S: [Cabinet/PA ordinary route and FIR software exchange](docs/legacy_firmw
 Stage7T: [Master EQ and Presence](docs/legacy_firmware/master-presence-reconstruction.md), separate 3+1 DF-II stages, ID9 pos7–11, mid high/low byte transaction; 404 original argument states/1616 checks max0 (coefficient helpers abstracted). Shelf/peak mathematical coefficients source-assisted, alternate placement/fades unresolved; new C test not compiled. Rough 60–120/25–55 Master, 20–40/8–20 Presence cycles. No production changes.
 
 Stage7U: RF integer RNG recovered: seed low32=seed-1, high32=0, 64-bit LCG, masked high-word return, reseed per RF refresh. 360 transitions/189 seed windows/1458 checks max0, opcode-checked local overrides, stack/ABI excluded. Original-provider wrapper added, injected callback retained. C fixture test not compiled. [Evidence](docs/legacy_firmware/resonance-filter-reconstruction.md). No production changes.
+
+### Stage8A — завершение модульных исходников
+
+Stage8A: [modular source completion](docs/legacy_firmware/source-completion.md). 21 former reference headers -> 20 module/utility .c/.h pairs plus generated PA bank asset, 222 existing function bodies and 3 tables preserved, all16 effect/filter stages plus output utility. Added exact22528-word PA bank source and reproducible pinned-LDR generator, LFO startup factory (libm substitute), 23-program isolated host Makefile. All three CCES source entries exclude legacy_modules; production/NAM/STM32 unchanged. Remaining FIRA alignment, full ISR/preset routing, original math precision and target qualification explicitly open. Historical header-only compiler commands apply only to old snapshot; use Makefile now. No detailed budget recalculation.
 
 ## Сохранённый контекст интеграции NAM (из dev)
 

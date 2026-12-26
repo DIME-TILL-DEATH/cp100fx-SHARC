@@ -176,3 +176,5 @@ Owner update: prioritize algorithm recovery, retain rough estimates only until d
 Stage7R rough Preamp full reference (6 DF-II, gain/volume, conditional asymmetric divide):135–300 C /55–120 optimized cycles/frame, estimated, not measured. Bank load parameter update only. Detailed calculator still uses old provisional six-section-only subtotal until dedicated profiling, per owner. [Evidence](preamp-port-reconstruction.md).
 
 Stage7S: Cabinet/PA software exchange and routing verified; rough prior host service/clip estimates retained. Separate FIRA work/alignment unmeasured, no detailed recalculation. [Evidence](fir-exchange-reconstruction.md).
+
+Stage8A: modular source extraction/assembly only; keep earlier rough algorithm estimates. External C calls in the research build are not a measured optimized target implementation. No detailed recalculation pending separate profiling. [Source completion](source-completion.md).
