@@ -16,12 +16,12 @@ Each filtered wet channel goes through common FIR12542A. Six state bases B7C64/B
 
 Dry gain for both DL and RV, when enabled, is min(1,((127-v)/64)^2); disabled unity. Confirmed bounded windows DL12677E..126405, RV126745..126539, explicit normalized remainder and divisor64. DL wet min(1,(v/63)^2); RV wet 0.1 times that law, plus fade factors. Dry attenuation and wet addition are separate, not a constant-power mixer.
 
-ER send captures DL wet plus its dry branch; ER return processing and dry law continue separately. RV send ISR1264B6..1264CF captures B7E06/07 after ER branch plus independent DL return B7DFC/D. Sets foreground flag B78F1. RV dry applies only to B7E06/07 in final sum126536..126558, not again to Delay return:
+ER send captures (post-DL-dry + DLreturn_A) + DLreturn_B for both slots; ER return uses FIR64 only. RV send ISR1264B6..1264CF captures B7E06/07 after ER branch with both independent DL return slots added to each. Stage7J original-window tests supersede the earlier per-channel capture assumption. Sets foreground flag B78F1. RV dry applies only to B7E06/07 in final sum126536..126558, not again to Delay return:
 
     outA = postER_A*RVdry + DLreturn_A + RVreturn_A*B78D8
     outB = postER_B*RVdry + DLreturn_B + RVreturn_B*B78D8
 
-B78D8 is explicit external gain/ramp state in reference; full producer and update sequencing still open. Tremolo downstream and all alternative routes not integrated here.
+B78D8 now has a verified .0001 per-frame increment when B78D7 nonzero and ramp<1; reset/flag owner sequencing remains open. Tremolo downstream and all alternative routes not integrated here.
 
 ## Reference API
 
@@ -40,3 +40,5 @@ node sharc-cces/tests/legacy/verify_time_return.mjs ../pangaea_cp100fx/src/appli
 ## Remaining before integration
 
 The audio equations and known control paths of both effects now have connected C references. Not a byte-identical rebuild: exact original math helpers, raw B7911/78266F/80A2F3 producer and override meaning, B78D8 update sequence, boot/preset initialization and asynchronous ISR scheduling still need targeted review. No target cycles, memory fit or audio tests. Keep production, STM32, NAM and base branch unchanged. Next investigate remaining mode/flag and ramp producers, finish ER runtime/return and remaining modules. Avoid repeating expensive full RV regression until changes need it.
+
+Stage7J: [ER port / shared time-effect routing](er-port-reconstruction.md). Connected ID17 Mix/Size, FIR-only stereo return, actual disabled-foreground gating, dry/mix and B78D8 ramp. Corrected ER and Reverb send: each input adds both Delay return slots, final sum remains channel-local. Original restricted windows 56 cases max abs error 0. Updated compute model, host test source extended (new host build not run here). No production/NAM/STM32 changes.

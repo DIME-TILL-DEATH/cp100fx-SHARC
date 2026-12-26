@@ -2,6 +2,7 @@
 #define LEGACY_TIME_PORTS_H
 #include "legacy_time_runtime.h"
 #include "legacy_delay_control.h"
+#include "legacy_modulation_er.h"
 
 /* Research-only ID7/ID8 adapters and 48 kHz return path. Caller owns state,
  * initialization, serialization and scheduling. No SPI, ISR or production
@@ -122,10 +123,65 @@ static inline int legacy_rv_port_set(legacy_rv_port *p,unsigned pos,uint8_t v)
     }
     return 1;
 }
-/* ISR1264B6..1264CF: post-ER branch plus independent Delay wet return. */
+/* ISR12641D..126432 / 1264B8..1264CF: both Delay return slots
+ * are added to each branch, in A then B order (not a per-channel send). */
+static inline legacy_rv_pair legacy_time_send_sum(legacy_rv_pair dry,legacy_rv_pair delay_return)
+{
+    return (legacy_rv_pair){(dry.a+delay_return.a)+delay_return.b,
+                            (dry.b+delay_return.a)+delay_return.b};
+}
+
+typedef struct {
+    legacy_er_state dsp;
+    legacy_time_fir fir_a,fir_b;
+    legacy_time_mailbox io;
+    unsigned mix;
+    float wet;
+    int enabled;
+} legacy_er_port;
+/* ID17 positions 0 Mix and 1 Size. Explicit valid-wire API. */
+static inline int legacy_er_port_set(legacy_er_port *p,unsigned pos,uint8_t v)
+{
+    if(v>127u)return 0;
+    switch(pos){
+    case 0:p->mix=v;p->wet=legacy_delay_wet1(v);break;
+    case 1:legacy_er_set_size(&p->dsp,v);break;
+    default:return 0;
+    }
+    return 1;
+}
+static inline void legacy_er_port_capture(legacy_er_port *p,unsigned parity,legacy_rv_pair post_dl_dry,legacy_rv_pair delay_return)
+{legacy_time_capture(&p->io,parity,legacy_time_send_sum(post_dl_dry,delay_return));}
+/* 12AA6B..12AA9A: disabled ER skips the core and publishes zeros.
+ * This intentionally freezes the ER ring and wet ramp while disabled. */
+static inline void legacy_er_port_foreground(legacy_er_port *p)
+{
+    if(!p->enabled){p->io.published=(legacy_rv_pair){0,0};return;}
+    legacy_er_pair y=legacy_er_tick(&p->dsp,p->io.send.a,p->wet,1);
+    p->io.published=(legacy_rv_pair){y.a,y.b};
+}
+/* The ER ISR return has FIR64 only (no DL/RV first-order pair). */
+static inline legacy_rv_pair legacy_er_port_return48(legacy_er_port *p)
+{
+    return (legacy_rv_pair){legacy_time_fir_tick(&p->fir_a,p->io.published.a),
+                            legacy_time_fir_tick(&p->fir_b,p->io.published.b)};
+}
+static inline float legacy_er_port_dry(const legacy_er_port *p)
+{return p->enabled?legacy_rv_dry(p->mix):1.0f;}
+static inline legacy_rv_pair legacy_er_port_mix(const legacy_er_port *p,legacy_rv_pair dry,legacy_rv_pair er_return)
+{
+    float g=legacy_er_port_dry(p);
+    return (legacy_rv_pair){dry.a*g+er_return.a,dry.b*g+er_return.b};
+}
+/* B78D8 increments on the ER mix path when B78D7 is nonzero.
+ * Caller owns reset, flag and exact ISR branch scheduling. */
+static inline float legacy_time_rv_ramp_tick(float ramp,int flag)
+{return flag&&ramp<1.0f?ramp+0.0001f:ramp;}
+
+/* Reverb send follows ER mix. */
 static inline void legacy_rv_port_capture(legacy_rv_port *p,unsigned parity,legacy_rv_pair post_er,legacy_rv_pair delay_return)
 {
-    legacy_rv_pair x={post_er.a+delay_return.a,post_er.b+delay_return.b};
+    legacy_rv_pair x=legacy_time_send_sum(post_er,delay_return);
     legacy_time_capture(&p->io,parity,x);
 }
 static inline void legacy_rv_port_foreground(legacy_rv_port *p)
@@ -136,7 +192,7 @@ static inline legacy_rv_pair legacy_rv_port_return48(legacy_rv_port *p)
 {return legacy_time_return_tick(&p->ret,p->io.published);}
 static inline float legacy_rv_port_dry(const legacy_rv_port *p)
 {return p->enabled?legacy_rv_dry(p->mix):1.0f;}
-/* ISR126536..126558, explicit B78D8 ramp (producer not reconstructed). */
+/* ISR126536..126558, explicit B78D8 ramp (tick above; transition owner external). */
 static inline legacy_rv_pair legacy_time_rv_mix(legacy_rv_pair post_er,legacy_rv_pair delay_return,
     legacy_rv_pair rv_return,float dry,float ramp)
 {

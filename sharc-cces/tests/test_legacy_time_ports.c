@@ -74,9 +74,9 @@ static void reverb_test(void)
     rv.runtime.fade.wet_step=.0005f;
     legacy_rv_port_capture(&rv,0,(legacy_rv_pair){.5f,.25f},(legacy_rv_pair){.125f,.25f});
     legacy_rv_port_capture(&rv,1,(legacy_rv_pair){0,0},(legacy_rv_pair){0,0});
-    CHECK(rv.io.send.a==.625f&&rv.io.send.b==.5f);
+    CHECK(rv.io.send.a==.875f&&rv.io.send.b==.625f);
     legacy_rv_port_foreground(&rv);
-    CHECK(rv.runtime.pre.ring[0]==1.25f);
+    CHECK(rv.runtime.pre.ring[0]==1.75f);
     CHECK(legacy_rv_port_dry(&rv)==legacy_rv_dry(64));
     for(unsigned type=0;type<=6;type++){
         CHECK(legacy_rv_port_set(&rv,1,type));
@@ -95,8 +95,43 @@ static void reverb_test(void)
     CHECK(y.a==1.5f&&y.b==2.25f);
     rv.enabled=0;CHECK(legacy_rv_port_dry(&rv)==1);
 }
+static legacy_er_port er;
+static void er_test(void)
+{
+    CHECK(legacy_er_port_set(&er,0,63));CHECK(legacy_er_port_set(&er,1,32));
+    CHECK(!legacy_er_port_set(&er,2,0));CHECK(!legacy_er_port_set(&er,0,128));
+    CHECK(er.wet==1);
+    legacy_er_port_capture(&er,0,(legacy_rv_pair){.5f,.25f},(legacy_rv_pair){.125f,.25f});
+    legacy_er_port_capture(&er,1,(legacy_rv_pair){0,0},(legacy_rv_pair){0,0});
+    CHECK(er.io.send.a==.875f&&er.io.send.b==.625f);
+    er.enabled=1;er.dsp.ramp=1;
+    legacy_er_port_foreground(&er);CHECK(er.dsp.cursor==16383);
+    unsigned old=er.dsp.cursor;float ramp=er.dsp.ramp;
+    er.enabled=0;legacy_er_port_foreground(&er);
+    CHECK(er.dsp.cursor==old&&er.dsp.ramp==ramp);
+    CHECK(er.io.published.a==0&&er.io.published.b==0);
+    er.io.published=(legacy_rv_pair){1,0};
+    legacy_rv_pair out=legacy_er_port_return48(&er);
+    CHECK(out.a==legacy_time_fir_coeff[63]&&out.b==0);
+    er.io.published=(legacy_rv_pair){0,0};
+    out=legacy_er_port_return48(&er);
+    CHECK(out.a==legacy_time_fir_coeff[62]&&out.b==0);
+    out=legacy_er_port_mix(&er,(legacy_rv_pair){2,4},(legacy_rv_pair){.5f,.25f});
+    CHECK(out.a==2.5f&&out.b==4.25f);
+    er.enabled=1;CHECK(legacy_er_port_set(&er,0,127));
+    out=legacy_er_port_mix(&er,(legacy_rv_pair){2,4},(legacy_rv_pair){.5f,.25f});
+    CHECK(out.a==.5f&&out.b==.25f);
+    CHECK(legacy_time_rv_ramp_tick(.5f,0)==.5f);
+    CHECK(legacy_time_rv_ramp_tick(.5f,1)==.5f+.0001f);
+    CHECK(legacy_time_rv_ramp_tick(1,1)==1);
+    for(unsigned i=0;i<512;i++){
+        legacy_er_port_capture(&er,i&1u,(legacy_rv_pair){i==0?.5f:0.0f,0},(legacy_rv_pair){0,0});
+        if(!(i&1u))legacy_er_port_foreground(&er);
+        out=legacy_er_port_return48(&er);CHECK(isfinite(out.a)&&isfinite(out.b));
+    }
+}
 int main(void)
 {
-    fir_test();return_test();delay_test();reverb_test();
+    fir_test();return_test();delay_test();reverb_test();er_test();
     printf("legacy_time_ports PASS %u\n",checks);return 0;
 }

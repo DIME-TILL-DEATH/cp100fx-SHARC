@@ -76,6 +76,10 @@
 
 [Preset memory](docs/legacy_firmware/preset-memory.md): MONO/STEREO/DEV_BOARD schematics MT48LC16M16 physical32 MiB, currently only50 KiB cold staging window qualified partially; all100 slots can store N2P1 Full50556 bytes + float IR32768 +1024 =84348 bytes each (8.0441 MiB total). 84 KiB fixed slots proposed (8.203125 MiB), after staging and known3.4427 MiB reference effect allowance ~20.3054 MiB remains. Active NAM/IR hot SRAM, one working state, persistent source STM32-side; copy/validate/load/reset and safe fade, no instantaneous switch claim (prewarm cost). Preserve FIRA Cabinet8192; evaluate IIRA for stationary EQ/Preamp/Master/Presence versus SIMD B32, separate resource and concurrent deadline/latency measurements. Planning docs only, no dev/production/LDF/protocol changes.
 
+### Stage7J — ER connected reference and routing correction
+
+[ER port](docs/legacy_firmware/er-port-reconstruction.md): ID17 Mix/Size, disabled foreground zero publish/core frozen, FIR64-only stereo 48k return, dry/mix and B78D8 conditional .0001 ramp. Both ER/RV sends add both Delay slots to each branch; corrected prior adapter, final mix unchanged. Original restricted windows 56 cases max 0; C tests updated but not built this session. Budget ER 786–1288/133–278 C/optimized cycles/frame (estimates). Next FL/PH original-window checks and adapters; no production changes. Preset/accelerator plan retained.
+
 ## Сохранённый контекст интеграции NAM (из dev)
 
 > **Этап 1.** В основную сборку добавлены размещение A2-Full и конфигурация SDRAM. [Карта и проверка](docs/nam/production-memory.md). Сборки Debug, Release и SDRAM подтверждены владельцем. Обе MAP проверены. Инициализация SDRAM и тест 12789 слов на DEV_BOARD подтверждены. Повторный READY и SDCLK 100 МГц подтверждены. Открыты проверка DXE и [отложенная проверка холодного старта AK4621 через READY](docs/sharc-dsp.md). Изолированный результат ниже относится к предыдущему этапу.

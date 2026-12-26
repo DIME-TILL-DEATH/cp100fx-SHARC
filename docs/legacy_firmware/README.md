@@ -92,3 +92,6 @@ Stage7I: [Delay/Reverb 48k return and wire adapters](time-return.md). Exact 64-w
 [Compute budget (CCLK/frame, A2 Full/Lite)](compute-budget.md) — обязательная оценка текущего C и оптимизированной цели для каждого модуля; baseline 400/450 MHz, real DEV_BOARD Fs, FIR/SDRAM/transition separate. Planning ranges, not new target measurements.
 
 [Preset bank and accelerator plan](preset-memory.md): 100 slots can all store canonical A2 Full + 8192 float32 IR + 1 KiB parameters in external SDRAM (~8.04 MiB payload). Preserve long Cabinet on FIRA, evaluate IIRA for parametric EQ and tone cascades; actual external allocation, switching and accelerator benchmarks pending.
+
+
+Stage7J: [ER port / shared time-effect routing](er-port-reconstruction.md). Connected ID17 Mix/Size, FIR-only stereo return, actual disabled-foreground gating, dry/mix and B78D8 ramp. Corrected ER and Reverb send: each input adds both Delay return slots, final sum remains channel-local. Original restricted windows 56 cases max abs error 0. Updated compute model, host test source extended (new host build not run here). No production/NAM/STM32 changes.

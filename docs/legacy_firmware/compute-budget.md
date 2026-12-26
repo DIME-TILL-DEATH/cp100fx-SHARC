@@ -35,7 +35,7 @@ Reproduce the numeric model: `node sharc-cces/tests/legacy/estimate_compute_budg
 
 C reference assumes Release inlining, no debug instrumentation, coefficients precomputed except existing per-sample expressions, no additional SDRAM stall, FIR/filter state and coefficients in fast internal memory. Basic scalar float or integer op ~1 issue cycle, load/store/address and loop/branch additional. FIR C tap 5–8 cycles (two loads, multiply/add, index and loop; possible overlap). First order 10–20, biquad18–32 cycles per scalar channel. For expensive variable remainder or scalar div assume20–80 cycles per expression; actual helper may be outside this range. Common RV constant modulo strength reduction assumed; if CCES calls a library per modulo, replace cost after disassembly. Runtime integer-to-float coefficient normalization (ER weights, RV weights/127) assumes constant-divisor lowering; if it emits a software helper, add measured helper cost times actual call count (e.g. 30 dynamic divisions per ER core tick, 21/30/38 active RV output weights plus other variable K). These assumptions are deliberately explicit; don't treat current C upper estimate as safe scheduling bound.
 
-Optimized target assumes SHARC DAG circular addressing or proven single-wrap/remainder reduction, hoisted normalized weights, paired A/B state and SIMD where independent, parallel PM/DM loads, multifunction arithmetic, unrolled small loops and no allocation. For stereo64-tap return model 64 paired tap issues at1–2 cycles each +2 paired first-order stages at6–12 +12–32 overhead = **88–184 cycles/frame**, versus C 128 scalar taps*5–8 +4 first order*10–20 +12–24 = **692–1128**. Pairing is conditional on layout and instruction schedule; if scalar only, replace 64 by128 and 2 by4, re-evaluate. Shared coefficient broadcast and PM/DM bank conflicts need testing. For DL/ER/RV each row contains this return cost once. ER return adapter projected using existing common FIR and decoded first-order stages, not claimed implemented. FIR may be offloaded only if accelerator deadline allows (see below); no offload assumed in these return estimates.
+Optimized target assumes SHARC DAG circular addressing or proven single-wrap/remainder reduction, hoisted normalized weights, paired A/B state and SIMD where independent, parallel PM/DM loads, multifunction arithmetic, unrolled small loops and no allocation. For stereo64-tap return model 64 paired tap issues at1–2 cycles each +2 paired first-order stages at6–12 +12–32 overhead = **88–184 cycles/frame**, versus C 128 scalar taps*5–8 +4 first order*10–20 +12–24 = **692–1128**. Pairing is conditional on layout and instruction schedule; if scalar only, replace 64 by128 and 2 by4, re-evaluate. Shared coefficient broadcast and PM/DM bank conflicts need testing. For DL/RV each row contains this return cost once. ER uses only the FIR portion plus service (C652–1048, optimized76–160 cycles/frame), with no HPF/LPF stages on its return. FIR may be offloaded only if accelerator deadline allows (see below); no offload assumed in these return estimates.
 
 Half-rate core derivation (source-level ring R/W counts before compiler reuse, not instruction counts):
 
@@ -48,7 +48,7 @@ Half-rate core derivation (source-level ring R/W counts before compiler reuse, n
 | Module / scope | Status | C-reference cycles/frame E | C %400 | Optimized target cycles/frame P | Opt %400 | Opt %450 | Basis |
 |---|---|---:|---:|---:|---:|---:|---|
 | Delay | connected | 779–1363 | 9.35–16.36% | 121–259 | 1.45–3.11% | 1.29–2.76% | 3 source runtime remainder expressions; reverse/2 taps/both feedback filters, phase and fades |
-| ER | partial+return | 826–1368 | 9.91–16.42% | 145–302 | 1.74–3.62% | 1.55–3.22% | 30 weighted taps, 3 diffusers, ring masks; return reuse projected, not wired |
+| ER | connected | 786–1288 | 9.43–15.46% | 133–278 | 1.60–3.34% | 1.42–2.97% | 30 weighted taps, 3 diffusers; stereo FIR64 return only; capture/publish/mix |
 | RV Default | connected | 949–1610 | 11.38–19.31% | 215–423 | 2.57–5.07% | 2.29–4.51% | 16 combs +8 AP; includes short delay, predelay and fades |
 | RV Hall | connected | 1044–1841 | 12.53–22.09% | 240–491 | 2.87–5.89% | 2.55–5.24% | common rotating ring; source R/W count before compiler reuse, includes pre/post and fades |
 | RV Room | connected | 1064–1881 | 12.77–22.57% | 248–507 | 2.97–6.08% | 2.64–5.41% | common rotating ring; source R/W count before compiler reuse, includes pre/post and fades |
@@ -92,14 +92,14 @@ Example subset: Gate, Compressor, FL, PH8, 5-band EQ+HP/LP, six Preamp filter se
 
 | Scenario | Cycles/frame | CCLK load 400MHz | CCLK load 450MHz |
 |---|---:|---:|---:|
-| recovered subset C | 3391–6259 | 40.69–75.10% | 36.17–66.76% |
-| recovered subset optimized | 810–1729 | 9.71–20.75% | 8.63–18.44% |
-| optimized + illustrative external penalty 4..12/access + platform | 1332–3195 | 15.98–38.34% | 14.20–34.08% |
-| Full measured handler + optimized subset/ext (new dispatch extra) | 8333–9896 | 99.99–118.76% | 88.88–105.56% |
+| recovered subset C | 3351–6179 | 40.21–74.14% | 35.74–65.90% |
+| recovered subset optimized | 798–1705 | 9.57–20.46% | 8.51–18.19% |
+| optimized + illustrative external penalty 4..12/access + platform | 1320–3171 | 15.83–38.05% | 14.07–33.82% |
+| Full measured handler + optimized subset/ext (new dispatch extra) | 8321–9872 | 99.85–118.47% | 88.76–105.31% |
 | Full measured handler + CAB host service only (contention extra) | 7211–7241 | 86.54–86.90% | 76.92–77.24% |
-| Full 7000 goal + optimized subset/platform/ext | 8332–10195 | 99.98–122.34% | 88.87–108.75% |
-| Lite scalar planning + C subset/platform/ext | 11913–21725 | 142.96–260.69% | 127.07–231.73% |
-| Lite optimized planning + optimized subset/platform/ext | 3132–6695 | 37.58–80.34% | 33.40–71.41% |
+| Full 7000 goal + optimized subset/platform/ext | 8320–10171 | 99.83–122.05% | 88.74–108.49% |
+| Lite scalar planning + C subset/platform/ext | 11873–21645 | 142.48–259.73% | 126.65–230.87% |
+| Lite optimized planning + optimized subset/platform/ext | 3120–6671 | 37.43–80.05% | 33.27–71.16% |
 
 Full measured handler already includes existing platform work, so only incremental legacy subset and illustrative external stalls are added; new dispatch overhead, contention beyond model and remaining modules are extra. At 400MHz/48k the optimistic complete known subset is effectively at the raw deadline, not at a safe 10% reserve; at actual DEV_BOARD Fs even the lower scenario exceeds budget. Cabinet-only host service is projected10–40 cycles/frame (not including stalls), therefore a realistic first integration candidate with Full. Full7000 goal + subset/platform/ext row remains the earlier hypothetical isolated-kernel model, not measured handler. Lite optimized scenario remains conditional on unmeasured Lite and all optimization assumptions. Priority Cabinet accelerator test, then quantify incremental return FIR and other effects, optimize/measure Lite. Do not conclude full chain fits until measured worst-case combined callback and accelerator deadlines.
 
@@ -130,3 +130,7 @@ Baseline source: legacy-firmware-analysis `690fb53`; no DSP algorithm changes, n
 ## Preset capacity and accelerator implementation priority (owner decision)
 
 [Preset bank and accelerator plan](preset-memory.md): 32 MiB physical SDRAM on all three schematic variants; canonical Full N2P1 + 8192 float32 IR + 1 KiB =84348 bytes, all 100 Full slots use8.0441 MiB. Fixed 84 KiB slot option; separate 50 KiB staging and illustrative3.4427 MiB effect allowance. Keep hot working state in SRAM and qualify new external ranges, transfer/reset timing separately. Preserve Cabinet 8192 on FIRA as first Full coexistence test. IIRA is priority candidate for stationary parametric EQ/Preamp/Master/Presence cascades; benchmark B32 against core SIMD and under concurrent FIRA/NAM, preserve filter state/placement/latency. Short or dynamically modulated filters may favor core; IIRA timing is a separate resource, not assumed zero core/IO overhead. No row removed from core cost model until offload verified.
+
+## Stage7J — ER full return correction
+
+ER connected reference: 786–1288 estimated C / 133–278 optimized-target cycles per 48k frame (9.43–15.46% / 1.60–3.34% at400MHz). Removed four scalar or two paired first-order stages from ER only: original ISR126434..126462 calls FIR directly. Existing ring/SDRAM allowance unchanged. Known subset updated to 3351–6179 C / 798–1705 optimized before external/platform extras. No measured target cycles; disabled foreground skips ER core, FIR history still advances. See [Stage7J](er-port-reconstruction.md). Scenario table supersedes earlier rounded subtotal prose. FIRA Cabinet8192 and IIRA tone cascade recommendations unchanged.

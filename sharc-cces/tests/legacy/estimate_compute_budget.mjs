@@ -7,7 +7,7 @@ function buildBudget(){
  const row=(name,rate,ring,c,o,note,ext=0,scope="core")=>rows.push({name,rate,ring,c,o,note,ext,scope});
  const timed=(name,ring,coreC,coreO,note,ext=ring,scope="connected")=>row(name,24000,ring,add(half(coreC),retC,[12,30]),add(half(coreO),retO,[8,20]),note,ext,scope);
  timed("Delay",6,add([90,170],mul([20,80],3)),[50,110],"3 source runtime remainder expressions; reverse/2 taps/both feedback filters, phase and fades",7);
- timed("ER",48,add(mul([3,5],48),[100,180]),add(mul([1,2],48),[50,100]),"30 weighted taps, 3 diffusers, ring masks; return reuse projected, not wired",48,"partial+return");
+ row("ER",24000,48,add(half(add(mul([3,5],48),[100,180])),mul([5,8],128),[12,24],[12,30]),add(half(add(mul([1,2],48),[50,100])),mul([1,2],64),[12,32],[8,20]),"30 weighted taps, 3 diffusers; stereo FIR64 return only; capture/publish/mix",48,"connected");
  timed("RV Default",53,add(mul([20,36],16),mul([13,24],8),[45,90],[20,45]),add(mul([9,16],16),mul([6,12],8),[30,55],[15,30]),"16 combs +8 AP; includes short delay, predelay and fades",50);
  for(const [name,n] of [["Hall",96],["Room",104],["Plate",81],["Spring",99],["Gate",95],["Reverse",95]]){
   timed("RV "+name,n,add(mul([5,10],n),[180,360],[20,45]),add(mul([2,4],n),[80,160],[15,30]),"common rotating ring; source R/W count before compiler reuse, includes pre/post and fades",n+2);
