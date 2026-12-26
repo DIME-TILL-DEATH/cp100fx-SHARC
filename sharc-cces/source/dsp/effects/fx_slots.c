@@ -1,5 +1,5 @@
 #include "fx_common.h"
-#if CP100FX_FX_HOST_EXTENDED
+#if CP100FX_FX_SLOTS
 #include "kernels/legacy_compressor.h"
 #include "kernels/legacy_resonance_filter.h"
 #include "kernels/legacy_chorus.h"
@@ -10,7 +10,7 @@
 
 /* Two independent fixed-position slots. Each has one active algorithm;
  * parameter banks are retained per effect, even when it is not selected.
- * The former 64k LUTs are host qualification assets, not target allocation. */
+ * One shared compact interpolated LFO table, prepared before DMA. */
 #define BANKS 6u
 #define PARAMS 32u
 #define WORDS (1u+BANKS*PARAMS)
@@ -47,7 +47,6 @@ typedef struct {
     slot_state state;
 } slot;
 static slot pre,post;
-static float sine0[LEGACY_LFO_WORDS],sine1[LEGACY_LFO_WORDS],sine2[LEGACY_LFO_WORDS];
 static float window[2048];
 static int tables_ready;
 static unsigned index_of(unsigned k,unsigned p){return 1u+(k-1u)*PARAMS+p;}
@@ -142,7 +141,7 @@ static int slot_init(slot *s)
     for(k=1;k<=BANKS;k++)for(i=0;i<PARAMS;i++)
         s->raw[index_of(k,i)]=s->applied[index_of(k,i)]=defaults[k-1][i];
     if(!tables_ready){
-        legacy_make_lfo_tables(sine0,sine1,sine2,0);
+        legacy_lfo_prepare();
         legacy_chorus_make_window(window);tables_ready=1;
     }
     s->live=prepare(s);s->staged=s->live;return 1;
@@ -203,14 +202,14 @@ static fx_pair slot_tick(void *context,fx_pair x)
         float mono=.5f*a+.5f*b;
         if(c->c.ch.type==6u)s->state.ch.held_mod=.5f;
         legacy_chorus_pair y=legacy_chorus_tick(&s->state.ch,&c->c.ch,
-            (legacy_chorus_pair){mono,mono},sine0,sine1,sine2,window);
+            (legacy_chorus_pair){mono,mono},0,0,0,window);
         /* Original mono-to-stereo wet network, but don't collapse existing
          * stereo dry input in the post slot. */
         a=y.a+c->c.ch.dry*(a-mono);b=y.b+c->c.ch.dry*(b-mono);break;
     }
     case CP100FX_FX_FL:{
         mod_control *m=&c->c.mod;
-        a=legacy_flanger_tick(&s->state.fl[0],a,m->hp,m->step,m->width,m->delay,m->feedback,m->dry,m->wet,m->sine,sine0,1);
+        a=legacy_flanger_tick(&s->state.fl[0],a,m->hp,m->step,m->width,m->delay,m->feedback,m->dry,m->wet,m->sine,0,1);
         b=legacy_flanger_tick(&s->state.fl[1],b,m->hp,m->step,m->width,m->delay,m->feedback,m->dry,m->wet,m->sine,sine0,1);break;
     }
     case CP100FX_FX_PH:{

@@ -1,3 +1,5 @@
+#include "../dsp_fx.h"
+#if CP100FX_FX_SLOTS
 /* Research-only MONO reference. Function bodies preserved from the pinned
  * header-only reconstruction; see matching header and evidence docs. */
 #include "legacy_eq.h"
@@ -59,3 +61,7 @@ float legacy_eq_q(int8_t offset)
 {
     return offset <= 30 ? 0.7f+0.01f*(float)offset : 0.1f*((float)offset-20.0f);
 }
+
+#else
+typedef int legacy_eq_disabled;
+#endif

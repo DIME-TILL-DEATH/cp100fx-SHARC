@@ -1,3 +1,5 @@
+#include "../dsp_fx.h"
+#if CP100FX_FX_SLOTS
 /* Research-only MONO reference. Function bodies preserved from the pinned
  * header-only reconstruction; see matching header and evidence docs. */
 #include "legacy_dsp_utils.h"
@@ -119,3 +121,29 @@ void legacy_make_lfo_tables(float *sine0,float *sine1,float *sine2,float *bipola
         if(bipolar)bipolar[i]=s;
     }
 }
+
+/* Compact table spans the old 65536 index domain, including the endpoint.
+ * Only initialized before DMA. Linear interpolation preserves phase offsets
+ * and modulation shape without allocating four 65536-word tables. */
+#define LFO_BITS 10u
+#define LFO_SIZE (1u<<LFO_BITS)
+#define LFO_SHIFT (16u-LFO_BITS)
+static float lfo_table[LFO_SIZE+1u];
+void legacy_lfo_prepare(void)
+{
+    unsigned i;
+    const float step=0x1.922148p-14f;
+    for(i=0;i<=LFO_SIZE;i++)lfo_table[i]=sinf((float)(i<<LFO_SHIFT)*step);
+}
+float legacy_lfo_bipolar(unsigned index)
+{
+    unsigned i=index&65535u,k=i>>LFO_SHIFT;
+    float f=(float)(i&((1u<<LFO_SHIFT)-1u))*(1.f/(float)(1u<<LFO_SHIFT));
+    return lfo_table[k]+(lfo_table[k+1]-lfo_table[k])*f;
+}
+float legacy_lfo_normalized(unsigned index)
+{return .5f*(1.f+legacy_lfo_bipolar(index));}
+
+#else
+typedef int legacy_dsp_utils_disabled;
+#endif

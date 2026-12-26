@@ -20,8 +20,6 @@ typedef union {
     legacy_rv_port rv;
 } spatial_state;
 static spatial_state state;
-static float sine[LEGACY_DELAY_SINE_WORDS];
-static unsigned tables_ready;
 static void defaults(void)
 {
     static const unsigned d[14]={32,48,0,0,63,0,63,64,0,0,0,0,0,0};
@@ -66,7 +64,6 @@ static int init(void)
     unsigned i;
     fx_mailbox_init(&mb);defaults();
     for(i=0;i<WORDS;i++)applied[i]=raw[i];
-    if(!tables_ready){legacy_delay_make_sine(sine);tables_ready=1;}
     if(!configure())return -1;
     mode=staged_mode;return 1;
 }
@@ -115,7 +112,7 @@ static fx_pair tick(void *unused,fx_pair x)
         legacy_rv_pair dl={0,0},er={0,0},dry;
         float g=legacy_delay_port_dry(d);
         if(d->enabled){
-            if(!parity){d->io.send=(legacy_rv_pair){mono,mono};legacy_delay_port_foreground(d,sine);}
+            if(!parity){d->io.send=(legacy_rv_pair){mono,mono};legacy_delay_port_foreground(d,0);}
             dl=legacy_delay_port_return48(d);
         }
         dry=(legacy_rv_pair){x.l*g,x.r*g};

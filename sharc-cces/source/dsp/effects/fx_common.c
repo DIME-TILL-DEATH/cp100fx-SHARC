@@ -1,5 +1,5 @@
 #include "fx_common.h"
-#if CP100FX_FX_GATE || CP100FX_FX_HOST_EXTENDED
+#if CP100FX_FX_GATE || CP100FX_FX_SLOTS
 #include <float.h>
 #include <string.h>
 #define FX_FADE_SAMPLES 128u

@@ -1,3 +1,5 @@
+#include "../dsp_fx.h"
+#if CP100FX_FX_SLOTS
 /* Research-only MONO reference. Function bodies preserved from the pinned
  * header-only reconstruction; see matching header and evidence docs. */
 #include "legacy_resonance_filter.h"
@@ -113,3 +115,7 @@ int legacy_rf_process(legacy_rf_state *s,const legacy_rf_controls *c,float x,
 
 int legacy_rf_process_original(legacy_rf_state *s,const legacy_rf_controls *c,float x,float *out)
 {return legacy_rf_process(s,c,x,legacy_rf_original_random,0,out);}
+
+#else
+typedef int legacy_resonance_filter_disabled;
+#endif

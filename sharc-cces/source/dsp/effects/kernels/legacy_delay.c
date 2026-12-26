@@ -222,7 +222,7 @@ legacy_rv_pair legacy_delay_runtime_tick(legacy_delay_runtime *r,legacy_delay_st
 {
     r->phase+=r->step;if(r->phase>1)r->phase=0;
     unsigned i=(unsigned)(r->phase*65535.0f);
-    float pos=(float)s->forward+r->width*sine[i];unsigned k=(unsigned)pos;
+    float pos=(float)s->forward+r->width*(sine?sine[i]:legacy_lfo_normalized(i));unsigned k=(unsigned)pos;
     if(!r->hold){legacy_delay_result y=legacy_delay_core_tick(s,c,x,k,pos-k);r->raw_a=y.a;r->raw_b=y.b;}
     legacy_rv_pair y={r->raw_a*r->wet*r->tail,r->raw_b*r->wet*r->tail};
     if(legacy_time_normal_fade(&c->input_gain,&r->tail,enabled,tail_off))memset(s->ring,0,sizeof s->ring);

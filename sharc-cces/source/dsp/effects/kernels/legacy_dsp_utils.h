@@ -84,4 +84,8 @@ float legacy_mod_hpf_argument(uint8_t v);
  * Call outside audio; NULL skips unneeded tables. */
 #define LEGACY_LFO_WORDS 65536u
 void legacy_make_lfo_tables(float *sine0,float *sine1,float *sine2,float *bipolar);
+/* Shared compact LUT: call prepare once before any audio. Index wraps at 65536. */
+void legacy_lfo_prepare(void);
+float legacy_lfo_bipolar(unsigned index);
+float legacy_lfo_normalized(unsigned index);
 #endif

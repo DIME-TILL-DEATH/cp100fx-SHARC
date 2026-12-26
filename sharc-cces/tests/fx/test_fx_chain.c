@@ -27,7 +27,7 @@ static void set(unsigned id,unsigned p,unsigned v)
 {assert(cp100fx_dsp_set_parameter(id,p,v));}
 static void run(unsigned n)
 {while(n--){cp100fx_dsp_chain_service();block();}}
-#if CP100FX_FX_HOST_EXTENDED
+#if CP100FX_FX_SLOTS
 static void enable(unsigned id)
 {set(id,CP100FX_DSP_PARAM_ENABLE,1);run(4);assert(cp100fx_fx_status(id)==CP100FX_FX_ACTIVE);}
 #endif
@@ -62,7 +62,8 @@ static void gate(void)
     disable(id);
 }
 #endif
-#if CP100FX_FX_HOST_EXTENDED
+#if CP100FX_FX_SLOTS
+#include "../../source/dsp/effects/kernels/legacy_dsp_utils.h"
 static void tone(unsigned index)
 {
     unsigned i;for(i=0;i<32;i++){
@@ -73,6 +74,13 @@ static void tone(unsigned index)
 static void slots(void)
 {
     unsigned k,j,i,id=CP100FX_DSP_MODULE_FX_PRE;
+    float maxerr=0.f;
+    for(i=0;i<65536u;i++){
+        float expected=sinf((float)i*0x1.922148p-14f);
+        maxerr=fmaxf(maxerr,fabsf(legacy_lfo_bipolar(i)-expected));
+    }
+    printf("Compact LFO max error %.9g\n",(double)maxerr);
+    assert(maxerr<6.e-6f);
     for(k=CP100FX_FX_CM;k<=CP100FX_FX_EQ;k++){
         set(id,CP100FX_FX_PARAM_TYPE,k);
         constant(0,0);enable(id);
@@ -119,6 +127,8 @@ static void slots(void)
         cp100fx_dsp_chain_init(); /* exclusive host context only */
     }
 }
+#endif
+#if CP100FX_FX_HOST_EXTENDED
 static void spatial(void)
 {
     unsigned id=CP100FX_DSP_MODULE_SPATIAL,k,j,i;
@@ -195,10 +205,13 @@ int main(void)
 #else
     assert(!cp100fx_dsp_set_parameter(CP100FX_DSP_MODULE_GATE,0,1));
 #endif
+#if CP100FX_FX_SLOTS
+    slots();
+#endif
 #if CP100FX_FX_HOST_EXTENDED
-    slots();spatial();extended();
+    spatial();extended();
 #endif
     assert(cp100fx_dsp_output_invalid==0);
-    printf("FX profile gate=%d extended=%d PASS\n",CP100FX_FX_GATE,CP100FX_FX_HOST_EXTENDED);
+    printf("FX profile gate=%d slots=%d extended=%d PASS\n",CP100FX_FX_GATE,CP100FX_FX_SLOTS,CP100FX_FX_HOST_EXTENDED);
     return 0;
 }

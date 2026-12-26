@@ -1,3 +1,5 @@
+#include "../dsp_fx.h"
+#if CP100FX_FX_SLOTS
 /* Research-only MONO reference. Function bodies preserved from the pinned
  * header-only reconstruction; see matching header and evidence docs. */
 #include "legacy_phaser.h"
@@ -61,3 +63,7 @@ float legacy_phaser_center(uint8_t v) { return 0.99f*powf((127.0f-v)/127.0f,0.1f
 float legacy_phaser_width(uint8_t v) { return legacy_ctrl_n(v); }
 
 float legacy_phaser_feedback(uint8_t v) { return 0.9f*sqrtf(legacy_ctrl_n(v)); }
+
+#else
+typedef int legacy_phaser_disabled;
+#endif

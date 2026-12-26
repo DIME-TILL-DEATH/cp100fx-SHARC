@@ -1,3 +1,5 @@
+#include "../dsp_fx.h"
+#if CP100FX_FX_SLOTS
 /* Research-only MONO reference. Function bodies preserved from the pinned
  * header-only reconstruction; see matching header and evidence docs. */
 #include "legacy_chorus.h"
@@ -101,10 +103,13 @@ legacy_chorus_pair legacy_chorus_tick(legacy_chorus_state *s,const legacy_chorus
         a=c->type==1u?b:legacy_chorus_tap(s,c,s->held_mod);
     }else if(c->type<=4u){
         unsigned i=(unsigned)(s->phase*65535.0f);
-        float sum=legacy_chorus_tap(s,c,sine0[i])+legacy_chorus_tap(s,c,sine1[i]);
-        sum+=legacy_chorus_tap(s,c,sine2[i]);
+        float l0=sine0?sine0[i]:legacy_lfo_normalized(i);
+        float l1=sine1?sine1[i]:legacy_lfo_normalized(i+21845u);
+        float l2=sine2?sine2[i]:legacy_lfo_normalized(i+43690u);
+        float sum=legacy_chorus_tap(s,c,l0)+legacy_chorus_tap(s,c,l1);
+        sum+=legacy_chorus_tap(s,c,l2);
         b=.5f*sum;a=c->type==3u?b:-b;
-        s->held_mod=sine1[i];
+        s->held_mod=l1;
     }else if(c->type==5u){
         float p=s->phase,q=1.0f-p;
         b=legacy_chorus_detune_tap(s,p,win)+legacy_chorus_detune_tap(s,legacy_chorus_half_shift(p),win);
@@ -125,3 +130,7 @@ legacy_chorus_pair legacy_chorus_tick(legacy_chorus_state *s,const legacy_chorus
     s->cursor=(s->cursor-1u)&2047u;
     return y;
 }
+
+#else
+typedef int legacy_chorus_disabled;
+#endif

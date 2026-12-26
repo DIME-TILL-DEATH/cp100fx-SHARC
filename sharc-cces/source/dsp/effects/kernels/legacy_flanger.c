@@ -1,3 +1,5 @@
+#include "../dsp_fx.h"
+#if CP100FX_FX_SLOTS
 /* Research-only MONO reference. Function bodies preserved from the pinned
  * header-only reconstruction; see matching header and evidence docs. */
 #include "legacy_flanger.h"
@@ -11,7 +13,8 @@ float legacy_flanger_tick(legacy_flanger_state *s, float x,
     float in = legacy_first_order_tick(&s->hpf,hp,x);
     s->phase = legacy_mod_phase(s->phase,step);
     s->ring[s->cursor] = in + s->feedback_sample*feedback;
-    float lfo = sine ? table[(unsigned)(65535.0f*s->phase)] : legacy_mod_triangle(s->phase);
+    unsigned index=(unsigned)(65535.0f*s->phase);
+    float lfo = sine ? (table?table[index]:legacy_lfo_normalized(index)) : legacy_mod_triangle(s->phase);
     float offset = lfo*width;
     unsigned n = (unsigned)offset;
     float frac = offset-(float)n;
@@ -51,3 +54,7 @@ float legacy_flanger_step(uint8_t v) { return 0.0002f*legacy_ctrl_volume(v); }
 float legacy_flanger_width(uint8_t v) { return 1023.0f*legacy_ctrl_volume(v); }
 
 float legacy_flanger_feedback(uint8_t v) { return 0.9f*legacy_ctrl_n(v); }
+
+#else
+typedef int legacy_flanger_disabled;
+#endif

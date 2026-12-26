@@ -1,6 +1,7 @@
 /* Research-only MONO reference. Function bodies preserved from the pinned
  * header-only reconstruction; see matching header and evidence docs. */
 #include "legacy_tremolo.h"
+#include "legacy_dsp_utils.h"
 #include <string.h>
 
 
@@ -28,7 +29,8 @@ int legacy_tremolo_set(legacy_tremolo_state *s,unsigned pos,uint8_t v)
 
 float legacy_tremolo_sine(float p,float shape,const float *bipolar)
 {
-    float v=bipolar[(unsigned)(65535.0f*p)];
+    unsigned index=(unsigned)(65535.0f*p);
+    float v=bipolar?bipolar[index]:legacy_lfo_bipolar(index);
     return .5f*(1.0f+(1.0f+shape)*(v/(shape+fabsf(v))));
 }
 

@@ -23,4 +23,4 @@ Verifier `node sharc-cces/tests/fx/verify_legacy_route.mjs <MONO LDR>`: executed
 
 ## Migration decision
 
-Use existing 32-frame SPORT/DMA callback and one non-nested ISR from feature/dsp-module-framework. Fixed graph, no legacy B78D2 routing or output mux copied into production; all restored sound cores exposed through module descriptors or selectable slots. Host profile for audition and integration; Gate target opt-in only. See [integration](legacy-fx-integration.md). Future new preset ABI/transition management and resource admission separate; no protocol or clock change.
+Use existing 32-frame SPORT/DMA callback and one non-nested ISR from feature/dsp-module-framework. Fixed graph, no legacy B78D2 routing or output mux copied into production; all restored sound cores exposed through module descriptors or selectable slots. Host profile for audition and integration; Gate and compact PRE/POST target opt-in candidates. See [integration](legacy-fx-integration.md). Future new preset ABI/transition management and resource admission separate; no protocol or clock change.

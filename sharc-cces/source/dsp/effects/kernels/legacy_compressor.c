@@ -1,3 +1,5 @@
+#include "../dsp_fx.h"
+#if CP100FX_FX_SLOTS
 /* Research-only MONO reference. Function bodies preserved from the pinned
  * header-only reconstruction; see matching header and evidence docs. */
 #include "legacy_compressor.h"
@@ -74,3 +76,7 @@ float legacy_comp_release_coeff(uint8_t v)
 }
 
 float legacy_comp_threshold_argument(uint8_t v) { return -(24.0f+36.0f*sqrtf(legacy_ctrl_n(v))); }
+
+#else
+typedef int legacy_compressor_disabled;
+#endif

@@ -42,8 +42,6 @@ static float amp_taps[1024],amp_history[2][1024];
 static unsigned amp_cursor[2];
 static float cab_taps[8192],cab_history[2][8192];
 static unsigned cab_cursor[2],cab_count;
-static float bipolar[LEGACY_LFO_WORDS];
-static unsigned tables_ready;
 static const unsigned defaults[COUNT][WORDS]={
     {0,127,0,63,63,63}, /* PR */
     {32,0,80,0,0,0,0,0,0,0,0,0,0,0,0,0,8}, /* PA Flat */
@@ -102,7 +100,6 @@ static int unit_init(unsigned kind)
     fx_mailbox_init(&u->mb);u->kind=kind;
     for(i=0;i<WORDS;i++)u->raw[i]=u->applied[i]=defaults[kind][i];
     if(kind==CABINET)cab_count=0;
-    if(kind==TREMOLO&&!tables_ready){legacy_make_lfo_tables(0,0,0,bipolar);tables_ready=1;}
     u->live=prepare(u);u->staged=u->live;return 1;
 }
 static int unit_set(unit *u,unsigned p,unsigned v)
@@ -186,7 +183,7 @@ static fx_pair tick(void *context,fx_pair x)
         a=legacy_master_process(&u->state.master[0],&c->master,a);
         b=legacy_master_process(&u->state.master[1],&c->master,b);break;
     case TREMOLO:{
-        legacy_tremolo_pair y=legacy_tremolo_process(&u->state.tr,(legacy_tremolo_pair){a,b},bipolar);
+        legacy_tremolo_pair y=legacy_tremolo_process(&u->state.tr,(legacy_tremolo_pair){a,b},0);
         a=y.a;b=y.b;break;
     }
     case OUTPUT:a=legacy_output_clip(a);b=legacy_output_clip(b);break;

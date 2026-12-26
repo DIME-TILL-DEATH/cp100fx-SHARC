@@ -12,8 +12,10 @@ static const cp100fx_dsp_module_t *const modules[] = {
 #if CP100FX_FX_GATE
     &cp100fx_dsp_gate,
 #endif
-#if CP100FX_FX_HOST_EXTENDED
+#if CP100FX_FX_SLOTS
     &cp100fx_dsp_fx_pre,
+#endif
+#if CP100FX_FX_HOST_EXTENDED
     &cp100fx_dsp_preamp,
     &cp100fx_dsp_power_amp,
     &cp100fx_dsp_presence,
@@ -21,7 +23,11 @@ static const cp100fx_dsp_module_t *const modules[] = {
     &cp100fx_dsp_nam,
 #if CP100FX_FX_HOST_EXTENDED
     &cp100fx_dsp_cabinet,
+#endif
+#if CP100FX_FX_SLOTS
     &cp100fx_dsp_fx_post,
+#endif
+#if CP100FX_FX_HOST_EXTENDED
     &cp100fx_dsp_master_eq,
     &cp100fx_dsp_spatial,
     &cp100fx_dsp_tremolo,
@@ -63,8 +69,10 @@ void cp100fx_dsp_chain_service(void)
 #if CP100FX_FX_GATE
     cp100fx_fx_gate_service();
 #endif
-#if CP100FX_FX_HOST_EXTENDED
+#if CP100FX_FX_SLOTS
     cp100fx_fx_slots_service();
+#endif
+#if CP100FX_FX_HOST_EXTENDED
     cp100fx_fx_extended_service();
     cp100fx_fx_spatial_service();
 #endif
@@ -77,9 +85,11 @@ unsigned cp100fx_fx_status(unsigned module)
 #if CP100FX_FX_GATE
     if(module==CP100FX_DSP_MODULE_GATE)return cp100fx_fx_gate_status();
 #endif
-#if CP100FX_FX_HOST_EXTENDED
+#if CP100FX_FX_SLOTS
     if(module==CP100FX_DSP_MODULE_FX_PRE||module==CP100FX_DSP_MODULE_FX_POST)
         return cp100fx_fx_slots_status(module);
+#endif
+#if CP100FX_FX_HOST_EXTENDED
     if(module==CP100FX_DSP_MODULE_SPATIAL)return cp100fx_fx_spatial_status();
     return cp100fx_fx_extended_status(module);
 #endif

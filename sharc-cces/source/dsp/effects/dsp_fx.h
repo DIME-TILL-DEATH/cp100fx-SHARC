@@ -3,16 +3,19 @@
 #include "../dsp_chain.h"
 #include "../../config.h"
 
-/* Default build unchanged. Gate is the first target opt-in. The extended
- * profile is a host/listening qualification graph, not a real-time target. */
+/* Default build unchanged. Gate and compact PRE/POST slots are separate
+ * target candidates. Extended profile is host qualification only. */
 #ifndef CP100FX_FX_HOST_EXTENDED
 #define CP100FX_FX_HOST_EXTENDED 0
 #endif
 #ifndef CP100FX_FX_GATE
 #define CP100FX_FX_GATE CP100FX_FX_HOST_EXTENDED
 #endif
-#if CP100FX_FX_HOST_EXTENDED && !CP100FX_FX_GATE
-#error Extended FX qualification requires gate
+#ifndef CP100FX_FX_SLOTS
+#define CP100FX_FX_SLOTS CP100FX_FX_HOST_EXTENDED
+#endif
+#if CP100FX_FX_HOST_EXTENDED && (!CP100FX_FX_GATE || !CP100FX_FX_SLOTS)
+#error Extended FX qualification requires gate and slots
 #endif
 #if CP100FX_FX_HOST_EXTENDED && (defined(__ADSP21000__) || defined(__ADSP21489__) || defined(__ECC__))
 #error Extended FX requires a separate target memory and timing qualification
@@ -50,16 +53,18 @@ extern const cp100fx_dsp_module_t cp100fx_dsp_gate;
 void cp100fx_fx_gate_service(void);
 unsigned cp100fx_fx_gate_status(void);
 #endif
-#if CP100FX_FX_HOST_EXTENDED
+#if CP100FX_FX_SLOTS
 extern const cp100fx_dsp_module_t cp100fx_dsp_fx_pre,cp100fx_dsp_fx_post;
+void cp100fx_fx_slots_service(void);
+unsigned cp100fx_fx_slots_status(unsigned id);
+#endif
+#if CP100FX_FX_HOST_EXTENDED
 extern const cp100fx_dsp_module_t cp100fx_dsp_spatial;
 extern const cp100fx_dsp_module_t cp100fx_dsp_preamp,cp100fx_dsp_power_amp;
 extern const cp100fx_dsp_module_t cp100fx_dsp_presence,cp100fx_dsp_cabinet;
 extern const cp100fx_dsp_module_t cp100fx_dsp_master_eq,cp100fx_dsp_tremolo,cp100fx_dsp_output;
-void cp100fx_fx_slots_service(void);
 void cp100fx_fx_extended_service(void);
 void cp100fx_fx_spatial_service(void);
-unsigned cp100fx_fx_slots_status(unsigned id);
 unsigned cp100fx_fx_extended_status(unsigned id);
 unsigned cp100fx_fx_spatial_status(void);
 /* Exclusive, stopped DMA only. Host causal FIR, not FIRA. Copies taps.
