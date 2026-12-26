@@ -26,3 +26,5 @@ cc -std=c99 -O2 -Wall -Wextra -Werror -ffp-contract=off -Isharc-cces/source/lega
 ```
 
 [Compute](compute-budget.md): Gate18–40/8–18 C/optimized cycles/frame; CM190–560/75–195. Full slot model unchanged numeric estimates, updated evidence labels. No new large buffer. Remaining exact RF random sequence, compressor libm and control-helper parity, Preamp/PA/EQ/Cab runtime. All legacy modules remain in scope regardless of Full slot restrictions.
+
+Owner decision: Gate non-monotone detector and negative retrigger gain are separately tracked as LEG-002/003 in [potential defects](legacy-bugs.md). No algorithm change.

@@ -114,6 +114,13 @@ Stage7O: [Resonance Filter](resonance-filter-reconstruction.md), executable C co
 
 Stage7P: [Gate and Compressor](dynamics-port-reconstruction.md), full valid-wire adapters and existing sample kernels, 720 Gate states/2880 checks and210 CM states/420 checks max0 (CM log/exp abstracted), C host+sanitizers PASS1808 exact new local source copies + used identical helper definitions. Gate detector advances during ordinary bypass, reopening can leave negative gain (preserve, flag for production decision). CM pos4 Release, bypass freezes envelope. Estimates unchanged18–40/8–18 and190–560/75–195 C/optimized. Next RF RNG and EQ/Preamp/PA/Cab, no production changes.
 
+### Stage7Q — EQ and potential legacy defects
+
+
+Stage7Q: [DF-II cascade and parametric EQ](docs/legacy_firmware/eq-port-reconstruction.md), exact original state/packing loop 72 states/648 checks and ordinary post-cut route32/416, max0. ID9 gain/cuts/placement and ID22 signed controls, pre/post only moves 5 bands; cuts remain post, post history advances even bypassed. C host test source not yet compiled. Presence/Master/Preamp share DF-II helper, remaining routing/nonlinear/controls to close. [Potential defects](docs/legacy_firmware/legacy-bugs.md), owner prioritizes algorithm recovery over detailed budget. No production changes.
+
+**Решение владельца (2026-12-26):** сейчас приоритет — восстановление алгоритмов, не оптимизация и не детальный пересчёт A2 Full/Lite. Для новых модулей достаточно грубой инженерной оценки текущего/оптимизированного cycles/frame; подробные измерения, contention и slot enumeration qualification отложены. Фиксировать старые странности и потенциальные баги в [legacy-bugs.md](docs/legacy_firmware/legacy-bugs.md); не исправлять автоматически, кроме уже согласованного Delay HPF→LPF. Noise Gate: сброс детектора при non-increasing magnitude и отрицательный gain при retrigger отмечены отдельно. Продолжить все legacy модули.
+
 ## Сохранённый контекст интеграции NAM (из dev)
 
 > **Этап 1.** В основную сборку добавлены размещение A2-Full и конфигурация SDRAM. [Карта и проверка](docs/nam/production-memory.md). Сборки Debug, Release и SDRAM подтверждены владельцем. Обе MAP проверены. Инициализация SDRAM и тест 12789 слов на DEV_BOARD подтверждены. Повторный READY и SDCLK 100 МГц подтверждены. Открыты проверка DXE и [отложенная проверка холодного старта AK4621 через READY](docs/sharc-dsp.md). Изолированный результат ниже относится к предыдущему этапу.
