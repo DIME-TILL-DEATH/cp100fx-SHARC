@@ -29,3 +29,4 @@ Reverb Stage7D: executable mathematical references for types1..6 in [verify_reve
 [Compute budget](../../../docs/legacy_firmware/compute-budget.md): mandatory cost estimate for every new/updated module, current C vs optimized SHARC target, normalized cycles/frame48k. Distinguish measured from estimated and include memory/accelerator/transition constraints. Existing connected DL/RV ports, ER and other partial kernels costed separately; no new production integration.
 
 Stage7J: [ER port and send correction](../../../docs/legacy_firmware/er-port-reconstruction.md), legacy_time_ports.h. ID17 Mix/Size, FIR-only return, gating/mix/ramp, shared ER/RV cross-add. Original windows pass; new C test not yet compiled.
+Stage7K: [FL/PH wire ports](../../../docs/legacy_firmware/modulation-port-reconstruction.md), original restricted sample checks PASS, ID13/6 adapters, no new C build or ISR integration.

@@ -58,8 +58,8 @@ Half-rate core derivation (source-level ring R/W counts before compiler reuse, n
 | RV Reverse | connected | 1042–1836 | 12.50–22.03% | 239–489 | 2.86–5.87% | 2.54–5.22% | common rotating ring; source R/W count before compiler reuse, includes pre/post and fades |
 | Gate | partial | 18–40 | 0.22–0.48% | 8–18 | 0.10–0.22% | 0.09–0.19% | one gain detector; includes output multiply |
 | Compressor | partial | 190–560 | 2.28–6.72% | 75–195 | 0.90–2.34% | 0.80–2.08% | one log + exp per sample; optimized requires tested math implementation |
-| Flanger | partial | 45–90 | 0.54–1.08% | 20–45 | 0.24–0.54% | 0.21–0.48% | one mono core incl HPF, interpolation and ramp; LFO table in fast memory |
-| Phaser (8 sections) | partial | 99–177 | 1.19–2.12% | 44–88 | 0.53–1.06% | 0.47–0.94% | one mono core, max observed 4+v sections |
+| Flanger | wire core | 45–90 | 0.54–1.08% | 20–45 | 0.24–0.54% | 0.21–0.48% | one mono core incl HPF, interpolation and ramp; LFO table in fast memory |
+| Phaser (8 sections) | wire core | 99–177 | 1.19–2.12% | 44–88 | 0.53–1.06% | 0.47–0.94% | one mono core, max observed 4+v sections |
 | EQ (5 biquad + 2 first order) | projected | 110–200 | 1.32–2.40% | 45–85 | 0.54–1.02% | 0.48–0.91% | provisional cascade cost, mono |
 | Preamp (6 biquad only) | projected | 108–192 | 1.30–2.30% | 42–78 | 0.50–0.94% | 0.45–0.83% | only reconstructed tone sections, mono; excludes nonlinear path |
 | Master/Presence (per biquad) | projected | 18–32 | 0.22–0.38% | 7–13 | 0.08–0.16% | 0.07–0.14% | per section per channel; count/routing not closed |
@@ -134,3 +134,7 @@ Baseline source: legacy-firmware-analysis `690fb53`; no DSP algorithm changes, n
 ## Stage7J — ER full return correction
 
 ER connected reference: 786–1288 estimated C / 133–278 optimized-target cycles per 48k frame (9.43–15.46% / 1.60–3.34% at400MHz). Removed four scalar or two paired first-order stages from ER only: original ISR126434..126462 calls FIR directly. Existing ring/SDRAM allowance unchanged. Known subset updated to 3351–6179 C / 798–1705 optimized before external/platform extras. No measured target cycles; disabled foreground skips ER core, FIR history still advances. See [Stage7J](er-port-reconstruction.md). Scenario table supersedes earlier rounded subtotal prose. FIRA Cabinet8192 and IIRA tone cascade recommendations unchanged.
+
+## Stage7K — FL/PH wire cores
+
+FL ID13 and PH ID6 now have isolated sample ports and restricted original-window comparison. Current estimate unchanged: FL45–90 C /20–45 optimized cycles/frame; PH8 stages99–177 C /44–88 optimized. At400MHz/48k FL0.54–1.08% /0.24–0.54%; PH1.188–2.124% /0.528–1.056%. One mono invocation; shared sine table in fast memory assumed, additional external lookup stall separately. LED/PWM and parameter writes not in steady core estimates, ISR gate/placement still to integrate. Original interpreted instruction counts FL57–65, PH76–112 for post-HPF/phase windows with abbreviated calls/epilogues are not measured cycles. No CCLK claims from instruction counts. [Evidence](modulation-port-reconstruction.md).

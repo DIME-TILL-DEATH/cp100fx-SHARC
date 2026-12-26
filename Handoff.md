@@ -80,6 +80,10 @@
 
 [ER port](docs/legacy_firmware/er-port-reconstruction.md): ID17 Mix/Size, disabled foreground zero publish/core frozen, FIR64-only stereo 48k return, dry/mix and B78D8 conditional .0001 ramp. Both ER/RV sends add both Delay slots to each branch; corrected prior adapter, final mix unchanged. Original restricted windows 56 cases max 0; C tests updated but not built this session. Budget ER 786–1288/133–278 C/optimized cycles/frame (estimates). Next FL/PH original-window checks and adapters; no production changes. Preset/accelerator plan retained.
 
+### Stage7K — FL/PH sample windows and wire ports
+
+[Modulation ports](docs/legacy_firmware/modulation-port-reconstruction.md): 6 HPF/phase states, 8 FL +8 PH sample/ramp/feedback states, max0, FL full rings16384; sine lookup/epilogue abstracted, no LED path. ID13/ID6 0..7 adapters and host test source, C build not run here. FL45–90/20–45, PH8 99–177/44–88 C/optimized cycles/frame estimates. Next Chorus, Tremolo/RF; preset/accelerator plan and production unchanged.
+
 ## Сохранённый контекст интеграции NAM (из dev)
 
 > **Этап 1.** В основную сборку добавлены размещение A2-Full и конфигурация SDRAM. [Карта и проверка](docs/nam/production-memory.md). Сборки Debug, Release и SDRAM подтверждены владельцем. Обе MAP проверены. Инициализация SDRAM и тест 12789 слов на DEV_BOARD подтверждены. Повторный READY и SDCLK 100 МГц подтверждены. Открыты проверка DXE и [отложенная проверка холодного старта AK4621 через READY](docs/sharc-dsp.md). Изолированный результат ниже относится к предыдущему этапу.

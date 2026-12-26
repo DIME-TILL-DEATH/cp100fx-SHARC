@@ -14,8 +14,8 @@ function buildBudget(){
  }
  row("Gate",48000,0,[18,40],[8,18],"one gain detector; includes output multiply",0,"partial");
  row("Compressor",48000,0,add(mul([80,250],2),[30,60]),add(mul([30,80],2),[15,35]),"one log + exp per sample; optimized requires tested math implementation",0,"partial");
- row("Flanger",48000,0,[45,90],[20,45],"one mono core incl HPF, interpolation and ramp; LFO table in fast memory",0,"partial");
- row("Phaser (8 sections)",48000,0,add([35,65],mul([8,14],8)),add([20,40],mul([3,6],8)),"one mono core, max observed 4+v sections",0,"partial");
+ row("Flanger",48000,0,[45,90],[20,45],"one mono core incl HPF, interpolation and ramp; LFO table in fast memory; ID13 adapter",0,"wire core");
+ row("Phaser (8 sections)",48000,0,add([35,65],mul([8,14],8)),add([20,40],mul([3,6],8)),"one mono core, max observed 4+v sections; ID6 adapter",0,"wire core");
  row("EQ (5 biquad + 2 first order)",48000,0,add(mul([18,32],5),mul([10,20],2)),add(mul([7,13],5),mul([5,10],2)),"provisional cascade cost, mono",0,"projected");
  row("Preamp (6 biquad only)",48000,0,mul([18,32],6),mul([7,13],6),"only reconstructed tone sections, mono; excludes nonlinear path",0,"projected");
  row("Master/Presence (per biquad)",48000,0,[18,32],[7,13],"per section per channel; count/routing not closed",0,"projected");
