@@ -41,3 +41,5 @@ Destination E44D0 is contiguous with data used around E44B8/E44D0 in audio initi
 ## Stages5/6A — active accelerator use
 
 [FIR/IR reconstruction](fir-ir-reconstruction.md) confirms E44D0..E48CF as 1024-coefficient FIR channel B, descriptor E000E and 1047-word input ring E40A0, 24-sample output E44B8. Amp sample published B7E02, staged B7B40, prior result B7DF4. Independent of two 4096-tap cabinet channels. Actual sample impulse alignment, Flat and alternate dry route latency and exact type2/3 coefficient scaling remain open. No target execution.
+
+Stage7R: [Preamp nonlinear and Amp bank selection](preamp-port-reconstruction.md): six DF-II sections in memory order, input Gain, asymmetric clipping (positive .21697 / negative -.7117 threshold), output Volume and monitor; 84 original states/168 comparisons max0 (division abstracted), ID26 adapter. All23 ID23 bank cases checked including 2048 scaled words (types2/3 all1.5) and Flat no-copy; 23552 word comparisons exact. C test source not compiled. PA/cab full route, Master/Presence, exact RNG remain open. Rough Preamp135–300/55–120 cycles, no detailed budget recalculation.

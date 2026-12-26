@@ -121,6 +121,11 @@ Stage7Q: [DF-II cascade and parametric EQ](docs/legacy_firmware/eq-port-reconstr
 
 **Решение владельца (2026-12-26):** сейчас приоритет — восстановление алгоритмов, не оптимизация и не детальный пересчёт A2 Full/Lite. Для новых модулей достаточно грубой инженерной оценки текущего/оптимизированного cycles/frame; подробные измерения, contention и slot enumeration qualification отложены. Фиксировать старые странности и потенциальные баги в [legacy-bugs.md](docs/legacy_firmware/legacy-bugs.md); не исправлять автоматически, кроме уже согласованного Delay HPF→LPF. Noise Gate: сброс детектора при non-increasing magnitude и отрицательный gain при retrigger отмечены отдельно. Продолжить все legacy модули.
 
+### Stage7R — Preamp and Amp banks
+
+
+Stage7R: [Preamp nonlinear and Amp bank selection](docs/legacy_firmware/preamp-port-reconstruction.md): six DF-II sections in memory order, input Gain, asymmetric clipping (positive .21697 / negative -.7117 threshold), output Volume and monitor; 84 original states/168 comparisons max0 (division abstracted), ID26 adapter. All23 ID23 bank cases checked including 2048 scaled words (types2/3 all1.5) and Flat no-copy; 23552 word comparisons exact. C test source not compiled. PA/cab full route, Master/Presence, exact RNG remain open. Rough Preamp135–300/55–120 cycles, no detailed budget recalculation.
+
 ## Сохранённый контекст интеграции NAM (из dev)
 
 > **Этап 1.** В основную сборку добавлены размещение A2-Full и конфигурация SDRAM. [Карта и проверка](docs/nam/production-memory.md). Сборки Debug, Release и SDRAM подтверждены владельцем. Обе MAP проверены. Инициализация SDRAM и тест 12789 слов на DEV_BOARD подтверждены. Повторный READY и SDCLK 100 МГц подтверждены. Открыты проверка DXE и [отложенная проверка холодного старта AK4621 через READY](docs/sharc-dsp.md). Изолированный результат ниже относится к предыдущему этапу.
