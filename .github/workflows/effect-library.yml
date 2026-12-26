@@ -1,0 +1,14 @@
+name: Standalone effect library
+on:
+  push:
+    branches: [feature/dsp-effect-library]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  independent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make -C sharc-cces/effect-library test
+      - run: make -C sharc-cces/effect-library sanitize
