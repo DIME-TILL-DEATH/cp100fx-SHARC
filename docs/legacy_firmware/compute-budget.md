@@ -12,18 +12,20 @@ Owner decision: every reconstructed processing module must have a compute-cost e
 
 Budget = CCLK/Fs; percent = 100*C_frame/(CCLK/Fs). Cycles per 32-frame block = 32*C_frame.
 
-| Clock/Fs | Available cycles/frame | Available cycles/32 frames | A2 Full avg % | Raw spare, worst measured Full cycles/frame |
-|---|---:|---:|---:|---:|
-| 400 MHz / 48000 Hz | 8333.333 | 266666.667 | 98.656 | 111.490 |
-| 450 MHz / 48000 Hz | 9375.000 | 300000.000 | 87.695 | 1153.156 |
-| 400 MHz / 48828.125 Hz | 8192.000 | 262144.000 | 100.359 | -29.844 |
-| 450 MHz / 48828.125 Hz | 9216.000 | 294912.000 | 89.208 | 994.156 |
+| Clock/Fs | Available cycles/frame | Available cycles/32 frames | Current measured Full handler peak % | Raw spare cycles/frame | Spare to 10% reserve cycles/frame (before untimed dispatcher) |
+|---|---:|---:|---:|---:|---:|
+| 400 MHz / 48000 Hz | 8333.333 | 266666.667 | 86.416 | 1131.958 | 298.625 |
+| 450 MHz / 48000 Hz | 9375.000 | 300000.000 | 76.815 | 2173.625 | 1236.125 |
+| 400 MHz / 48828.125 Hz | 8192.000 | 262144.000 | 87.907 | 990.625 | 171.406 |
+| 450 MHz / 48828.125 Hz | 9216.000 | 294912.000 | 78.140 | 2014.625 | 1093.000 |
 
 DEV_BOARD configured Fs=25 MHz/512=48828.125 Hz; MONO/STEREO nominal48 kHz ([config](../../sharc-cces/source/cp100fx_config.h)). Fitted DEV_BOARD D2 -4B 400 MHz grade, 400 MHz inferred in prior board SDRAM report; [memory report](../nam/production-memory.md). 450 MHz only for a suitable speed grade, PLL, voltage and board timing; do not overclock -4B. Legacy LDR 442.368 MHz estimate is not a new-board clock recommendation. No clock changes.
 
 ## NAM baselines
 
-A2 Full **M (isolated Cycle Accurate Simulator)**: CCES2.12.1 Release ADSP-21489, 40 blocks, IRQ masked, synthetic model, wrapper included. Avg 263084 cycles/32 = 8221.375; max 263099/32 = 8221.84375. See [verified Full result](../nam/a2-full-sharc-plan.md). The historic scalar Full 52933 cycles/frame is a separate retired-performance baseline, not a real-time option. 7000 is an existing optimization **goal**, not an attained result. Clock table assumes same cycle count when projecting to other clocks; DMA/SDRAM contention and actual board behavior may change it.
+A2 Full **M (current hardware handler)**: [dev pinned 0d772f8 audio ISR report](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/blob/0d772f8e36e10186d453fc68922d76080e070ba9/docs/nam/audio-isr.md). Folded-only, one mono trained amp_cab capture, Release, DEV_BOARD 400MHz /48828.125Hz, internal SRAM, 32 frames. Conservative observed near-return peak across both runs230444 cycles/block =7201.375 cycles/frame; long warm restart1125746 blocks, max230414, zero observed deadline/DMA/MODE1/clip counters. First run had a single DMA/entry anomaly, not reproduced. Existing audio unpack/pack, DMA observation and publisher included, vector/dispatcher/prologue/epilogue/final publication not fully measured. Not WCET or arbitrary-model proof. Raw spare31700 cycles/block; at 10% reserve allow ≤5485 additional measured cycles/block (171.40625/frame) less untimed overhead. At nominal48k, projection raw spare1131.958/frame, 10% spare298.625/frame. Do not double-count existing platform cost in combined scenarios. The baked model already includes cabinet; separate IR intended for amp-only captures.
+
+Historical A2 Full **M (isolated Cycle Accurate Simulator)**: CCES2.12.1 Release ADSP-21489, 40 blocks, IRQ masked, synthetic model, wrapper included. Avg 263084 cycles/32 = 8221.375; max 263099/32 = 8221.84375. See [verified Full result](../nam/a2-full-sharc-plan.md). The historic scalar Full 52933 cycles/frame is a separate retired-performance baseline, not a real-time option. 7000 is an existing optimization **goal**, not an attained result. Current clock table uses the newer hardware handler peak, projecting unchanged cycle count across clock/Fs variants only; contention and actual board behavior may change it. 7000 remains a separate optimization goal, not an attained handler result.
 
 A2 Lite **P**: [shape and scalar implementation](../nam/a2-lite-math-mapping.md), [scalar source](../../sharc-cces/source/nam/nam_a2_scalar.c). No Lite CCES or hardware cycle result found in retained docs. 23 layers, sum kernels156, 3 channels: 1404 conv products +198 residual products (22 active residuals) +69 mixin +48 head +3 rechannel +1 scale =1723 weighted multiplications/frame. Full: 11713 by same count. Bias, activations, head accumulation, ring management and loop overhead additional. Weights1871 versus12146 include unused final residual stream weights, biases and scale; not a direct cycle count. 1723/11713 =14.71%. Full scalar 52933 times ratio is ~7787, but loops fixed per layer and three-channel packing differ. **8k–14k cycles/frame** is an explicit scalar planning bracket, not measured nor a bound. Optimized Lite bracket **1800–3500** cycles/frame assumes approximately 0.8–1.5 cycles per weighted multiply with accumulation/address work plus 18–40 cycles/layer fixed overhead (rounded; activation/head work must be confirmed). Three channels cannot use existing even-channel Full kernel unchanged. Test scalar unrolled 3x3, paired outputs plus scalar third, and frame-parallel schedule; verify against Core. These are engineering scenarios only; actual results may fall outside.
 
@@ -93,12 +95,28 @@ Example subset: Gate, Compressor, FL, PH8, 5-band EQ+HP/LP, six Preamp filter se
 | recovered subset C | 3391–6259 | 40.69–75.10% | 36.17–66.76% |
 | recovered subset optimized | 810–1729 | 9.71–20.75% | 8.63–18.44% |
 | optimized + illustrative external penalty 4..12/access + platform | 1332–3195 | 15.98–38.34% | 14.20–34.08% |
-| Full current + optimized subset/platform/ext | 9553–11417 | 114.64–137.00% | 101.90–121.78% |
+| Full measured handler + optimized subset/ext (new dispatch extra) | 8333–9896 | 99.99–118.76% | 88.88–105.56% |
+| Full measured handler + CAB host service only (contention extra) | 7211–7241 | 86.54–86.90% | 76.92–77.24% |
 | Full 7000 goal + optimized subset/platform/ext | 8332–10195 | 99.98–122.34% | 88.87–108.75% |
 | Lite scalar planning + C subset/platform/ext | 11913–21725 | 142.96–260.69% | 127.07–231.73% |
 | Lite optimized planning + optimized subset/platform/ext | 3132–6695 | 37.58–80.34% | 33.40–71.41% |
 
-A2 Full measured max + even optimistic optimized subset/platform/external example exceeds both 48k budgets; missing modules add load. Full7000 goal is still virtually no raw margin at400MHz in low scenario; at450MHz optimistic scenario just meets 10% reserve, leaving only106 cycles/frame inside it for missing work. For 400MHz, after modeled optimized subset/platform/external, allowed NAM at 90% budget =4305–6168.5 cycles/frame, before CH/TR/RF and unmodeled work. At450MHz corresponding5242.5–7106. Lite optimized scenario leaves raw margin1638–5202 cycles/frame at400MHz; with 10% reservation805–4368.5; conditional on unmeasured Lite and all optimization assumptions. A2 Lite current scalar bracket alone may exceed deadline. Priority optimize/measure Lite and return FIR; do not conclude full chain fits until measured worst-case combined callback and accelerator deadlines.
+Full measured handler already includes existing platform work, so only incremental legacy subset and illustrative external stalls are added; new dispatch overhead, contention beyond model and remaining modules are extra. At 400MHz/48k the optimistic complete known subset is effectively at the raw deadline, not at a safe 10% reserve; at actual DEV_BOARD Fs even the lower scenario exceeds budget. Cabinet-only host service is projected10–40 cycles/frame (not including stalls), therefore a realistic first integration candidate with Full. Full7000 goal + subset/platform/ext row remains the earlier hypothetical isolated-kernel model, not measured handler. Lite optimized scenario remains conditional on unmeasured Lite and all optimization assumptions. Priority Cabinet accelerator test, then quantify incremental return FIR and other effects, optimize/measure Lite. Do not conclude full chain fits until measured worst-case combined callback and accelerator deadlines.
+
+### Cabinet with folded Full (dev baseline)
+
+The 21489 FIRA has four MAC units at PCLK, 1024-word local coefficient and delay memories; long float FIR uses multi-iteration, not a 4096/8192-word local memory. [ADI datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/adsp-21483_21486_21487_21488_21489.pdf), [HRM FIR chapter](https://www.analog.com/media/en/dsp-documentation/processor-manuals/adsp1802-hardware-reference-manual-ug-2330.pdf). At CCLK400/PCLK200MHz:
+
+| Mono cabinet | Ideal occupancy at 48k / DEV_BOARD | Ideal arithmetic time, 32 frames | Illustrative transfer+arithmetic time | Legacy-like SRAM words (32-frame windows) |
+|---|---:|---:|---:|---:|
+| 4096 | 24.58% / 25.00% | 163.84 us | 248.02 us | 8255 |
+| 8192 | 49.15% / 50.00% | 327.68 us | 496.04 us | 16510 |
+
+Illustrative timing uses the older ADSP-2146x [ADI worked throughput model](https://www.analog.com/en/resources/technical-articles/hardware-accelerators-sharc.html): 49+4N+B*(N/4+2) PCLK per 1024-tap chunk, B32; inferred per-sample term from published 512-tap example. Multiply by 4 or8 chunks; this is a sensitivity scenario, not the exact ADSP-21489 multi-iteration formula, a measured duration or guaranteed upper bound. Partial accumulation, DMA reload/restart, bus arbitration, wait states and descriptor layout can change it. Actual DEV_BOARD block655.36us. Parallel pipeline must consume previous FIR output while accelerator processes already-published NAM block, not run FIR synchronously after nearly full NAM block; add at least one 32-frame pipeline stage (~0.655ms at DEV_BOARD, 0.667ms at48k) and verify full latency/ownership. Two independent 8192-tap stereo cabinets exceed ideal FIRA arithmetic capacity on DEV_BOARD, whereas mono cabinet before stereo effects costs one convolution. Do not add a separate IR to existing amp_cab capture by default.
+
+SRAM: [dev pinned MAP report](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/blob/0d772f8e36e10186d453fc68922d76080e070ba9/docs/nam/production-memory.md) free5804 words in Block2 rest with baked model, estimated18443 without baked fixture,31232 with cold staging moved to qualified SDRAM. A legacy-style 4096 section needs4096 coefficients+4127 input history+32 output=8255 words before descriptors/alignment/double buffering; two sections16510, leaving1933 words in 18443-word estimate before extras. Actual 24-frame legacy geometry and second-half alignment must be adapted and impulse-verified, not copied blindly. Keep NAM hot pools intact; plan dedicated SRAM bank placement and qualify cold staging separately. No new external hot-data claim.
+
+Acceptance: measure FIRA completion time both alone and under full NAM load, max_handler_cycles delta and DMA/IRQ fault counters; inspect MAP; impulse test 4096 then8192 full FIR including split alignment; no busy-wait in audio ISR. Budget target measured added work <5485 cycles/block minus dispatcher overhead at current DEV_BOARD 10% reserve. Do not assume the previous 10–40 cycles/frame service estimate includes bank contention.
 
 ## Measurement gates to add as modules are finished
 
