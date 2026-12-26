@@ -86,7 +86,9 @@ static void slots(void)
     for(k=CP100FX_FX_CM;k<=CP100FX_FX_EQ;k++){
         set(id,CP100FX_FX_PARAM_TYPE,k);
         constant(0,0);enable(id);
+        #if !CP100FX_FX_HOST_EXTENDED
         assert(!cp100fx_dsp_set_parameter(id,CP100FX_FX_PARAM_TYPE,k));
+        #endif
         for(j=0;j<64;j++){
             tone(j);run(1);
             for(i=0;i<32;i++)assert(ol[i]>=-8388608&&ol[i]<=8388607);
@@ -222,6 +224,62 @@ static void spatial(void)
         disable(id);
     }
 }
+static void resource_preset(void)
+{
+    const unsigned cab=CP100FX_DSP_MODULE_CABINET,pre=CP100FX_DSP_MODULE_FX_PRE;
+    float one=1.f,half=.5f,quarter=.25f;
+    unsigned token,stale,j,i;
+    cp100fx_dsp_chain_init();constant(1048576,-524288);
+    /* Stage first IR, no implicit activation. */
+    token=cp100fx_fx_cabinet_stage(&one,1);assert(token);
+    assert(!cp100fx_dsp_set_parameter(cab,0,1));
+    {
+        cp100fx_dsp_preset_param first[]={{cab,0,1},{cab,CP100FX_FX_PARAM_IR_TOKEN,token}};
+        assert(cp100fx_dsp_preset_submit(20,first,2));
+        assert(cp100fx_fx_status(cab)==CP100FX_FX_OFF);
+        run(4);assert(cp100fx_dsp_preset_applied()==20&&cp100fx_fx_status(cab)==CP100FX_FX_ACTIVE);
+        dry();
+    }
+    stale=cp100fx_fx_cabinet_stage(&quarter,1);assert(stale);
+    token=cp100fx_fx_cabinet_stage(&half,1);assert(token&&token!=stale);
+    {
+        cp100fx_dsp_preset_param wrong={cab,CP100FX_FX_PARAM_IR_TOKEN,stale};
+        cp100fx_dsp_preset_param next={cab,CP100FX_FX_PARAM_IR_TOKEN,token};
+        assert(!cp100fx_dsp_preset_submit(21,&wrong,1));
+        block();dry();
+        assert(cp100fx_dsp_preset_submit(22,&next,1));
+        assert(!cp100fx_fx_cabinet_stage(&quarter,1));
+        for(j=0;j<4;j++){
+            block();
+            for(i=0;i<32;i++){
+                unsigned n=j*32+i+1;
+                /* Fixed taps, exact linear output crossfade. */
+                assert(ol[i]==1048576-(int)(4096u*n));
+                assert(orr[i]==-524288+(int)(2048u*n));
+            }
+            if(j<3)assert(!cp100fx_fx_cabinet_stage(&quarter,1));
+        }
+        assert(cp100fx_dsp_preset_applied()==22);
+        block();assert(ol[31]==524288&&orr[31]==-262144);
+        assert(cp100fx_fx_cabinet_stage(&quarter,1));
+    }
+    disable(cab);
+    set(pre,CP100FX_FX_PARAM_TYPE,CP100FX_FX_EQ);
+    constant(0,0);enable(pre);
+    {
+        cp100fx_dsp_preset_param swap[]={{pre,CP100FX_FX_PARAM_TYPE,CP100FX_FX_CH},
+            {pre,CP100FX_FX_SLOT_PARAM(CP100FX_FX_CH,4),2}};
+        assert(cp100fx_dsp_preset_submit(23,swap,2));
+        tone(0);block();assert(cp100fx_dsp_preset_applied()==23);
+        assert(!cp100fx_dsp_set_parameter(pre,CP100FX_FX_PARAM_TYPE,CP100FX_FX_PH));
+        for(j=0;j<3;j++){tone(j+1);block();}
+        assert(cp100fx_dsp_set_parameter(pre,CP100FX_FX_PARAM_TYPE,CP100FX_FX_PH));
+        run(4);assert(cp100fx_fx_status(pre)==CP100FX_FX_ACTIVE);
+        disable(pre);
+    }
+    cp100fx_dsp_chain_init();
+    puts("Inactive IR and live slot resource transaction PASS");
+}
 static void extended(void)
 {
     static float taps[8192];
@@ -319,7 +377,7 @@ int main(void)
     slots();
 #endif
 #if CP100FX_FX_HOST_EXTENDED
-    delay_heads();tails();spatial();extended();
+    delay_heads();tails();spatial();extended();resource_preset();
 #endif
     assert(cp100fx_dsp_output_invalid==0);
     printf("FX profile gate=%d slots=%d extended=%d PASS\n",CP100FX_FX_GATE,CP100FX_FX_SLOTS,CP100FX_FX_HOST_EXTENDED);

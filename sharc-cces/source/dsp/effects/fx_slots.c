@@ -44,7 +44,13 @@ typedef struct {
     unsigned applied[WORDS];
     volatile slot_control staged;
     slot_control live;
-    slot_state state;
+    slot_state state[CP100FX_FX_HOST_EXTENDED?2:1];
+    volatile unsigned active_state,staged_state;
+#if CP100FX_FX_HOST_EXTENDED
+    slot_control old;
+    unsigned old_state;
+    volatile unsigned transition;
+#endif
 } slot;
 static slot pre,post;
 static float window[2048];
@@ -144,23 +150,33 @@ static int slot_init(slot *s)
         legacy_lfo_prepare();
         legacy_chorus_make_window(window);tables_ready=1;
     }
+    s->active_state=s->staged_state=0;
+#if CP100FX_FX_HOST_EXTENDED
+    s->transition=0;
+#endif
     s->live=prepare(s);s->staged=s->live;return 1;
 }
-static void slot_reset_state(slot *s,unsigned kind)
+static void slot_reset_state(slot_state *state,unsigned kind)
 {
-    memset(&s->state,0,sizeof s->state);
-    if(kind==CP100FX_FX_CM)legacy_compressor_reset(&s->state.cm);
-    if(kind==CP100FX_FX_RF)s->state.rf[0].seed=s->state.rf[1].seed=1u;
-    if(kind==CP100FX_FX_CH){s->state.ch.ramp=1.f;s->state.ch.held_mod=.5f;}
-    if(kind==CP100FX_FX_FL)s->state.fl[0].ramp=s->state.fl[1].ramp=1.f;
-    if(kind==CP100FX_FX_PH)s->state.ph[0].ramp=s->state.ph[1].ramp=1.f;
+    memset(state,0,sizeof *state);
+    if(kind==CP100FX_FX_CM)legacy_compressor_reset(&state->cm);
+    if(kind==CP100FX_FX_RF)state->rf[0].seed=state->rf[1].seed=1u;
+    if(kind==CP100FX_FX_CH){state->ch.ramp=1.f;state->ch.held_mod=.5f;}
+    if(kind==CP100FX_FX_FL)state->fl[0].ramp=state->fl[1].ramp=1.f;
+    if(kind==CP100FX_FX_PH)state->ph[0].ramp=state->ph[1].ramp=1.f;
 }
 static int slot_validate(slot *s,unsigned p,unsigned v)
 {
     unsigned k,i;
     if(s->mb.status==CP100FX_FX_FAULT)return 0;
     if(p==CP100FX_DSP_PARAM_ENABLE)return v<=1;
-    if(p==CP100FX_FX_PARAM_TYPE)return v>=1&&v<=BANKS&&fx_is_stopped(&s->mb);
+    if(p==CP100FX_FX_PARAM_TYPE){
+#if CP100FX_FX_HOST_EXTENDED
+        return v>=1&&v<=BANKS&&!s->transition&&s->mb.published==s->mb.consumed;
+#else
+        return v>=1&&v<=BANKS&&fx_is_stopped(&s->mb);
+#endif
+    }
     if(p<16||p>=16+BANKS*PARAMS)return 0;
     k=(p-16)/PARAMS+1;i=(p-16)%PARAMS;
     return valid(k,i,v);
@@ -181,8 +197,10 @@ static void slot_rollback(unsigned id)
 {
     slot *s=slot_for(id);
     /* Only type preparation can reset a state, and only while OFF. */
-    if(s->staged.kind!=s->live.kind)slot_reset_state(s,s->live.kind);
-    s->staged=s->live;
+    #if !CP100FX_FX_HOST_EXTENDED
+    if(s->staged.kind!=s->live.kind)slot_reset_state(&s->state[s->active_state],s->live.kind);
+#endif
+    s->staged_state=s->active_state;s->staged=s->live;
 }
 int cp100fx_fx_slots_view(unsigned id,fx_control_view *v)
 {
@@ -197,33 +215,37 @@ static void slot_service(slot *s)
     if(!fx_can_publish(&s->mb))return;
     for(i=0;i<WORDS;i++)if(s->raw[i]!=s->applied[i])changed=1;
     if(!changed)return;
-    /* Type request was accepted only at acknowledged OFF; ISR cannot
-     * access state until this service publishes a new enable. */
+    s->staged_state=s->active_state;
     if(s->raw[0]!=s->applied[0]){
+#if CP100FX_FX_HOST_EXTENDED
+        if(s->transition)return;
+        s->staged_state^=1u;
+#else
         if(s->mb.status!=CP100FX_FX_OFF||s->mb.staged_enable)return;
-        slot_reset_state(s,s->raw[0]);
+#endif
+        slot_reset_state(&s->state[s->staged_state],s->raw[0]);
     }
     s->staged=prepare(s);
     for(i=0;i<WORDS;i++)s->applied[i]=s->raw[i];
     fx_publish(&s->mb);
 }
-static fx_pair slot_tick(void *context,fx_pair x)
+static fx_pair slot_tick_one(slot_state *state,slot_control *c,fx_pair x)
 {
-    slot *s=context;slot_control *c=&s->live;float a=x.l,b=x.r;
+    float a=x.l,b=x.r;
     switch(c->kind){
     case CP100FX_FX_CM:{
         float peak=fmaxf(fabsf(a),fabsf(b));
-        float y=legacy_compressor_process(&s->state.cm,&c->c.cm,peak,1);
+        float y=legacy_compressor_process(&state->cm,&c->c.cm,peak,1);
         float g=peak>1.e-20f?y/peak:0.f;
         a*=g;b*=g;break;
     }
     case CP100FX_FX_RF:
-        (void)legacy_rf_process_original(&s->state.rf[0],&c->c.rf,a,&a);
-        (void)legacy_rf_process_original(&s->state.rf[1],&c->c.rf,b,&b);break;
+        (void)legacy_rf_process_original(&state->rf[0],&c->c.rf,a,&a);
+        (void)legacy_rf_process_original(&state->rf[1],&c->c.rf,b,&b);break;
     case CP100FX_FX_CH:{
         float mono=.5f*a+.5f*b;
-        if(c->c.ch.type==6u)s->state.ch.held_mod=.5f;
-        legacy_chorus_pair y=legacy_chorus_tick(&s->state.ch,&c->c.ch,
+        if(c->c.ch.type==6u)state->ch.held_mod=.5f;
+        legacy_chorus_pair y=legacy_chorus_tick(&state->ch,&c->c.ch,
             (legacy_chorus_pair){mono,mono},0,0,0,window);
         /* Original mono-to-stereo wet network, but don't collapse existing
          * stereo dry input in the post slot. */
@@ -231,28 +253,55 @@ static fx_pair slot_tick(void *context,fx_pair x)
     }
     case CP100FX_FX_FL:{
         mod_control *m=&c->c.mod;
-        a=legacy_flanger_tick(&s->state.fl[0],a,m->hp,m->step,m->width,m->delay,m->feedback,m->dry,m->wet,m->sine,0,1);
-        b=legacy_flanger_tick(&s->state.fl[1],b,m->hp,m->step,m->width,m->delay,m->feedback,m->dry,m->wet,m->sine,0,1);break;
+        a=legacy_flanger_tick(&state->fl[0],a,m->hp,m->step,m->width,m->delay,m->feedback,m->dry,m->wet,m->sine,0,1);
+        b=legacy_flanger_tick(&state->fl[1],b,m->hp,m->step,m->width,m->delay,m->feedback,m->dry,m->wet,m->sine,0,1);break;
     }
     case CP100FX_FX_PH:{
         mod_control *m=&c->c.mod;
-        a=legacy_phaser_tick(&s->state.ph[0],a,m->hp,m->step,m->width,m->center,m->stages,m->feedback,m->dry,m->wet,1);
-        b=legacy_phaser_tick(&s->state.ph[1],b,m->hp,m->step,m->width,m->center,m->stages,m->feedback,m->dry,m->wet,1);break;
+        a=legacy_phaser_tick(&state->ph[0],a,m->hp,m->step,m->width,m->center,m->stages,m->feedback,m->dry,m->wet,1);
+        b=legacy_phaser_tick(&state->ph[1],b,m->hp,m->step,m->width,m->center,m->stages,m->feedback,m->dry,m->wet,1);break;
     }
     case CP100FX_FX_EQ:
-        a=legacy_eq_post(&s->state.eq[0],&c->c.eq,a);
-        b=legacy_eq_post(&s->state.eq[1],&c->c.eq,b);break;
+        a=legacy_eq_post(&state->eq[0],&c->c.eq,a);
+        b=legacy_eq_post(&state->eq[1],&c->c.eq,b);break;
     }
     return (fx_pair){a,b};
 }
+static fx_pair slot_tick(void *context,fx_pair x)
+{
+    slot *s=context;
+    fx_pair y=slot_tick_one(&s->state[s->active_state],&s->live,x);
+#if CP100FX_FX_HOST_EXTENDED
+    if(s->transition){
+        fx_pair old=slot_tick_one(&s->state[s->old_state],&s->old,x);
+        float g=(float)(129u-s->transition)*(1.f/128.f);
+        y.l=old.l+(y.l-old.l)*g;y.r=old.r+(y.r-old.r)*g;
+        --s->transition;
+    }
+#endif
+    return y;
+}
 static int slot_process(slot *s,cp100fx_dsp_block_t *b)
 {
-    if(fx_pending(&s->mb)){s->live=s->staged;fx_ack(&s->mb);}
-    return fx_render(&s->mb,b,slot_tick,s);
+    int result;
+    if(fx_pending(&s->mb)){
+#if CP100FX_FX_HOST_EXTENDED
+        if(s->staged.kind!=s->live.kind){
+            s->old=s->live;s->old_state=s->active_state;
+            s->transition=s->mb.fade?128u:0u;
+        }
+#endif
+        s->active_state=s->staged_state;s->live=s->staged;fx_ack(&s->mb);
+    }
+    result=fx_render(&s->mb,b,slot_tick,s);
+#if CP100FX_FX_HOST_EXTENDED
+    if(s->mb.status==CP100FX_FX_OFF||s->mb.status==CP100FX_FX_FAULT)s->transition=0;
+#endif
+    return result;
 }
 #define SLOT_API(prefix,obj,id) \
 static int prefix##_init(void){return slot_init(&obj);} \
-static int prefix##_reset(void){slot_reset_state(&obj,obj.live.kind);return 1;} \
+static int prefix##_reset(void){slot_reset_state(&obj.state[obj.active_state],obj.live.kind);return 1;} \
 static int prefix##_needs(void){return fx_needs(&obj.mb);} \
 static int prefix##_process(cp100fx_dsp_block_t *b){return slot_process(&obj,b);} \
 static int prefix##_set(unsigned p,unsigned v){return slot_set(&obj,p,v);} \

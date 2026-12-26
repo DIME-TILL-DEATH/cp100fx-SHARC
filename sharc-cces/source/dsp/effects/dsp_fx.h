@@ -47,6 +47,7 @@ enum { CP100FX_FX_SPACE_DL_ER=0u, CP100FX_FX_SPACE_RV=1u };
 #define CP100FX_FX_PARAM_TIME_MS 128u
 #define CP100FX_FX_PARAM_FREQUENCY_HZ 129u
 #define CP100FX_FX_PARAM_TAILS 130u
+#define CP100FX_FX_PARAM_IR_TOKEN 131u
 #define CP100FX_FX_SPATIAL_DELAY(pos) (16u+(pos))
 #define CP100FX_FX_SPATIAL_ER(pos) (32u+(pos))
 #define CP100FX_FX_SPATIAL_RV(pos) (48u+(pos))
@@ -75,6 +76,9 @@ unsigned cp100fx_fx_spatial_status(void);
 /* Exclusive, stopped DMA only. Host causal FIR, not FIRA. Copies taps.
  * Call after chain init. No hidden unit impulse or active-bank replacement. */
 int cp100fx_fx_cabinet_load(const float *taps,unsigned count);
+/* Host only: prepare inactive IR, return nonzero token; no audio mutation.
+ * Select token with IR_TOKEN in an atomic parameter bundle. */
+unsigned cp100fx_fx_cabinet_stage(const float *taps,unsigned count);
 #endif
 /* Foreground polling; status is an ISR acknowledgement, not acceptance. */
 unsigned cp100fx_fx_status(unsigned module);

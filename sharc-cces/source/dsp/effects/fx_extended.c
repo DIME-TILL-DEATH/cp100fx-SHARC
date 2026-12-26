@@ -19,7 +19,7 @@ typedef union {
     legacy_preamp_controls pr;
     legacy_amp_controls amp;
     legacy_presence_controls presence;
-    legacy_cab_controls cab;
+    struct {legacy_cab_controls c;unsigned bank,token;} cab;
     legacy_master_controls master;
     legacy_tremolo_state tr;
 } controls;
@@ -40,8 +40,21 @@ typedef struct {
 static unit units[COUNT];
 static float amp_taps[1024],amp_history[2][1024];
 static unsigned amp_cursor[2];
-static float cab_taps[8192],cab_history[2][8192];
-static unsigned cab_cursor[2],cab_count;
+static float cab_taps[2][8192],cab_history[2][8192];
+static unsigned cab_cursor[2],cab_count[2],cab_token[2],cab_serial;
+static volatile unsigned cab_current,cab_transition;
+static unsigned cab_previous;
+static unsigned token_bank(unsigned token)
+{
+    unsigned i;
+    for(i=0;i<2;i++)if(token&&cab_token[i]==token&&cab_count[i])return i;
+    return 2u;
+}
+static unsigned next_token(void)
+{
+    do{++cab_serial;}while(!cab_serial||cab_serial==cab_token[0]||cab_serial==cab_token[1]);
+    return cab_serial;
+}
 static const unsigned defaults[COUNT][WORDS]={
     {0,127,0,63,63,63}, /* PR */
     {32,0,80,0,0,0,0,0,0,0,0,0,0,0,0,0,8}, /* PA Flat */
@@ -65,7 +78,8 @@ static controls prepare(const unit *u)
         c.amp.flat=u->raw[TYPE_INDEX]==8u;c.amp.enabled=1;break;
     case PRESENCE:(void)legacy_presence_set(&c.presence,(uint8_t)u->raw[0]);break;
     case CABINET:
-        (void)legacy_cab_set(&c.cab,0,(uint8_t)u->raw[0]);c.cab.enabled=c.cab.wet=1;break;
+        (void)legacy_cab_set(&c.cab.c,0,(uint8_t)u->raw[0]);c.cab.c.enabled=c.cab.c.wet=1;
+        c.cab.token=u->raw[TYPE_INDEX];c.cab.bank=token_bank(c.cab.token);break;
     case MASTER:
         (void)legacy_master_init(&c.master,(float)u->raw[FREQ_INDEX]);
         (void)legacy_master_set(&c.master,8,(uint8_t)u->raw[0]);
@@ -99,14 +113,17 @@ static int unit_init(unsigned kind)
     unit *u=&units[kind];unsigned i;
     fx_mailbox_init(&u->mb);u->kind=kind;
     for(i=0;i<WORDS;i++)u->raw[i]=u->applied[i]=defaults[kind][i];
-    if(kind==CABINET)cab_count=0;
+    if(kind==CABINET){cab_count[0]=cab_count[1]=cab_token[0]=cab_token[1]=0;
+        cab_serial=cab_current=cab_transition=0;}
     u->live=prepare(u);u->staged=u->live;return 1;
 }
 static int unit_validate(unit *u,unsigned p,unsigned v)
 {
     unsigned k=u->kind;
     if(u->mb.status==CP100FX_FX_FAULT)return 0;
-    if(p==CP100FX_DSP_PARAM_ENABLE)return v<=1&&!(k==CABINET&&v&&!cab_count);
+    if(p==CP100FX_DSP_PARAM_ENABLE)return v<=1&&!(k==CABINET&&v&&!cab_count[0]&&!cab_count[1]);
+    if(k==CABINET&&p==CP100FX_FX_PARAM_IR_TOKEN)
+        return token_bank(v)<2u&&!cab_transition&&u->mb.published==u->mb.consumed;
     if(k==AMP&&p==CP100FX_FX_PARAM_TYPE)return v<=22&&fx_is_stopped(&u->mb);
     if(k==MASTER&&p==CP100FX_FX_PARAM_FREQUENCY_HZ)return v>0&&v<24000u;
     if(k==TREMOLO&&p==CP100FX_FX_PARAM_TIME_MS)return v<=65535u;
@@ -124,8 +141,11 @@ static int unit_validate(unit *u,unsigned p,unsigned v)
 static int unit_set(unit *u,unsigned p,unsigned v)
 {
     if(!unit_validate(u,p,v))return 0;
-    if(p==CP100FX_DSP_PARAM_ENABLE)return fx_request_enable(&u->mb,v);
-    if(p==CP100FX_FX_PARAM_TYPE||p==CP100FX_FX_PARAM_TIME_MS)u->raw[TYPE_INDEX]=v;
+    if(p==CP100FX_DSP_PARAM_ENABLE){
+        if(u->kind==CABINET&&v&&token_bank(u->raw[TYPE_INDEX])>=2u)return 0;
+        return fx_request_enable(&u->mb,v);
+    }
+    if(p==CP100FX_FX_PARAM_TYPE||p==CP100FX_FX_PARAM_TIME_MS||p==CP100FX_FX_PARAM_IR_TOKEN)u->raw[TYPE_INDEX]=v;
     else if(p==CP100FX_FX_PARAM_FREQUENCY_HZ)u->raw[FREQ_INDEX]=v;
     else u->raw[p-16]=v;
     return 1;
@@ -169,6 +189,27 @@ static void unit_service(unit *u)
     for(i=0;i<WORDS;i++)u->applied[i]=u->raw[i];
     fx_publish(&u->mb);
 }
+static float cab_dot(unsigned ch,unsigned bank,unsigned cursor)
+{
+    unsigned i,j=cursor;
+    float y=0.f;
+    for(i=0;i<cab_count[bank];i++){
+        y+=cab_taps[bank][i]*cab_history[ch][j];
+        j=(j-1u)&8191u;
+    }
+    return y;
+}
+static float cab_tick(unsigned ch,unsigned bank,float x,float g)
+{
+    unsigned cursor=cab_cursor[ch];float y;
+    cab_history[ch][cursor]=x;
+    y=cab_dot(ch,bank,cursor);
+    if(cab_transition){
+        float old=cab_dot(ch,cab_previous,cursor);
+        y=old+(y-old)*g;
+    }
+    cab_cursor[ch]=(cursor+1u)&8191u;return y;
+}
 static fx_pair tick(void *context,fx_pair x)
 {
     unit *u=context;controls *c=&u->live;
@@ -190,9 +231,11 @@ static fx_pair tick(void *context,fx_pair x)
         a=legacy_presence_process(&u->state.presence[0],&c->presence,1,a);
         b=legacy_presence_process(&u->state.presence[1],&c->presence,1,b);break;
     case CABINET:
-        if(cab_count){
-            a=legacy_ir_direct_tick(cab_history[0],&cab_cursor[0],cab_taps,cab_count,a)*c->cab.volume;
-            b=legacy_ir_direct_tick(cab_history[1],&cab_cursor[1],cab_taps,cab_count,b)*c->cab.volume;
+        if(c->cab.bank<2u){
+            float g=(float)(129u-cab_transition)*(1.f/128.f);
+            a=cab_tick(0,c->cab.bank,a,g)*c->cab.c.volume;
+            b=cab_tick(1,c->cab.bank,b,g)*c->cab.c.volume;
+            if(cab_transition)--cab_transition;
         }break;
     case MASTER:
         a=legacy_master_process(&u->state.master[0],&c->master,a);
@@ -207,7 +250,13 @@ static fx_pair tick(void *context,fx_pair x)
 }
 static int unit_process(unit *u,cp100fx_dsp_block_t *b)
 {
+    int result;
     if(fx_pending(&u->mb)){
+        if(u->kind==CABINET&&u->live.cab.token!=u->staged.cab.token){
+            cab_previous=u->live.cab.bank;
+            cab_transition=u->mb.fade&&cab_previous<2u?128u:0u;
+            cab_current=u->staged.cab.bank;
+        }
         u->live=u->staged;
         if(u->kind==TREMOLO){
             legacy_tremolo_state *s=&u->state.tr,*c=&u->live.tr;
@@ -216,7 +265,9 @@ static int unit_process(unit *u,cp100fx_dsp_block_t *b)
         }
         fx_ack(&u->mb);
     }
-    return fx_render(&u->mb,b,tick,u);
+    result=fx_render(&u->mb,b,tick,u);
+    if(u->kind==CABINET&&(u->mb.status==CP100FX_FX_OFF||u->mb.status==CP100FX_FX_FAULT))cab_transition=0;
+    return result;
 }
 #define UNIT_API(prefix,kind,id) \
 static int prefix##_init(void){return unit_init(kind);} \
@@ -238,14 +289,36 @@ unsigned cp100fx_fx_extended_status(unsigned id)
     if(id<CP100FX_DSP_MODULE_PREAMP||id>CP100FX_DSP_MODULE_OUTPUT)return CP100FX_FX_OFF;
     return units[id-CP100FX_DSP_MODULE_PREAMP].mb.status;
 }
-int cp100fx_fx_cabinet_load(const float *taps,unsigned count)
+static int valid_ir(const float *taps,unsigned count)
 {
     unsigned i;
-    if(cp100fx_dsp_preset_busy()||!taps||!count||count>8192||!fx_is_stopped(&units[CABINET].mb))return 0;
+    if(!taps||!count||count>8192)return 0;
     for(i=0;i<count;i++)if(!(taps[i]<=FLT_MAX&&taps[i]>=-FLT_MAX))return 0;
-    for(i=0;i<count;i++)cab_taps[i]=taps[i];
-    cab_count=count;state_reset(&units[CABINET]);return 1;
+    return 1;
 }
+unsigned cp100fx_fx_cabinet_stage(const float *taps,unsigned count)
+{
+    unit *u=&units[CABINET];
+    unsigned i,bank;
+    if(cp100fx_dsp_preset_busy()||u->mb.status==CP100FX_FX_FAULT||
+       u->mb.published!=u->mb.consumed||cab_transition||
+       u->raw[TYPE_INDEX]!=u->applied[TYPE_INDEX]||!valid_ir(taps,count))return 0;
+    bank=cab_current<2u?(cab_current^1u):0u;
+    /* Inactive only; neither audio nor a pending preset references it. */
+    for(i=0;i<count;i++)cab_taps[bank][i]=taps[i];
+    cab_count[bank]=count;cab_token[bank]=next_token();return cab_token[bank];
+}
+int cp100fx_fx_cabinet_load(const float *taps,unsigned count)
+{
+    unit *u=&units[CABINET];unsigned token;
+    if(!fx_is_stopped(&u->mb))return 0;
+    token=cp100fx_fx_cabinet_stage(taps,count);
+    if(!token)return 0;
+    u->raw[TYPE_INDEX]=u->applied[TYPE_INDEX]=token;
+    u->live=prepare(u);u->staged=u->live;cab_current=u->live.cab.bank;
+    state_reset(u);return 1;
+}
+
 #else
 typedef int cp100fx_fx_extended_disabled;
 #endif
