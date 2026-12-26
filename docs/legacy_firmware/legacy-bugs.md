@@ -14,3 +14,5 @@ Original MONO LDR 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. Owner decision 2026-
 | LEG-008 | EQ | PRE five bands freeze when disabled; POST five bands and HPF/LPF histories advance during bypass. [Evidence](eq-port-reconstruction.md) | Possible state transition asymmetry; not necessarily bug. Preserve |
 
 For each proposed correction keep original regression fixture, document behavioral difference, obtain owner decision before changing primary reference (unless already approved), then perform audible/target tests. No automatic correction merely because standard textbook implementation differs.
+
+LEG-009 — PA/Cab disabled input latch holds last value (ordinary route), while FIR exchange may continue consuming captured held samples. Potential stale history on re-enable, actual transient/tails unproven. Preserve; investigate with integrated impulse and bypass/re-enable test. [Evidence](fir-exchange-reconstruction.md).

@@ -174,3 +174,5 @@ Gate ID28 and CM ID29 have sample/control adapters using existing kernels. 720 G
 Owner update: prioritize algorithm recovery, retain rough estimates only until dedicated profiling. Stage7Q parametric EQ DF-II and cuts verified; existing estimate110–200 C /45–85 optimized cycles/frame retained. No new slot recalculation. [Evidence](eq-port-reconstruction.md).
 
 Stage7R rough Preamp full reference (6 DF-II, gain/volume, conditional asymmetric divide):135–300 C /55–120 optimized cycles/frame, estimated, not measured. Bank load parameter update only. Detailed calculator still uses old provisional six-section-only subtotal until dedicated profiling, per owner. [Evidence](preamp-port-reconstruction.md).
+
+Stage7S: Cabinet/PA software exchange and routing verified; rough prior host service/clip estimates retained. Separate FIRA work/alignment unmeasured, no detailed recalculation. [Evidence](fir-exchange-reconstruction.md).
