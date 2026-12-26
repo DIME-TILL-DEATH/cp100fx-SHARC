@@ -24,3 +24,7 @@ Historical simulator logs, retired static estimates and early bring-up evidence:
 ## Effect library boundary (owner clarification)
 
 Independent library work only: [effect-library](sharc-cces/effect-library/README.md) outside firmware source roots. No effect registration, Audio ISR changes, shared slot or preset manager. The integration experiment feature/legacy-dsp-modules is preserved but not a merge base. Research branch remains evidence. Work on this library until owner explicitly approves integration; dev and feature/dsp-module-framework are unchanged.
+
+## Verified independent build
+
+Verified host result: commit `163a2fc`, [CI run 51950842064](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/actions/runs/51950842064), job 160622162974. All 17 effects independently linked and passed instance isolation, exact block partition invariance, bypass and specialized regressions in both normal and ASan/UBSan builds. Ordinary object nm audit found no writable static data. No target build or listening qualification. The comparison with dev `0d772f8` contains only the new library, its workflow, AGENTS.md and Handoff.md; no firmware source or CCES project edits.
