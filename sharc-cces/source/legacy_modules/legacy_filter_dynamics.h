@@ -52,7 +52,8 @@ static inline float legacy_comp_release_coeff(uint8_t v)
 
 /* Gate 126DDD / 126E83: explicit model of the four observed states.
  * The non-monotone detector resets on a non-increasing magnitude.
- * State transition timing is source-assisted, not compared to running LDR.
+ * Stage7P: restricted original instruction window checked (720 states).
+ * Reopen after decrement may leave negative gain; intentionally preserved.
  */
 typedef enum { LEGACY_GATE_CLOSED=1, LEGACY_GATE_OPENING=2,
     LEGACY_GATE_OPEN=3, LEGACY_GATE_CLOSING=4 } legacy_gate_mode;

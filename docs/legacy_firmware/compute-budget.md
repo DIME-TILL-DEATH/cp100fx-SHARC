@@ -56,8 +56,8 @@ Half-rate core derivation (source-level ring R/W counts before compiler reuse, n
 | RV Spring | connected | 1052–1856 | 12.62–22.27% | 243–497 | 2.91–5.96% | 2.59–5.30% | common rotating ring; source R/W count before compiler reuse, includes pre/post and fades |
 | RV Gate | connected | 1042–1836 | 12.50–22.03% | 239–489 | 2.86–5.87% | 2.54–5.22% | common rotating ring; source R/W count before compiler reuse, includes pre/post and fades |
 | RV Reverse | connected | 1042–1836 | 12.50–22.03% | 239–489 | 2.86–5.87% | 2.54–5.22% | common rotating ring; source R/W count before compiler reuse, includes pre/post and fades |
-| Gate | partial | 18–40 | 0.22–0.48% | 8–18 | 0.10–0.22% | 0.09–0.19% | one gain detector; includes output multiply |
-| Compressor | partial | 190–560 | 2.28–6.72% | 75–195 | 0.90–2.34% | 0.80–2.08% | one log + exp per sample; optimized requires tested math implementation |
+| Gate | wire core | 18–40 | 0.22–0.48% | 8–18 | 0.10–0.22% | 0.09–0.19% | one gain detector; includes output multiply |
+| Compressor | wire core, libm dependency | 190–560 | 2.28–6.72% | 75–195 | 0.90–2.34% | 0.80–2.08% | one log + exp per sample; optimized requires tested math implementation |
 | Flanger | wire core | 45–90 | 0.54–1.08% | 20–45 | 0.24–0.54% | 0.21–0.48% | one mono core incl HPF, interpolation and ramp; LFO table in fast memory |
 | Phaser (8 sections) | wire core | 99–177 | 1.19–2.12% | 44–88 | 0.53–1.06% | 0.47–0.94% | one mono core, max observed 4+v sections |
 | Chorus (2 triangle taps) | wire core | 70–125 | 0.84–1.50% | 28–65 | 0.34–0.78% | 0.30–0.69% | mono HPF, 2 linear taps, phase/mix/ramp, two wet outputs; modes1/2 |
@@ -166,3 +166,7 @@ Four dynamically coupled first-order sections plus cubic feedback, mono48k. C100
 ## Owner profile — A2 Full selectable slots
 
 [Full slot profile](full-slot-profile.md) supersedes all-effects sum as product planning target. Model enumerates ordered PRE/POST slots and mutually exclusive spatial choices, preserves historical totals. Fixed baseline measured near-return 7201.375 cycles/frame plus Gate and FIRA host service; no double-count existing platform. Estimate only, no target changes.
+
+## Stage7P — dynamics sample ports
+
+Gate ID28 and CM ID29 have sample/control adapters using existing kernels. 720 Gate +210 CM original restricted states, max0 in compared windows; 20–34 and33 interpreted instructions respectively (CM excludes log/exp bodies). Current budgets unchanged: Gate18–40 C /8–18 optimized cycles/frame incl multiply; CM190–560 C /75–195 optimized incl log/exp. Optimized math is not implemented or measured. At400MHz/48k: Gate0.216–0.48% /0.096–0.216%; CM2.28–6.72% /0.90–2.34%. Gate always detects in ordinary legacy caller even when gain bypassed. For Full, fixed Gate+FIRA host service baseline still18–58 cycles/frame optimized. CM is selectable, not a mandatory additional effect. Prioritize measured Gate/NAM/FIRA and independently qualify CM core math before claiming slot fit. No large memory allocation. [Evidence](dynamics-port-reconstruction.md).

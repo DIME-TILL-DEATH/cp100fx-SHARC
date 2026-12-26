@@ -109,6 +109,11 @@ Stage7O: [Resonance Filter](resonance-filter-reconstruction.md), executable C co
 
 **Решение владельца (2026-12-26): предварительный профиль A2 Full.** Fixed Noise Gate → FX PRE (Off/CM/RF/CH/FL/PH/EQ) → NAM A2 Full → IR player (8192 FIRA target) → FX POST (same selection) → one spatial slot (Off / DL+ER / one RV mode). Spatial position after POST, duplicate FX, channel adaptation are planning assumptions, not frozen product requirements. Do not sum every legacy effect for Full as a product target; retain all-effects scenario for historical/Lite sensitivity only. Continue reconstruction of ALL legacy modules. [Slot profile and budget](docs/legacy_firmware/full-slot-profile.md).
 
+### Stage7P — Gate and Compressor wire/sample ports
+
+
+Stage7P: [Gate and Compressor](dynamics-port-reconstruction.md), full valid-wire adapters and existing sample kernels, 720 Gate states/2880 checks and210 CM states/420 checks max0 (CM log/exp abstracted), C host+sanitizers PASS1808 exact new local source copies + used identical helper definitions. Gate detector advances during ordinary bypass, reopening can leave negative gain (preserve, flag for production decision). CM pos4 Release, bypass freezes envelope. Estimates unchanged18–40/8–18 and190–560/75–195 C/optimized. Next RF RNG and EQ/Preamp/PA/Cab, no production changes.
+
 ## Сохранённый контекст интеграции NAM (из dev)
 
 > **Этап 1.** В основную сборку добавлены размещение A2-Full и конфигурация SDRAM. [Карта и проверка](docs/nam/production-memory.md). Сборки Debug, Release и SDRAM подтверждены владельцем. Обе MAP проверены. Инициализация SDRAM и тест 12789 слов на DEV_BOARD подтверждены. Повторный READY и SDCLK 100 МГц подтверждены. Открыты проверка DXE и [отложенная проверка холодного старта AK4621 через READY](docs/sharc-dsp.md). Изолированный результат ниже относится к предыдущему этапу.

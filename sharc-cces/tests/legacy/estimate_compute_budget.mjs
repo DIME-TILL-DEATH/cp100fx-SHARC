@@ -12,8 +12,8 @@ function buildBudget(){
  for(const [name,n] of [["Hall",96],["Room",104],["Plate",81],["Spring",99],["Gate",95],["Reverse",95]]){
   timed("RV "+name,n,add(mul([5,10],n),[180,360],[20,45]),add(mul([2,4],n),[80,160],[15,30]),"common rotating ring; source R/W count before compiler reuse, includes pre/post and fades",n+2);
  }
- row("Gate",48000,0,[18,40],[8,18],"one gain detector; includes output multiply",0,"partial");
- row("Compressor",48000,0,add(mul([80,250],2),[30,60]),add(mul([30,80],2),[15,35]),"one log + exp per sample; optimized requires tested math implementation",0,"partial");
+ row("Gate",48000,0,[18,40],[8,18],"one gain detector; includes output multiply; four state branches checked",0,"wire core");
+ row("Compressor",48000,0,add(mul([80,250],2),[30,60]),add(mul([30,80],2),[15,35]),"one log + exp per sample; verified restricted core with libm substitution; optimized requires tested math implementation",0,"wire core, libm dependency");
  row("Flanger",48000,0,[45,90],[20,45],"one mono core incl HPF, interpolation and ramp; LFO table in fast memory; ID13 adapter",0,"wire core");
  row("Phaser (8 sections)",48000,0,add([35,65],mul([8,14],8)),add([20,40],mul([3,6],8)),"one mono core, max observed 4+v sections; ID6 adapter",0,"wire core");
  row("Chorus (2 triangle taps)",48000,5,[70,125],[28,65],"mono HPF, 2 linear taps, phase/mix/ramp, two wet outputs; modes1/2",0,"wire core");
