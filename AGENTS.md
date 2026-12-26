@@ -81,3 +81,7 @@ STM32 firmware находится в [pangaea_cp100fx](https://github.com/DIME-T
 - [Audio instrumentation](docs/nam/audio-isr.md) постоянно включена, snapshot/reset из foreground. Планировать нагрузку по измеренному пику с резервом, не по симулятору. Сохранять SPORT/DMA/SRU и 32 frames.
 - [Memory layout](docs/nam/production-memory.md): горячие данные только SRAM; SDRAM только cold staging после квалификации. Не переносить выводы горячего рестарта SRAM на SDRAM.
 - Сохранять host oracle, converter/packer, loader/memory, comparison, audio/protocol и telemetry regression. Не восстанавливать закрытые одноразовые профили/runner и статические оценки без конкретной причины; ранние результаты доступны по pinned history.
+
+## Independent effect library
+
+Develop and verify each effect independently in sharc-cces/effect-library, outside CCES source roots. Explicit caller-owned state, no cross-effect calls or shared mutable state; common pure math/read-only constants allowed. Nominal Fs 48000 / half rate24000. Do not integrate into Audio ISR, dsp_chain, SPI, NAM or preset architecture until owner explicitly requests it. Preserve research branch and do not merge previous integration experiment.

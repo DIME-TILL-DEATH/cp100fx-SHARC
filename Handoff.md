@@ -20,3 +20,7 @@ CCES 2.12.1, Debug/Release internal staging, SDRAM standalone external staging. 
 Coordinate model transfer, validate complete canonical N2P1 before touching hot pools; quiesce inference for load/reset/activation and handle failure/bypass. Recheck MAP and measured full handler after changes. Preserve safe codec READY cold-start and separately qualify production SDRAM. A2-Lite and further optimization later; no need to reopen closed experiments.
 
 Historical simulator logs, retired static estimates and early bring-up evidence: [pre-cleanup tree](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/tree/2cb873db506e95479b39e370740369cdf639d23b), [earlier harness](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/tree/b01bc07e191fd6696a3228c5e411615795f15c47).
+
+## Effect library boundary (owner clarification)
+
+Independent library work only: [effect-library](sharc-cces/effect-library/README.md) outside firmware source roots. No effect registration, Audio ISR changes, shared slot or preset manager. The integration experiment feature/legacy-dsp-modules is preserved but not a merge base. Research branch remains evidence. Work on this library until owner explicitly approves integration; dev and feature/dsp-module-framework are unchanged.
