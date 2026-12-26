@@ -1,4 +1,5 @@
 #include "../source/legacy_modules/legacy_delay_core.h"
+#include <string.h>
 #include <assert.h>
 #include <stdio.h>
 #include <math.h>

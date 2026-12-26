@@ -1,4 +1,5 @@
 #include "legacy_time_ports.h"
+#include <string.h>
 #include <assert.h>
 #include <stdio.h>
 

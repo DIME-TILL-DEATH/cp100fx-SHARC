@@ -21,11 +21,11 @@ $(BUILD)/%.o: $(SRC)/%.c | $(BUILD)
 $(LIB): $(OBJECTS)
 	$(AR) rcs $@ $^
 $(BUILD)/test_legacy_%: ../test_legacy_%.c $(LIB)
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(STRICT) $< $(LIB) $(LDFLAGS) $(LDLIBS) -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(STRICT) -MMD -MP -MF $@.d $< $(LIB) $(LDFLAGS) $(LDLIBS) -o $@
 test: all
 	@set -e; for t in $(TESTS); do echo "=== $$t ==="; "$$t"; done
 sanitize:
 	$(MAKE) BUILD=build-sanitize CFLAGS="-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie" LDFLAGS="-fsanitize=address,undefined -no-pie" test
 clean:
 	rm -rf build build-sanitize
--include $(OBJECTS:.o=.d)
+-include $(OBJECTS:.o=.d) $(addsuffix .d,$(TESTS))
