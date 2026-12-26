@@ -3,15 +3,14 @@
 #include "legacy_modulation_er.h"
 #include "legacy_remaining_controls.h"
 
-/* Original MONO Chorus, normal types 1..4 only (wire 0..3).
- * Detune/MidSide Dub have different paths and are NOT emulated here.
- * Caller owns invocation, valid controls, and initialized sine table(s).
+/* Original MONO Chorus, all six types (wire 0..5, internal 1..6).
+ * Caller owns invocation, valid controls, initialized sine tables and Detune window.
  * A/B are logical pointer slots of the old MONO routine. */
 typedef struct {float a,b;} legacy_chorus_pair;
 typedef struct {
-    float ring[2048],phase,ramp;
+    float ring[2048],phase,ramp,held_mod;
     unsigned cursor;
-    legacy_first_order_state hp;
+    legacy_first_order_state hp,mid_hp,mid_lp;
 } legacy_chorus_state;
 typedef struct {
     float step,width,dry,wet;
@@ -45,8 +44,8 @@ static inline void legacy_chorus_geometry(legacy_chorus_controls *c)
 static inline void legacy_chorus_rate(legacy_chorus_controls *c)
 {c->step=legacy_chorus_step(c->type,c->rate_wire);legacy_chorus_geometry(c);}
 /* ID5. On original type 4 (wire3) the rate helper runs again;
- * types 1..3 only change type/variant. Caller sends initial valid type
- * before other controls. No fabricated Detune/MidSide behavior. */
+ * types 1..3 only change type/variant, types 5/6 leave variant alone. Caller sends initial valid type
+ * before other controls. */
 static inline int legacy_chorus_set(legacy_chorus_controls *c,unsigned pos,uint8_t v)
 {
     if(v>127)return 0;
@@ -56,9 +55,10 @@ static inline int legacy_chorus_set(legacy_chorus_controls *c,unsigned pos,uint8
     case 2:c->width_wire=v;c->width=legacy_chorus_width(c->type,v);break;
     case 3:c->delay_wire=v;c->delay=legacy_chorus_delay(c->type,v);break;
     case 4:
-        if(v>3)return 0;
+        if(v>5)return 0;
         c->type=(unsigned)v+1u;
-        c->variant=c->type==4u?3u:c->type;
+        if(c->type<=3u)c->variant=c->type;
+        else if(c->type==4u)c->variant=3u;
         if(c->type==4u)legacy_chorus_rate(c);
         break;
     case 5:c->hp=legacy_first_order(legacy_mod_hpf_argument(v),1);break;
@@ -73,26 +73,61 @@ static inline float legacy_chorus_tap(const legacy_chorus_state *s,const legacy_
     float frac=off-(float)n;
     return s->ring[i]*(1.0f-frac)+s->ring[(i+1u)&2047u]*frac;
 }
-/* Three normalized sine tables in original startup, same index with
- * offsets 0,21845,43690 mod65536. For types1/2 tables can be NULL.
- * Invalid/unimplemented type returns input without updating state. */
-static inline legacy_chorus_pair legacy_chorus_tick(legacy_chorus_state *s,const legacy_chorus_controls *c,
-    legacy_chorus_pair in,const float *sine0,const float *sine1,const float *sine2)
+/* Startup125CAF..125CE1: sqrt triangle amplitude window, not a second
+ * writable delay ring. Original sqrt/div helpers replaced by sqrtf/division. */
+static inline void legacy_chorus_make_window(float win[2048])
 {
-    if(c->type<1u||c->type>4u)return in;
+    const float inv=1.0f/sqrtf(1023.0f);
+    for(unsigned i=0;i<2048;i++)win[i]=sqrtf((float)(i<1024u?i:2047u-i))*inv;
+}
+static inline float legacy_chorus_detune_tap(const legacy_chorus_state *s,float p,const float win[2048])
+{
+    float off=2047.0f*p;
+    unsigned n=(unsigned)off,i=(s->cursor+n)&2047u;
+    float frac=off-(float)n;
+    return (s->ring[i]*(1.0f-frac)+s->ring[(i+1u)&2047u]*frac)*win[n];
+}
+static inline float legacy_chorus_half_shift(float p)
+{p+=.5f;return p>1.0f?p-1.0f:p;}
+/* Three normalized sine tables in original startup, same index with
+ * offsets 0,21845,43690 mod65536. Only types3/4 use the sine tables;
+ * type5 needs a valid 2048-word window, others may pass NULL.
+ * Invalid type returns input without updating state. held_mod mirrors
+ * C0061, retained on type changes, used by type6. */
+static inline legacy_chorus_pair legacy_chorus_tick(legacy_chorus_state *s,const legacy_chorus_controls *c,
+    legacy_chorus_pair in,const float *sine0,const float *sine1,const float *sine2,const float *win)
+{
+    if(c->type<1u||c->type>6u)return in;
     float h=legacy_first_order_tick(&s->hp,c->hp,in.a);
     s->phase=legacy_mod_phase(s->phase,c->step);
+    if(c->type==6u){
+        /* Exact startup float32 constants C0068..6A, C006C..6E. */
+        const legacy_first_order_coeff hp={0x1.feab8cp-1f,-0x1.feab8cp-1f,0x1.fd571ap-1f};
+        const legacy_first_order_coeff lp={0x1.86882p-3f,0x1.86882p-3f,0x1.3cbbep-1f};
+        h=legacy_first_order_tick(&s->mid_hp,hp,h);
+        h=legacy_first_order_tick(&s->mid_lp,lp,h);
+    }
     s->ring[s->cursor]=h;
     float a,b;
     if(c->type<=2u){
         float t=legacy_mod_triangle(s->phase);
         b=legacy_chorus_tap(s,c,t);
-        a=c->type==1u?b:legacy_chorus_tap(s,c,1.0f-t);
-    }else{
+        s->held_mod=1.0f-t;
+        a=c->type==1u?b:legacy_chorus_tap(s,c,s->held_mod);
+    }else if(c->type<=4u){
         unsigned i=(unsigned)(s->phase*65535.0f);
         float sum=legacy_chorus_tap(s,c,sine0[i])+legacy_chorus_tap(s,c,sine1[i]);
         sum+=legacy_chorus_tap(s,c,sine2[i]);
         b=.5f*sum;a=c->type==3u?b:-b;
+        s->held_mod=sine1[i];
+    }else if(c->type==5u){
+        float p=s->phase,q=1.0f-p;
+        b=legacy_chorus_detune_tap(s,p,win)+legacy_chorus_detune_tap(s,legacy_chorus_half_shift(p),win);
+        a=legacy_chorus_detune_tap(s,q,win)+legacy_chorus_detune_tap(s,legacy_chorus_half_shift(q),win);
+    }else{
+        /* The first integer read is discarded. Second read uses retained
+         * C0061, even in this apparently static mode. Do not zero it. */
+        a=legacy_chorus_tap(s,c,s->held_mod);b=-a;
     }
     legacy_chorus_pair y=in;
     if(c->enabled){

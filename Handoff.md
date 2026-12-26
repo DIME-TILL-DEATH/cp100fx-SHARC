@@ -88,6 +88,10 @@
 
 [Chorus](docs/legacy_firmware/chorus-reconstruction.md): GUI wire0..5 -> internal1..6; four normal modes1..4 implemented, 24 original states / 49152 ring cells max0, 108 control branch checks (explicit normalization), new C test source not built. Mono HPF A, both dry from B, 2 complementary triangle or3 shifted sine taps, phase/cursor/ramp. Detune and MidSide Dub remain open. C/opt estimates70–125/28–65 (2 taps),95–165/40–85 (3); original table/ring allowance increases to1037648 known reference words, 100 Full slots still fit. Owner wants per-effect .c/.h and shared utilities after reconstruction, math-preserving separate milestone. Next finish CH5/6, then TR/RF. No production changes.
 
+### Stage7M — all six Chorus modes
+
+[Chorus](docs/legacy_firmware/chorus-reconstruction.md): Detune4 weighted taps, BC6C2 read-only sqrt triangular amplitude window (2048 startup words exact with sqrt abstraction), MidSide fixed HPF/LPF cascade after ordinary HPF, retained C0061 offset (preserve across modes). 24 normal +12 Detune +8 MidSide sample states, 114688 ring/window cell comparisons,108 controls,2048 startup window values, max0 all groups. C reference all6, host source extended but not compiled here. Detune125–215/55–105, MidSide75–135/30–65 C/optimized cycles/frame estimates. Memory allowance unchanged1037648 words; next TR/RF and later modular refactor. No production/NAM/STM32 changes.
+
 ## Сохранённый контекст интеграции NAM (из dev)
 
 > **Этап 1.** В основную сборку добавлены размещение A2-Full и конфигурация SDRAM. [Карта и проверка](docs/nam/production-memory.md). Сборки Debug, Release и SDRAM подтверждены владельцем. Обе MAP проверены. Инициализация SDRAM и тест 12789 слов на DEV_BOARD подтверждены. Повторный READY и SDCLK 100 МГц подтверждены. Открыты проверка DXE и [отложенная проверка холодного старта AK4621 через READY](docs/sharc-dsp.md). Изолированный результат ниже относится к предыдущему этапу.

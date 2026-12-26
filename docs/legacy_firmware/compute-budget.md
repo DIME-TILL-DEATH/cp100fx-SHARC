@@ -62,6 +62,8 @@ Half-rate core derivation (source-level ring R/W counts before compiler reuse, n
 | Phaser (8 sections) | wire core | 99–177 | 1.19–2.12% | 44–88 | 0.53–1.06% | 0.47–0.94% | one mono core, max observed 4+v sections |
 | Chorus (2 triangle taps) | wire core | 70–125 | 0.84–1.50% | 28–65 | 0.34–0.78% | 0.30–0.69% | mono HPF, 2 linear taps, phase/mix/ramp, two wet outputs; modes1/2 |
 | Chorus x3 (3 sine taps) | wire core | 95–165 | 1.14–1.98% | 40–85 | 0.48–1.02% | 0.43–0.91% | 3 table reads, 3 linear taps, mono HPF and mix; modes3/4 |
+| Chorus Detune (4 weighted taps) | wire core | 125–215 | 1.50–2.58% | 55–105 | 0.66–1.26% | 0.59–1.12% | 4 interpolations, 4 window reads, no delay/width modulation, mono HPF/stereo mix |
+| Chorus MidSide Dub | wire core | 75–135 | 0.90–1.62% | 30–65 | 0.36–0.78% | 0.32–0.69% | 3 first-order sections incl HPF, one retained-offset interpolation, opposite-sign output |
 | EQ (5 biquad + 2 first order) | projected | 110–200 | 1.32–2.40% | 45–85 | 0.54–1.02% | 0.48–0.91% | provisional cascade cost, mono |
 | Preamp (6 biquad only) | projected | 108–192 | 1.30–2.30% | 42–78 | 0.50–0.94% | 0.45–0.83% | only reconstructed tone sections, mono; excludes nonlinear path |
 | Master/Presence (per biquad) | projected | 18–32 | 0.22–0.38% | 7–13 | 0.08–0.16% | 0.07–0.14% | per section per channel; count/routing not closed |
@@ -94,14 +96,14 @@ Example subset: Gate, Compressor, FL, PH8, 5-band EQ+HP/LP, six Preamp filter se
 
 | Scenario | Cycles/frame | CCLK load 400MHz | CCLK load 450MHz |
 |---|---:|---:|---:|
-| recovered subset C | 3446–6344 | 41.35–76.12% | 36.76–67.66% |
-| recovered subset optimized | 838–1790 | 10.05–21.48% | 8.93–19.09% |
-| optimized + illustrative external penalty 4..12/access + platform | 1360–3256 | 16.31–39.07% | 14.50–34.73% |
-| Full measured handler + optimized subset/ext (new dispatch extra) | 8361–9957 | 100.33–119.49% | 89.18–106.21% |
+| recovered subset C | 3476–6394 | 41.71–76.72% | 37.08–68.20% |
+| recovered subset optimized | 853–1810 | 10.23–21.72% | 9.09–19.31% |
+| optimized + illustrative external penalty 4..12/access + platform | 1375–3276 | 16.49–39.31% | 14.66–34.94% |
+| Full measured handler + optimized subset/ext (new dispatch extra) | 8376–9977 | 100.51–119.73% | 89.34–106.43% |
 | Full measured handler + CAB host service only (contention extra) | 7211–7241 | 86.54–86.90% | 76.92–77.24% |
-| Full 7000 goal + optimized subset/platform/ext | 8360–10256 | 100.31–123.07% | 89.17–109.40% |
-| Lite scalar planning + C subset/platform/ext | 11968–21810 | 143.62–261.71% | 127.66–232.63% |
-| Lite optimized planning + optimized subset/platform/ext | 3160–6756 | 37.91–81.07% | 33.70–72.06% |
+| Full 7000 goal + optimized subset/platform/ext | 8375–10276 | 100.49–123.31% | 89.33–109.61% |
+| Lite scalar planning + C subset/platform/ext | 11998–21860 | 143.98–262.31% | 127.98–233.17% |
+| Lite optimized planning + optimized subset/platform/ext | 3175–6776 | 38.09–81.31% | 33.86–72.28% |
 
 Full measured handler already includes existing platform work, so only incremental legacy subset and illustrative external stalls are added; new dispatch overhead, contention beyond model and remaining modules are extra. At 400MHz/48k the optimistic complete known subset is effectively at the raw deadline, not at a safe 10% reserve; at actual DEV_BOARD Fs even the lower scenario exceeds budget. Cabinet-only host service is projected10–40 cycles/frame (not including stalls), therefore a realistic first integration candidate with Full. Full7000 goal + subset/platform/ext row remains the earlier hypothetical isolated-kernel model, not measured handler. Lite optimized scenario remains conditional on unmeasured Lite and all optimization assumptions. Priority Cabinet accelerator test, then quantify incremental return FIR and other effects, optimize/measure Lite. Do not conclude full chain fits until measured worst-case combined callback and accelerator deadlines.
 
@@ -144,3 +146,7 @@ FL ID13 and PH ID6 now have isolated sample ports and restricted original-window
 ## Stage7L — Chorus normal modes
 
 C70–125 / opt28–65 cycles/frame for 2 taps, C95–165 / opt40–85 for 3 taps; one 48k invocation, mono HPF, two wet outputs. 2/3 linear reads: each tap two ring reads, 1 write total; three sine reads for x3. C estimate assumes 10–20 HPF + 12–20 phase/triangle/geometry + 15–25 per interpolated tap + 12–25 mix/ramp/address; x3 adds LUT/index costs. Optimized assumes DAG/mask addressing and parallel arithmetic, hoisted controls. These are engineering ranges, not measured cycles. Detune and MidSide Dub excluded. Existing subset now includes x3 (not all four simultaneously): 3446–6344 C / 838–1790 optimized cycles/frame before extra external/platform. If tables external, add three accesses/frame (12–36 cycles/frame at illustrative 4–12 cycles/access) beyond scenario table. If ring external also add ring access sensitivity. Known reference memory allowance updated from 902480 to 1037648 logical float words (3.9583 MiB), including two additional 65536-word shifted sine tables and two 2048-word Chorus rings (second reserved for unresolved Detune). This is a conservative full-original geometry; one shared base table with masked shifted indices may replace two copies after exact table-generation verification. New total supersedes previous 3.4427 MiB baseline; see [preset memory](preset-memory.md). [Evidence](chorus-reconstruction.md). No new CCES/hardware test.
+
+## Stage7M — Chorus Detune and MidSide Dub
+
+All six wire modes now represented. Detune125–215 C /55–105 optimized cycles/frame, counts 4 interpolations (8 ring reads), 4 read-only window accesses, 1 ring write, phase arithmetic, mono first-order HPF and stereo mix. MidSide75–135 C /30–65 optimized, 3 first-order filters, one effective interpolated tap (discarded initial original read removed in semantic reference), phase/cursor and opposite-sign mix. Same valid-input assumptions; no target measured. Current subset picks Detune worst case, not sum: 3476–6394 C /853–1810 optimized cycles/frame before external/platform. If window in SDRAM add4 accesses/frame (16–48 illustrative cycles), ring external another9; x3 external table case remains3. Correct BC6C2 allocation description: 2048-word read-only sqrt window (startup generated), not second delay ring; size unchanged1037648 words. Place small 8KiB ring and window in fast SRAM if possible; retain old state through type changes, no optimization that resets held_mod. FIRA/IIRA plan unchanged. Next Tremolo/RF. [Evidence](chorus-reconstruction.md).

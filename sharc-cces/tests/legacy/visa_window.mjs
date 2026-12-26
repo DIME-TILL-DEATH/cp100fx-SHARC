@@ -26,7 +26,7 @@ function visaWindow(m,mem,start,end,registers={},traceRange=[0x80a412,0x83a412],
    default:throw Error("compute "+h(pc)+" "+h(g*16+o)+" "+h(z))}
  }
  while(pc!==end){
-  if(++steps>4000||pc<start||pc>limit)throw Error("PC "+h(pc)+" expected "+h(end));
+  if(++steps>10000||pc<start||pc>limit)throw Error("PC "+h(pc)+" expected "+h(end));
   let w=m[pc],y=m[pc+1]??0,z=m[pc+2]??0,a=(w*65536+y)>>>0,old=R.slice(),nr=R.slice(),n=1,delayed=next!==null;
   if(overrides[pc]){n=overrides[pc]({pc,m,old,nr,mem,read,set,comp,events,U,F,flags});}
   else if(w===1){}
@@ -55,6 +55,8 @@ function visaWindow(m,mem,start,end,registers={},traceRange=[0x80a412,0x83a412],
  }
  return {steps,events,R};
 }
+
+
 
 
 

@@ -52,3 +52,5 @@ SDRAM is volatile: persistent source remains STM32-side storage (existing preset
 - Current scope: planning documents only, no LDF/driver/protocol changes, no device tests. Branch dev pinned 0d772f8e36e10186d453fc68922d76080e070ba9, legacy baseline 40c20ebcd4d6d501f295d2b708d5c2a88f77830d.
 
 Stage7L Chorus update: conservative effects allowance is now 1037648 float words (3.9583 MiB), +2 shifted sine LUTs and both 2048-word rings. After100 fixed84KiB slots and50KiB staging, remaining 19.7897 MiB before unknown allocations. Original 100 Full+IR capacity conclusion unchanged. Earlier table above retains prior allowance for comparison; shared base LUT optimization pending verification.
+
+Stage7M correction: BC6C2..BCEC1 is Detune's read-only sqrt window, not writable ring. 2048-word allocation unchanged, conservative total1037648 words unchanged; 100 Full slots still fit.
