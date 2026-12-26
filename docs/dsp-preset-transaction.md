@@ -1,0 +1,34 @@
+# Atomic DSP preset parameter transaction
+
+Owner 2026-12-26: configuration commits at an audio block boundary; all DSP calculations use nominal 48000 Hz (24000 Hz half-rate). DEV_BOARD physical deadline and direct telemetry use actual clock. This is the first **parameter transaction** layer, not a model/IR transport or complete preset storage manager.
+
+## API (internal, no STM32 wire ABI)
+
+```c
+const cp100fx_dsp_preset_param changes[] = {
+    {CP100FX_DSP_MODULE_GATE, CP100FX_DSP_PARAM_ENABLE, 1},
+    {CP100FX_DSP_MODULE_FX_PRE, CP100FX_FX_PARAM_TYPE, CP100FX_FX_EQ},
+    {CP100FX_DSP_MODULE_FX_PRE, CP100FX_FX_SLOT_PARAM(CP100FX_FX_EQ,0), 20},
+    {CP100FX_DSP_MODULE_FX_PRE, CP100FX_DSP_PARAM_ENABLE, 1}
+};
+int accepted = cp100fx_dsp_preset_submit(id,changes,sizeof changes/sizeof changes[0]);
+```
+
+Nonzero caller-supplied generation id, 1..256 unique (module,param) changes; single foreground writer, one outstanding bundle. Return 1 means entire batch prepared and READY, not yet applied. pending() returns READY id; applied() changes after the complete commit block has rendered; rejected() reports deferred rejection (e.g. resource fault before commit). busy() stays true through cancellation until foreground service restores staging. Return 0 means no publication; retry a resource-busy request later. IDs are caller-defined, not monotonic counters. Direct single-parameter requests and cabinet replacement/model acquisition blocked while busy. No locks, allocations, large copies or coefficient design in ISR.
+
+## Phases and ownership
+
+1. Inspect registered module control views; require clean applied/raw equality and no prior unacknowledged publication (including unrelated FX, conservative). Validate all parameters and module/resource readiness before mutating requests. Reject duplicates/unknowns/invalid values. No active graph mutation in preflight. Existing request setters retained.
+2. Raise global barrier before writing raw controls. Backup old raw values and requested enables; apply type/controls before ENABLE regardless of list order. Foreground services prepare normal module snapshots (including free spatial bank if needed). No ISR consumes any of those snapshots while barrier is raised; old active configuration keeps rendering. If preparation incomplete, cancel all unconsumed publications, restore raw/applied and repair inactive state. For OFF-only type preparation, discarded dormant histories may be reset; active histories untouched.
+3. Publish one READY id last. At beginning of next valid 32-frame audio block, check affected module fault states and requested NAM availability. On rejection keep barrier raised, report id, foreground cancels. Otherwise apply bounded NAM request words (enable/monitor/input), release barrier, run original fixed graph. Every module consumes its complete snapshot in that same block; modules retain their normal ramps/warmup/tail behavior. On block end publish applied id. Partial-size test calls do not consume READY. Runtime DSP faults after commit remain ordinary module faults, not retroactive preset rollback.
+4. Foreground resumes ordinary requests after acknowledgement. A rejected or unfinished transaction does not start individual effects.
+
+## Resource scope and remaining work
+
+- Works for already admitted controls and enables, including live scalar controls and a spatial type/geometry change when a free bank is available. Current PRE/POST and PA type switches require acknowledged OFF; Cabinet must have an IR loaded before enable, NAM must have a valid loaded model before enable. Structural request during retiring spatial bank rejected conservatively for batch admission, even if some scalar changes alone could fit. Use an explicit staged transition to free incompatible resources before retry. A multi-resource preset spanning new NAM weights and IR is **not** atomic yet; do not overwrite live resources in order to call it atomic.
+- Future preset manager must own SDRAM preset storage, inactive resource staging, validation/CRC, resource admission and fade/transition policy for single active NAM bank, FIRA bank ownership, and STM32 PREPARE/READY/COMMIT/ACK. Master/expression, SPI and other direct debugger writes are not part of this internal bundle. Parameter configuration atomicity is not instantaneous audio convergence; NAM warmup and spatial tails still run.
+- Single-core non-nested ISR + aligned volatile publication is the framework contract. Check generated CCES ordering, MAP and actual realtime cycles on target. Default graph remains unchanged. Extended spatial two-bank implementation remains host-only. No target admission or sonic equivalence inferred from host tests.
+
+## Host regression
+
+Test `tests/fx/test_fx_chain.c`: no-model NAM enable rejected, valid NAM monitor request held until complete block, partial-size call does not commit, invalid mixed bundle rejected before applying any controls, Gate+PRE+NAM bundle begins together, duplicate outstanding submission rejected, forced resource fault between READY/COMMIT cancels both FX disables and leaves old active configuration. Existing tests for all profiles and sanitizers remain in workflow. Verify actual CI result before claiming PASS.

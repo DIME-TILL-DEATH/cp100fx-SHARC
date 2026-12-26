@@ -147,22 +147,38 @@ static int init(void)
     dry_gain=(fx_ramp){1,1,0,0};return 1;
 }
 static int reset(void){return init();}
+static int validate(unsigned module,unsigned p,unsigned v)
+{
+    (void)module;
+    if(mb.status==CP100FX_FX_FAULT)return 0;
+    if(p==CP100FX_DSP_PARAM_ENABLE||p==CP100FX_FX_PARAM_TAILS||
+       p==CP100FX_FX_PARAM_TYPE||p==64||p==65)return v<=1;
+    if(p==CP100FX_FX_PARAM_TIME_MS)return v>0&&v<=2730;
+    if(v>127)return 0;
+    if(p>=16&&p<=29)return p!=27&&p!=28&&((p!=26&&p!=29)||v<=1);
+    if(p>=32&&p<=33)return 1;
+    if(p>=48&&p<=58)return (p!=49||v<=6)&&(p!=58||v<=1);
+    return 0;
+}
 static int set(unsigned p,unsigned v)
 {
+    if(!validate(CP100FX_DSP_MODULE_SPATIAL,p,v))return 0;
     if(p==CP100FX_DSP_PARAM_ENABLE)return fx_request_enable(&mb,v);
-    if(mb.status==CP100FX_FX_FAULT)return 0;
-    if(p==CP100FX_FX_PARAM_TAILS){if(v>1)return 0;raw[29]=raw[58]=!v;return 1;}
-    if(p==CP100FX_FX_PARAM_TYPE){if(v>1)return 0;raw[0]=v;return 1;}
-    if(p==CP100FX_FX_PARAM_TIME_MS){if(!v||v>2730)return 0;raw[TIME_INDEX]=v;return 1;}
-    if(p==64||p==65){if(v>1)return 0;raw[p]=v;return 1;}
-    if(v>127)return 0;
-    if(p>=16&&p<=29){
-        if(p==27||p==28||((p==26||p==29)&&v>1))return 0;
-    }else if(p>=32&&p<=33){
-    }else if(p>=48&&p<=58){
-        if((p==49&&v>6)||(p==58&&v>1))return 0;
-    }else return 0;
-    raw[p]=v;return 1;
+    if(p==CP100FX_FX_PARAM_TAILS)raw[29]=raw[58]=!v;
+    else if(p==CP100FX_FX_PARAM_TYPE)raw[0]=v;
+    else if(p==CP100FX_FX_PARAM_TIME_MS)raw[TIME_INDEX]=v;
+    else raw[p]=v;
+    return 1;
+}
+static void rollback(unsigned module)
+{
+    (void)module;
+    staged=banks[active_bank].target;staged_bank=active_bank;staged_rebuild=0;
+}
+int cp100fx_fx_spatial_view(fx_control_view *v)
+{
+    *v=(fx_control_view){&mb,raw,applied,WORDS,validate,rollback,retiring_bank==NONE};
+    return 1;
 }
 void cp100fx_fx_spatial_service(void)
 {
@@ -170,7 +186,7 @@ void cp100fx_fx_spatial_service(void)
     if(!fx_can_publish(&mb))return;
     for(i=0;i<WORDS;i++)if(raw[i]!=applied[i])changed=1;
     if(!changed&&mb.requested==mb.staged_enable)return;
-    if(!prepare(&c)){mb.status=CP100FX_FX_FAULT;return;}
+    if(!prepare(&c)){if(!cp100fx_dsp_preset_held())mb.status=CP100FX_FX_FAULT;return;}
     previous=staged;
     index=active_bank;
     staged_rebuild=0;

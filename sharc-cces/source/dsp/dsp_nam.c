@@ -222,6 +222,7 @@ const cp100fx_dsp_module_t cp100fx_dsp_nam = {
  * before publication. A fault also leaves the kernel idle with zero mix. */
 int nam_acquire_model(void)
 {
+    if (cp100fx_dsp_preset_busy()) return 0;
     if (cp100fx_nam_audio_enable_request) return 0;
     if (cp100fx_nam_audio_state != CP100FX_NAM_OFF &&
         cp100fx_nam_audio_state != CP100FX_NAM_FAULT) return 0;

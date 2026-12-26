@@ -155,19 +155,41 @@ static void slot_reset_state(slot *s,unsigned kind)
     if(kind==CP100FX_FX_FL)s->state.fl[0].ramp=s->state.fl[1].ramp=1.f;
     if(kind==CP100FX_FX_PH)s->state.ph[0].ramp=s->state.ph[1].ramp=1.f;
 }
-static int slot_set(slot *s,unsigned p,unsigned v)
+static int slot_validate(slot *s,unsigned p,unsigned v)
 {
     unsigned k,i;
-    if(p==CP100FX_DSP_PARAM_ENABLE)return fx_request_enable(&s->mb,v);
     if(s->mb.status==CP100FX_FX_FAULT)return 0;
-    if(p==CP100FX_FX_PARAM_TYPE){
-        if(v<1||v>BANKS||!fx_is_stopped(&s->mb))return 0;
-        s->raw[0]=v;return 1;
-    }
+    if(p==CP100FX_DSP_PARAM_ENABLE)return v<=1;
+    if(p==CP100FX_FX_PARAM_TYPE)return v>=1&&v<=BANKS&&fx_is_stopped(&s->mb);
     if(p<16||p>=16+BANKS*PARAMS)return 0;
     k=(p-16)/PARAMS+1;i=(p-16)%PARAMS;
-    if(!valid(k,i,v))return 0;
-    s->raw[index_of(k,i)]=v;return 1;
+    return valid(k,i,v);
+}
+static int slot_set(slot *s,unsigned p,unsigned v)
+{
+    if(!slot_validate(s,p,v))return 0;
+    if(p==CP100FX_DSP_PARAM_ENABLE)return fx_request_enable(&s->mb,v);
+    if(p==CP100FX_FX_PARAM_TYPE)s->raw[0]=v;
+    else s->raw[1u+p-16u]=v;
+    return 1;
+}
+static slot *slot_for(unsigned id)
+{return id==CP100FX_DSP_MODULE_FX_PRE?&pre:&post;}
+static int slot_check(unsigned id,unsigned p,unsigned v)
+{return slot_validate(slot_for(id),p,v);}
+static void slot_rollback(unsigned id)
+{
+    slot *s=slot_for(id);
+    /* Only type preparation can reset a state, and only while OFF. */
+    if(s->staged.kind!=s->live.kind)slot_reset_state(s,s->live.kind);
+    s->staged=s->live;
+}
+int cp100fx_fx_slots_view(unsigned id,fx_control_view *v)
+{
+    slot *s;
+    if(id!=CP100FX_DSP_MODULE_FX_PRE&&id!=CP100FX_DSP_MODULE_FX_POST)return 0;
+    s=slot_for(id);*v=(fx_control_view){&s->mb,s->raw,s->applied,WORDS,slot_check,slot_rollback,1};
+    return 1;
 }
 static void slot_service(slot *s)
 {

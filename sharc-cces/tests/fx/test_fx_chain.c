@@ -7,11 +7,13 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
-static int nam_init(void){return 0;}
+volatile int cp100fx_nam_audio_status;
+static unsigned nam_requests[3];
+static int nam_init(void){cp100fx_nam_audio_status=0;memset(nam_requests,0,sizeof nam_requests);return 0;}
 static int nam_reset(void){return 1;}
 static int nam_needs(void){return 0;}
 static int nam_process(cp100fx_dsp_block_t *b){(void)b;return 0;}
-static int nam_set(unsigned p,unsigned v){(void)p;(void)v;return 0;}
+static int nam_set(unsigned p,unsigned v){if(p>2||v>1)return 0;nam_requests[p]=v;return 1;}
 const cp100fx_dsp_module_t cp100fx_dsp_nam={
     CP100FX_DSP_MODULE_NAM,nam_init,nam_reset,nam_needs,nam_process,nam_set
 };
@@ -254,9 +256,59 @@ static void extended(void)
     disable(CP100FX_DSP_MODULE_CABINET);
 }
 #endif
+static void preset_test(void)
+{
+    cp100fx_dsp_preset_param nam={CP100FX_DSP_MODULE_NAM,CP100FX_DSP_PARAM_MONITOR,1};
+    cp100fx_dsp_preset_param bad={CP100FX_DSP_MODULE_NAM,CP100FX_DSP_PARAM_ENABLE,1};
+    cp100fx_dsp_chain_init();constant(1048576,-524288);
+    assert(!cp100fx_dsp_preset_submit(1,&bad,1)); /* no loaded NAM */
+    assert(cp100fx_dsp_preset_submit(2,&nam,1));
+    assert(cp100fx_dsp_preset_pending()==2&&cp100fx_dsp_preset_applied()==0);
+    assert(nam_requests[1]==0&&!cp100fx_dsp_set_parameter(CP100FX_DSP_MODULE_NAM,1,0));
+    cp100fx_dsp_chain_service();
+    cp100fx_dsp_chain_process(il,ir,ol,orr,16); /* not a complete DMA block */
+    assert(cp100fx_dsp_preset_pending()==2&&nam_requests[1]==0);
+    block();assert(cp100fx_dsp_preset_applied()==2&&nam_requests[1]==1);
+    assert(!cp100fx_dsp_preset_busy());
+#if CP100FX_FX_SLOTS && CP100FX_FX_GATE
+    {
+        const unsigned g=CP100FX_DSP_MODULE_GATE,s=CP100FX_DSP_MODULE_FX_PRE;
+        cp100fx_dsp_preset_param invalid[]={{g,16,127},{s,1,99}};
+        cp100fx_dsp_preset_param valid[]={{g,0,1},{s,0,1},{g,16,127},
+            {s,1,CP100FX_FX_EQ},{s,CP100FX_FX_SLOT_PARAM(CP100FX_FX_EQ,0),25},
+            {CP100FX_DSP_MODULE_NAM,1,0}};
+        constant(0,0);
+        assert(!cp100fx_dsp_preset_submit(3,invalid,2));
+        cp100fx_dsp_chain_service();block();
+        assert(cp100fx_fx_status(g)==CP100FX_FX_OFF&&cp100fx_fx_status(s)==CP100FX_FX_OFF);
+        assert(cp100fx_dsp_preset_submit(4,valid,sizeof valid/sizeof valid[0]));
+        assert(cp100fx_fx_status(g)==CP100FX_FX_OFF&&cp100fx_fx_status(s)==CP100FX_FX_OFF);
+        assert(!cp100fx_dsp_preset_submit(5,valid,sizeof valid/sizeof valid[0]));
+        cp100fx_dsp_chain_service();
+        block();
+        assert(cp100fx_dsp_preset_applied()==4&&nam_requests[1]==0);
+        assert(cp100fx_fx_status(g)==CP100FX_FX_FADING&&cp100fx_fx_status(s)==CP100FX_FX_FADING);
+        run(3);assert(cp100fx_fx_status(g)==CP100FX_FX_ACTIVE&&cp100fx_fx_status(s)==CP100FX_FX_ACTIVE);
+        /* Defer rejection after READY: NAM resource becomes faulty before
+         * commit. Neither FX request is allowed to cross the barrier. */
+        {
+            cp100fx_dsp_preset_param reject[]={{g,0,0},{s,0,0},{CP100FX_DSP_MODULE_NAM,0,1}};
+            cp100fx_nam_audio_status=2;
+            assert(cp100fx_dsp_preset_submit(6,reject,3));
+            cp100fx_nam_audio_status=-1;block();
+            assert(cp100fx_dsp_preset_rejected()==6&&cp100fx_dsp_preset_applied()==4);
+            assert(cp100fx_fx_status(g)==CP100FX_FX_ACTIVE&&cp100fx_fx_status(s)==CP100FX_FX_ACTIVE);
+            cp100fx_dsp_chain_service();assert(!cp100fx_dsp_preset_busy());
+            block();assert(cp100fx_fx_status(g)==CP100FX_FX_ACTIVE&&cp100fx_fx_status(s)==CP100FX_FX_ACTIVE);
+        }
+    }
+#endif
+    cp100fx_dsp_chain_init();
+    puts("Preset block transaction PASS");
+}
 int main(void)
 {
-    cp100fx_audio_init();cp100fx_dsp_chain_init();
+    cp100fx_audio_init();preset_test();cp100fx_dsp_chain_init();
     constant(1048576,-524288);block();dry();
 #if CP100FX_FX_GATE
     gate();

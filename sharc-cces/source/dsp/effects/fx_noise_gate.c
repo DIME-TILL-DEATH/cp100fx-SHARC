@@ -29,11 +29,22 @@ static int init(void)
     live=prepare();staged=live;return 1;
 }
 static int reset(void){envelope=gain=0.f;open=0;return 1;}
+static int validate(unsigned module,unsigned p,unsigned v)
+{
+    (void)module;
+    if(mailbox.status==CP100FX_FX_FAULT)return 0;
+    if(p==CP100FX_DSP_PARAM_ENABLE)return v<=1;
+    return p>=16&&p<=18&&v<=127;
+}
 static int set(unsigned p,unsigned v)
 {
+    if(!validate(CP100FX_DSP_MODULE_GATE,p,v))return 0;
     if(p==CP100FX_DSP_PARAM_ENABLE)return fx_request_enable(&mailbox,v);
-    if(mailbox.status==CP100FX_FX_FAULT||p<16||p>18||v>127)return 0;
     raw[p-16]=v;return 1;
+}
+int cp100fx_fx_gate_view(fx_control_view *v)
+{
+    *v=(fx_control_view){&mailbox,raw,applied,3,validate,0,1};return 1;
 }
 void cp100fx_fx_gate_service(void)
 {

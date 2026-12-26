@@ -34,7 +34,7 @@ int fx_is_stopped(const fx_mailbox *m)
 int fx_needs(const fx_mailbox *m)
 {
     return m->status!=CP100FX_FX_FAULT&&
-        (m->published!=m->consumed||m->active_enable||m->fade);
+        (fx_pending(m)||m->active_enable||m->fade);
 }
 void fx_publish(fx_mailbox *m)
 {
@@ -43,7 +43,8 @@ void fx_publish(fx_mailbox *m)
     m->staged_enable=m->requested;
     ++m->published;
 }
-int fx_pending(const fx_mailbox *m){return m->published!=m->consumed;}
+int fx_pending(const fx_mailbox *m)
+{return !cp100fx_dsp_preset_held()&&m->published!=m->consumed;}
 void fx_ack(fx_mailbox *m)
 {
     m->active_enable=m->staged_enable;m->consumed=m->published;

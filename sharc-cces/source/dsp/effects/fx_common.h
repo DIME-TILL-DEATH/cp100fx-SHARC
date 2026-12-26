@@ -10,6 +10,28 @@ typedef struct {
     volatile unsigned requested, published, consumed, status, staged_enable;
     unsigned active_enable, fade;
 } fx_mailbox;
+/* Internal foreground transaction inspection. Raw equals applied at
+ * admission. Cancel restores raw/applied and cancels unconsumed publish
+ * while the chain barrier is held. rollback repairs inactive resources. */
+typedef struct {
+    fx_mailbox *mb;
+    volatile unsigned *raw;
+    unsigned *applied;
+    unsigned count;
+    int (*validate)(unsigned module,unsigned parameter,unsigned value);
+    void (*rollback)(unsigned module);
+    int resource_ready;
+} fx_control_view;
+#if CP100FX_FX_GATE
+int cp100fx_fx_gate_view(fx_control_view *v);
+#endif
+#if CP100FX_FX_SLOTS
+int cp100fx_fx_slots_view(unsigned module,fx_control_view *v);
+#endif
+#if CP100FX_FX_HOST_EXTENDED
+int cp100fx_fx_extended_view(unsigned module,fx_control_view *v);
+int cp100fx_fx_spatial_view(fx_control_view *v);
+#endif
 typedef fx_pair (*fx_tick_fn)(void *context,fx_pair in);
 void fx_mailbox_init(fx_mailbox *m);
 int fx_request_enable(fx_mailbox *m,unsigned value);

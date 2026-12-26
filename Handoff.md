@@ -49,3 +49,7 @@ Research branch closure: `83708c7` (`legacy-firmware-analysis`). Old source rema
 ## Nominal DSP timing and spatial transitions
 
 Owner: all sound algorithm design calculations nominal 48000 Hz / 24000 Hz; DEV_BOARD actual 48828.125 Hz intentionally stricter deadline, direct DSP cycle/performance telemetry remains actual. Delay Time only fixed-head crossfade; no swept read position. Live spatial host implementation: tail drain, 20ms time crossfade, smooth controls, two-bank structural transition; at most two states, target allocation/admission still open. See docs/legacy-fx-integration.md. Preset transaction next.
+
+## Atomic preset parameter transactions
+
+Internal bounded batch API cp100fx_dsp_preset_submit, foreground validation/preparation, single READY publication, start-of-complete-block commit, end-of-block applied acknowledgement. No partial publications on failed preparation; affected fault before commit rejects and foreground cancels. Loaded NAM/IR resources only; active PRE/POST/PA type replacement currently requires OFF, spatial bank admission required. Full preset resource loader/STM32 protocol not yet implemented. [Contract](docs/dsp-preset-transaction.md).

@@ -102,37 +102,52 @@ static int unit_init(unsigned kind)
     if(kind==CABINET)cab_count=0;
     u->live=prepare(u);u->staged=u->live;return 1;
 }
-static int unit_set(unit *u,unsigned p,unsigned v)
+static int unit_validate(unit *u,unsigned p,unsigned v)
 {
     unsigned k=u->kind;
-    if(p==CP100FX_DSP_PARAM_ENABLE){
-        if(k==CABINET&&v&&!cab_count)return 0;
-        return fx_request_enable(&u->mb,v);
-    }
     if(u->mb.status==CP100FX_FX_FAULT)return 0;
-    if(k==AMP&&p==CP100FX_FX_PARAM_TYPE){
-        if(v>22||!fx_is_stopped(&u->mb))return 0;
-        u->raw[TYPE_INDEX]=v;return 1;
-    }
-    if(k==MASTER&&p==CP100FX_FX_PARAM_FREQUENCY_HZ){
-        if(!v||v>=24000u)return 0;
-        u->raw[FREQ_INDEX]=v;return 1;
-    }
-    if(k==TREMOLO&&p==CP100FX_FX_PARAM_TIME_MS){
-        if(v>65535u)return 0;
-        u->raw[TYPE_INDEX]=v;return 1;
-    }
+    if(p==CP100FX_DSP_PARAM_ENABLE)return v<=1&&!(k==CABINET&&v&&!cab_count);
+    if(k==AMP&&p==CP100FX_FX_PARAM_TYPE)return v<=22&&fx_is_stopped(&u->mb);
+    if(k==MASTER&&p==CP100FX_FX_PARAM_FREQUENCY_HZ)return v>0&&v<24000u;
+    if(k==TREMOLO&&p==CP100FX_FX_PARAM_TIME_MS)return v<=65535u;
     if(p<16||p>=32||v>127)return 0;
     p-=16;
     switch(k){
-    case PREAMP:if(p>=6)return 0;break;
-    case AMP:if(p!=0&&p!=2)return 0;break;
-    case PRESENCE:case CABINET:if(p!=0)return 0;break;
-    case MASTER:if(p>=3)return 0;break;
-    case TREMOLO:if(p>6||p==4||p==5||(p==3&&v>1)||(p==6&&v>2))return 0;break;
-    case OUTPUT:return 0;
+    case PREAMP:return p<6;
+    case AMP:return p==0||p==2;
+    case PRESENCE:case CABINET:return p==0;
+    case MASTER:return p<3;
+    case TREMOLO:return p<=6&&p!=4&&p!=5&&(p!=3||v<=1)&&(p!=6||v<=2);
+    default:return 0;
     }
-    u->raw[p]=v;return 1;
+}
+static int unit_set(unit *u,unsigned p,unsigned v)
+{
+    if(!unit_validate(u,p,v))return 0;
+    if(p==CP100FX_DSP_PARAM_ENABLE)return fx_request_enable(&u->mb,v);
+    if(p==CP100FX_FX_PARAM_TYPE||p==CP100FX_FX_PARAM_TIME_MS)u->raw[TYPE_INDEX]=v;
+    else if(p==CP100FX_FX_PARAM_FREQUENCY_HZ)u->raw[FREQ_INDEX]=v;
+    else u->raw[p-16]=v;
+    return 1;
+}
+static int unit_check(unsigned id,unsigned p,unsigned v)
+{return unit_validate(&units[id-CP100FX_DSP_MODULE_PREAMP],p,v);}
+static void unit_rollback(unsigned id)
+{
+    unit *u=&units[id-CP100FX_DSP_MODULE_PREAMP];
+    if(u->kind==AMP&&u->mb.status==CP100FX_FX_OFF){
+        int flat;
+        (void)legacy_amp_select_builtin(amp_taps,u->raw[TYPE_INDEX],&flat);
+    }
+    u->staged=u->live;
+}
+int cp100fx_fx_extended_view(unsigned id,fx_control_view *v)
+{
+    unit *u;
+    if(id<CP100FX_DSP_MODULE_PREAMP||id>CP100FX_DSP_MODULE_OUTPUT)return 0;
+    u=&units[id-CP100FX_DSP_MODULE_PREAMP];
+    *v=(fx_control_view){&u->mb,u->raw,u->applied,WORDS,unit_check,unit_rollback,1};
+    return 1;
 }
 static void unit_service(unit *u)
 {
@@ -226,7 +241,7 @@ unsigned cp100fx_fx_extended_status(unsigned id)
 int cp100fx_fx_cabinet_load(const float *taps,unsigned count)
 {
     unsigned i;
-    if(!taps||!count||count>8192||!fx_is_stopped(&units[CABINET].mb))return 0;
+    if(cp100fx_dsp_preset_busy()||!taps||!count||count>8192||!fx_is_stopped(&units[CABINET].mb))return 0;
     for(i=0;i<count;i++)if(!(taps[i]<=FLT_MAX&&taps[i]>=-FLT_MAX))return 0;
     for(i=0;i<count;i++)cab_taps[i]=taps[i];
     cab_count=count;state_reset(&units[CABINET]);return 1;

@@ -36,6 +36,21 @@ void cp100fx_dsp_chain_init(void);
 void cp100fx_dsp_chain_service(void);
 int cp100fx_dsp_set_parameter(unsigned int module, unsigned int parameter,
         unsigned int value);
+/* Atomic internal parameter bundle; resources must already be admitted.
+ * One foreground writer, one outstanding generation, nonzero id.
+ * submit=1 means READY, applied_id changes only after the commit block.
+ * Rejected submit does not expose a partial configuration to audio.
+ * No SPI/model/IR transfer ABI in this API. */
+typedef struct {unsigned module,parameter,value;} cp100fx_dsp_preset_param;
+#define CP100FX_DSP_PRESET_MAX_PARAMS 256u
+int cp100fx_dsp_preset_submit(unsigned id,const cp100fx_dsp_preset_param *params,unsigned count);
+unsigned cp100fx_dsp_preset_pending(void);
+unsigned cp100fx_dsp_preset_applied(void);
+/* Deferred rejection (e.g. resource fault before commit), 0 if none. */
+unsigned cp100fx_dsp_preset_rejected(void);
+int cp100fx_dsp_preset_busy(void);
+/* Internal publication barrier; read only from module mailbox code. */
+int cp100fx_dsp_preset_held(void);
 void cp100fx_dsp_chain_process(const int *rx_left, const int *rx_right,
         int *tx_left, int *tx_right, unsigned int frames);
 
