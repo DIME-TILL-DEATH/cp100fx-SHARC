@@ -104,6 +104,11 @@ Stage7N: [Tremolo complete sample reference](tremolo-reconstruction.md), all3 wa
 
 Stage7O: [Resonance Filter](resonance-filter-reconstruction.md), executable C core LPF/HPF/BPF, LFO Tri/Rand variants, Dyn and Ext, all15 wire controls. 216 original states/3672 comparisons max5.96e-8, 69 random-refresh calls with supplied synthetic RNG words; exact legacy rand sequence unresolved (explicit callback). C host PASS1523 normal and ASan/UBSan, exact local header/test and used dependency helpers; no full repo/target build. Correct Lo freq minimum .001, original negative dry term and signed detector retained. Budget100–180/45–100 C/optimized per frame, RNG refresh extra. Next exact RNG then dynamics/amp/preamp/EQ/Cab integration. No production changes.
 
+### Owner provisional Full product profile
+
+
+**Решение владельца (2026-12-26): предварительный профиль A2 Full.** Fixed Noise Gate → FX PRE (Off/CM/RF/CH/FL/PH/EQ) → NAM A2 Full → IR player (8192 FIRA target) → FX POST (same selection) → one spatial slot (Off / DL+ER / one RV mode). Spatial position after POST, duplicate FX, channel adaptation are planning assumptions, not frozen product requirements. Do not sum every legacy effect for Full as a product target; retain all-effects scenario for historical/Lite sensitivity only. Continue reconstruction of ALL legacy modules. [Slot profile and budget](docs/legacy_firmware/full-slot-profile.md).
+
 ## Сохранённый контекст интеграции NAM (из dev)
 
 > **Этап 1.** В основную сборку добавлены размещение A2-Full и конфигурация SDRAM. [Карта и проверка](docs/nam/production-memory.md). Сборки Debug, Release и SDRAM подтверждены владельцем. Обе MAP проверены. Инициализация SDRAM и тест 12789 слов на DEV_BOARD подтверждены. Повторный READY и SDCLK 100 МГц подтверждены. Открыты проверка DXE и [отложенная проверка холодного старта AK4621 через READY](docs/sharc-dsp.md). Изолированный результат ниже относится к предыдущему этапу.

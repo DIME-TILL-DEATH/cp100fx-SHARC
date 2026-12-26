@@ -44,7 +44,21 @@ function buildBudget(){
  // Planning scenarios only. Scalar Full historic 52933; shared loop overhead cannot be scaled by MAC ratio.
  const liteC=[8000,14000],liteO=[1800,3500];
  const scenarios=[{name:"recovered subset C",r:c},{name:"recovered subset optimized",r:o},{name:"optimized + illustrative external penalty 4..12/access + platform",r:add(o,mul([4,12],ext),infra)},{name:"Full measured handler + optimized subset/ext (new dispatch extra)",r:add([full,full],o,mul([4,12],ext))},{name:"Full measured handler + CAB host service only (contention extra)",r:add([full,full],find("Cab FIR accelerator host service").o)},{name:"Full 7000 goal + optimized subset/platform/ext",r:add([7000,7000],o,mul([4,12],ext),infra)},{name:"Lite scalar planning + C subset/platform/ext",r:add(liteC,c,mul([4,12],ext),infra)},{name:"Lite optimized planning + optimized subset/platform/ext",r:add(liteO,o,mul([4,12],ext),infra)}];
+ // Owner's provisional Full profile. One independent effect per FX slot.
+ // Mono processing cost in each slot until channel policy is specified.
+ const fxOptions=[["Off",null,0],["CM","Compressor",0],["RF","Resonance Filter",0],["CH","Chorus Detune (4 weighted taps)",4],["FL","Flanger",1],["PH","Phaser (8 sections)",1],["EQ","EQ (5 biquad + 2 first order)",0]];
+ const spatialOptions=[["Off",[]],["DL+ER",["Delay","ER"]],...rows.filter(x=>x.name.startsWith("RV ")).map(x=>[x.name,[x.name]])];
+ const fixed=add(find("Gate").o,find("Cab FIR accelerator host service").o);
+ const fullSlots=[];
+ for(const pre of fxOptions)for(const post of fxOptions)for(const [space,ns] of spatialOptions){
+  const rr=[pre[1],post[1],...ns].filter(Boolean).map(find);
+  const extra=add(fixed,...rr.map(x=>x.o),mul([4,12],rr.reduce((s,x)=>s+x.ext/2,0)+pre[2]+post[2]));
+  const total=add([full,full],extra);
+  const clocks=[{f:400e6,fs:48000},{f:450e6,fs:48000},{f:400e6,fs:48828.125}].map(({f,fs})=>({f,fs,load:total.map(x=>100*x/(f/fs)),spare:total.map(x=>f/fs-x),within90:total[1]<=Math.floor(.9*f/fs*32)/32}));
+  fullSlots.push({pre:pre[0],post:post[0],space,extra,total,clocks});
+ }
+ const fullSlotProfile={fixed,assumptions:"mono cost per slot; duplicate FX allowed for conservative estimate, spatial after post FX assumed; core fast ring/state, LUT external sensitivity charged; RF RNG refresh, stereo adaptation, dispatch, transitions, contention and accelerator deadline extra; no guarantee",count:fullSlots.length,fullSlots};
  const cabinet=[4096,8192].map(n=>({taps:n,coreDirectIdeal:n/2,peakFiraOccupancy48k:n*48000/800e6,peakFiraOccupancyDev:n*48828.125/800e6,idealUs32:n*32/800,exampleUs32:(n/1024)*(49+4*1024+32*(1024/4+2))/200,referenceWords:(n/4096)*(4096+4127+32)}));
- return {retC,retO,rows,ext,c,o,chorusExtraExternalPerFrame:4,tremoloExtraExternalPerFrame:2,knownReferenceWords:1103184,liteMAC,fullMAC,liteC,liteO,scenarios,cabinet,clocks:[{f:400e6,fs:48000},{f:450e6,fs:48000},{f:400e6,fs:48828.125},{f:450e6,fs:48828.125}].map(x=>({...x,budget:x.f/x.fs,historicalNamAvg:263084/32,historicalNamMax:historicalFull,fullHandlerMax:full,fullHandlerSpare:x.f/x.fs-full,fullHandlerSpare90:Math.floor(.9*(x.f/x.fs)*32)/32-full}))};
+ return {fullSlotProfile,retC,retO,rows,ext,c,o,chorusExtraExternalPerFrame:4,tremoloExtraExternalPerFrame:2,knownReferenceWords:1103184,liteMAC,fullMAC,liteC,liteO,scenarios,cabinet,clocks:[{f:400e6,fs:48000},{f:450e6,fs:48000},{f:400e6,fs:48828.125},{f:450e6,fs:48828.125}].map(x=>({...x,budget:x.f/x.fs,historicalNamAvg:263084/32,historicalNamMax:historicalFull,fullHandlerMax:full,fullHandlerSpare:x.f/x.fs-full,fullHandlerSpare90:Math.floor(.9*(x.f/x.fs)*32)/32-full}))};
 }
 console.log(JSON.stringify(buildBudget(),null,2));

@@ -162,3 +162,7 @@ All six wire modes now represented. Detune125–215 C /55–105 optimized cycles
 ## Stage7O — Resonance Filter
 
 Four dynamically coupled first-order sections plus cubic feedback, mono48k. C100–180 / optimized45–100 cycles/frame (1.20–2.16% /0.54–1.20% at400MHz); includes modulation update except fresh random helper. Rough arithmetic inventory: ~24–32 multiplications, ~20–30 add/subtracts, state load/store and branches; combine with DAG and parallel multiply/add, hoist static parameters. Original restricted windows85–138 interpreted instructions, with rand calls shortened, no measured cycles. Random refresh cost unresolved; reserve separately (illustrative30–100 C/20–50 optimized per refresh, not verified or included in subtotal). Charge transition bursts and callback ABI, not just average. No large table/ring. Dynamic coefficient dependency and nonlinear feedback make IIRA a poor first candidate; keep core. Current planning subset 3811–7244 C /923–1970 optimized cycles/frame before extra external/platform; exact RNG sequence and full gain/chain stability open. [Evidence](resonance-filter-reconstruction.md). FIRA/IIRA/preset plan unchanged.
+
+## Owner profile — A2 Full selectable slots
+
+[Full slot profile](full-slot-profile.md) supersedes all-effects sum as product planning target. Model enumerates ordered PRE/POST slots and mutually exclusive spatial choices, preserves historical totals. Fixed baseline measured near-return 7201.375 cycles/frame plus Gate and FIRA host service; no double-count existing platform. Estimate only, no target changes.
