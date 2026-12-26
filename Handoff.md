@@ -133,7 +133,7 @@ Stage7S: [Cabinet/PA ordinary route and FIR software exchange](docs/legacy_firmw
 
 Stage7T: [Master EQ and Presence](docs/legacy_firmware/master-presence-reconstruction.md), separate 3+1 DF-II stages, ID9 pos7–11, mid high/low byte transaction; 404 original argument states/1616 checks max0 (coefficient helpers abstracted). Shelf/peak mathematical coefficients source-assisted, alternate placement/fades unresolved; new C test not compiled. Rough 60–120/25–55 Master, 20–40/8–20 Presence cycles. No production changes.
 
-Stage7U: RF integer RNG recovered: seed low32=seed-1, high32=0, 64-bit LCG, masked high-word return, reseed per RF refresh. undefined transitions/undefined seed windows/undefined checks max0, opcode-checked local overrides, stack/ABI excluded. Original-provider wrapper added, injected callback retained. C fixture test not compiled. [Evidence](docs/legacy_firmware/resonance-filter-reconstruction.md). No production changes.
+Stage7U: RF integer RNG recovered: seed low32=seed-1, high32=0, 64-bit LCG, masked high-word return, reseed per RF refresh. 360 transitions/189 seed windows/1458 checks max0, opcode-checked local overrides, stack/ABI excluded. Original-provider wrapper added, injected callback retained. C fixture test not compiled. [Evidence](docs/legacy_firmware/resonance-filter-reconstruction.md). No production changes.
 
 ## Сохранённый контекст интеграции NAM (из dev)
 
