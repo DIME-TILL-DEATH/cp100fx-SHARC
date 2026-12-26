@@ -103,7 +103,7 @@ static inline legacy_chorus_pair legacy_chorus_tick(legacy_chorus_state *s,const
     if(c->type==6u){
         /* Exact startup float32 constants C0068..6A, C006C..6E. */
         const legacy_first_order_coeff hp={0x1.feab8cp-1f,-0x1.feab8cp-1f,0x1.fd571ap-1f};
-        const legacy_first_order_coeff lp={0x1.86882p-3f,0x1.86882p-3f,0x1.3cbbep-1f};
+        const legacy_first_order_coeff lp={0x1.86882p-3f,0x1.86882p-3f,0x1.3cbbeep-1f};
         h=legacy_first_order_tick(&s->mid_hp,hp,h);
         h=legacy_first_order_tick(&s->mid_lp,lp,h);
     }
