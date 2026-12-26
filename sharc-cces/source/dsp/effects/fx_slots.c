@@ -210,7 +210,7 @@ static fx_pair slot_tick(void *context,fx_pair x)
     case CP100FX_FX_FL:{
         mod_control *m=&c->c.mod;
         a=legacy_flanger_tick(&s->state.fl[0],a,m->hp,m->step,m->width,m->delay,m->feedback,m->dry,m->wet,m->sine,0,1);
-        b=legacy_flanger_tick(&s->state.fl[1],b,m->hp,m->step,m->width,m->delay,m->feedback,m->dry,m->wet,m->sine,sine0,1);break;
+        b=legacy_flanger_tick(&s->state.fl[1],b,m->hp,m->step,m->width,m->delay,m->feedback,m->dry,m->wet,m->sine,0,1);break;
     }
     case CP100FX_FX_PH:{
         mod_control *m=&c->c.mod;
