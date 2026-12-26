@@ -32,3 +32,7 @@
 ## Legacy FX migration
 
 Owner goal: sonic recreation and justified improvements, not bit-exact parity. [Integration](docs/legacy-fx-integration.md) based on framework; [legacy ISR routing](docs/legacy-audio-isr.md). Gate and compact PRE/POST opt-in target candidates, extended FX graph host-only until memory/CCES/real-time qualification. Default/NAM/STM32 unchanged. All new effect control snapshots prepared in foreground, type/large state changes only after OFF acknowledgement; do not activate unqualified extended graph on target. Preset ABI, tails/admission, target FIR and listening remain open. Old research source/evidence pinned at `a3fd07bc668996d52eee7be0fbe5ac38550f416f`.
+
+## Legacy DSP integration status
+
+Host qualification of code commit `ff3fdf0` completed: [run 51943977051](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/actions/runs/51943977051), all four profiles (default, gate, gate+slots, extended) PASS in normal and ASan/UBSan builds, existing NAM lifecycle regressions PASS. Full 65536-index compact LFO comparison max absolute bipolar error 4.76837158e-6; all seven RV modes produce nonzero wet impulse returns. This does not certify target timing, combined A2 resource admission, SDRAM or subjective sound matching. First next target milestone: CCES default/gate/slots builds, MAP and hardware smoke test; then FIR accelerator/SDRAM spatial target integration and live preset/tail/control semantics.
