@@ -67,6 +67,7 @@ Half-rate core derivation (source-level ring R/W counts before compiler reuse, n
 | Tremolo Square | wire core | 30–60 | 0.36–0.72% | 15–30 | 0.18–0.36% | 0.16–0.32% | two phase compares, two target/ramp updates and output gains |
 | Tremolo Sin | wire core | 85–230 | 1.02–2.76% | 22–45 | 0.26–0.54% | 0.23–0.48% | two bipolar table reads and divisions; optimized precomputed shape table, qualify rounding |
 | Tremolo Sawtooth | wire core | 235–670 | 2.82–8.04% | 25–60 | 0.30–0.72% | 0.27–0.64% | two powf; optimized parameter-dependent LUT/interpolation approximate, qualify error near phase zero |
+| Resonance Filter | wire core, RNG dependency | 100–180 | 1.20–2.16% | 45–100 | 0.54–1.20% | 0.48–1.07% | 4 modulated stages, cubic feedback, Tri/Dyn/Ext or held-random update; RNG refresh extra |
 | EQ (5 biquad + 2 first order) | projected | 110–200 | 1.32–2.40% | 45–85 | 0.54–1.02% | 0.48–0.91% | provisional cascade cost, mono |
 | Preamp (6 biquad only) | projected | 108–192 | 1.30–2.30% | 42–78 | 0.50–0.94% | 0.45–0.83% | only reconstructed tone sections, mono; excludes nonlinear path |
 | Master/Presence (per biquad) | projected | 18–32 | 0.22–0.38% | 7–13 | 0.08–0.16% | 0.07–0.14% | per section per channel; count/routing not closed |
@@ -99,14 +100,14 @@ Example subset: Gate, Compressor, FL, PH8, 5-band EQ+HP/LP, six Preamp filter se
 
 | Scenario | Cycles/frame | CCLK load 400MHz | CCLK load 450MHz |
 |---|---:|---:|---:|
-| recovered subset C | 3711–7064 | 44.53–84.76% | 39.58–75.34% |
-| recovered subset optimized | 878–1870 | 10.53–22.44% | 9.36–19.95% |
-| optimized + illustrative external penalty 4..12/access + platform | 1400–3336 | 16.79–40.03% | 14.93–35.58% |
-| Full measured handler + optimized subset/ext (new dispatch extra) | 8401–10037 | 100.81–120.45% | 89.61–107.07% |
+| recovered subset C | 3811–7244 | 45.73–86.92% | 40.65–77.26% |
+| recovered subset optimized | 923–1970 | 11.07–23.64% | 9.84–21.01% |
+| optimized + illustrative external penalty 4..12/access + platform | 1445–3436 | 17.33–41.23% | 15.41–36.65% |
+| Full measured handler + optimized subset/ext (new dispatch extra) | 8446–10137 | 101.35–121.65% | 90.09–108.13% |
 | Full measured handler + CAB host service only (contention extra) | 7211–7241 | 86.54–86.90% | 76.92–77.24% |
-| Full 7000 goal + optimized subset/platform/ext | 8400–10336 | 100.79–124.03% | 89.59–110.25% |
-| Lite scalar planning + C subset/platform/ext | 12233–22530 | 146.80–270.35% | 130.49–240.31% |
-| Lite optimized planning + optimized subset/platform/ext | 3200–6836 | 38.39–82.03% | 34.13–72.92% |
+| Full 7000 goal + optimized subset/platform/ext | 8445–10436 | 101.33–125.23% | 90.07–111.32% |
+| Lite scalar planning + C subset/platform/ext | 12333–22710 | 148.00–272.51% | 131.55–242.23% |
+| Lite optimized planning + optimized subset/platform/ext | 3245–6936 | 38.93–83.23% | 34.61–73.98% |
 
 Full measured handler already includes existing platform work, so only incremental legacy subset and illustrative external stalls are added; new dispatch overhead, contention beyond model and remaining modules are extra. At 400MHz/48k the optimistic complete known subset is effectively at the raw deadline, not at a safe 10% reserve; at actual DEV_BOARD Fs even the lower scenario exceeds budget. Cabinet-only host service is projected10–40 cycles/frame (not including stalls), therefore a realistic first integration candidate with Full. Full7000 goal + subset/platform/ext row remains the earlier hypothetical isolated-kernel model, not measured handler. Lite optimized scenario remains conditional on unmeasured Lite and all optimization assumptions. Priority Cabinet accelerator test, then quantify incremental return FIR and other effects, optimize/measure Lite. Do not conclude full chain fits until measured worst-case combined callback and accelerator deadlines.
 
@@ -157,3 +158,7 @@ All six wire modes now represented. Detune125–215 C /55–105 optimized cycles
 ## Stage7N — Tremolo all three shapes
 
 48k two-phase gain update + two sample multiplies. Square C30–60 / optimized15–30 cycles/frame; Sin C85–230 / optimized22–45 (two divides estimated25–80 each; precompute shaped table at parameter changes); Sawtooth C235–670 / optimized25–60 (two powf estimated100–300 each; proposed per-parameter phase LUT with interpolation). Optimized Sin may preserve original discrete index exactly after qualification; Sawtooth LUT is approximate and must be checked near phase0 and fractional exponents, no bit-exact or timing guarantee. Worst mode Sawtooth selected in combined scenario, not sum; 3711–7064 C /878–1870 optimized cycles/frame before extras. Extra2 lookup stalls/frame if table external, plus parameter-update costs (not in audio loop). Ordinary bypass skips LFO. Original bipolar LUT69002A adds65536 words to known reference allowance1103184 float words (4.2083 MiB), no large ring. Reusing shared unipolar LUT via 2*x-1 or precomputing shaped tables requires equivalence check and separate transition/memory plan; optional double-buffered LUT is additional allocation. No measured cycles; [evidence](tremolo-reconstruction.md). FIRA/IIRA/preset plan unchanged.
+
+## Stage7O — Resonance Filter
+
+Four dynamically coupled first-order sections plus cubic feedback, mono48k. C100–180 / optimized45–100 cycles/frame (1.20–2.16% /0.54–1.20% at400MHz); includes modulation update except fresh random helper. Rough arithmetic inventory: ~24–32 multiplications, ~20–30 add/subtracts, state load/store and branches; combine with DAG and parallel multiply/add, hoist static parameters. Original restricted windows85–138 interpreted instructions, with rand calls shortened, no measured cycles. Random refresh cost unresolved; reserve separately (illustrative30–100 C/20–50 optimized per refresh, not verified or included in subtotal). Charge transition bursts and callback ABI, not just average. No large table/ring. Dynamic coefficient dependency and nonlinear feedback make IIRA a poor first candidate; keep core. Current planning subset 3811–7244 C /923–1970 optimized cycles/frame before extra external/platform; exact RNG sequence and full gain/chain stability open. [Evidence](resonance-filter-reconstruction.md). FIRA/IIRA/preset plan unchanged.

@@ -53,7 +53,7 @@ static inline unsigned legacy_gate_attack_control(uint8_t v) { return 10u*v+1u; 
 static inline unsigned legacy_gate_decay_control(uint8_t v) { return 10u*v+10u; }
 static inline float legacy_comp_threshold_argument(uint8_t v) { return -(24.0f+36.0f*sqrtf(legacy_ctrl_n(v))); }
 static inline float legacy_rf_step(uint8_t v) { return 0.000001f+0.0003f*legacy_ctrl_volume(v); }
-static inline float legacy_rf_lpf_control(uint8_t v) { return 0.0005f+0.02f*legacy_ctrl_n(v); }
+static inline float legacy_rf_lpf_control(uint8_t v) { return 0.001f+0.02f*legacy_ctrl_n(v); }
 static inline float legacy_rf_hpf_control(uint8_t v) { return 0.02f+0.24f*legacy_ctrl_n(v); }
 static inline float legacy_rf_resonance_control(uint8_t v) { return 0.1f+0.8f*legacy_ctrl_n(v); }
 static inline float legacy_rf_threshold_control(uint8_t v) { return 0.1f+8.0f*legacy_ctrl_n(v); }

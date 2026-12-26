@@ -23,6 +23,7 @@ function buildBudget(){
  row("Tremolo Square",48000,0,[30,60],[15,30],"two phase compares, two target/ramp updates and output gains",0,"wire core");
  row("Tremolo Sin",48000,0,add([35,70],mul([25,80],2)),[22,45],"two bipolar table reads and divisions; optimized precomputed shape table, qualify rounding",0,"wire core");
  row("Tremolo Sawtooth",48000,0,add([35,70],mul([100,300],2)),[25,60],"two powf; optimized parameter-dependent LUT/interpolation approximate, qualify error near phase zero",0,"wire core");
+ row("Resonance Filter",48000,0,[100,180],[45,100],"4 modulated stages, cubic feedback, Tri/Dyn/Ext or held-random update; RNG refresh extra",0,"wire core, RNG dependency");
  row("EQ (5 biquad + 2 first order)",48000,0,add(mul([18,32],5),mul([10,20],2)),add(mul([7,13],5),mul([5,10],2)),"provisional cascade cost, mono",0,"projected");
  row("Preamp (6 biquad only)",48000,0,mul([18,32],6),mul([7,13],6),"only reconstructed tone sections, mono; excludes nonlinear path",0,"projected");
  row("Master/Presence (per biquad)",48000,0,[18,32],[7,13],"per section per channel; count/routing not closed",0,"projected");
@@ -30,7 +31,7 @@ function buildBudget(){
  row("Output clip",48000,0,[30,100],[12,30],"one channel nonlinear branch, not complete limiter/gain",0,"partial");
  row("Cab FIR accelerator host service",48000,0,[20,60],[10,40],"staging and descriptors estimate; separate accelerator deadline, no ready C module",0,"projected");
  const find=n=>rows.find(x=>x.name===n);
- const named=["Delay","ER","RV Room","Gate","Compressor","Flanger","Phaser (8 sections)","Chorus Detune (4 weighted taps)","Tremolo Sawtooth","EQ (5 biquad + 2 first order)","Preamp (6 biquad only)","Cab FIR accelerator host service"];
+ const named=["Delay","ER","RV Room","Gate","Compressor","Flanger","Phaser (8 sections)","Chorus Detune (4 weighted taps)","Tremolo Sawtooth","Resonance Filter","EQ (5 biquad + 2 first order)","Preamp (6 biquad only)","Cab FIR accelerator host service"];
  // A planning scenario, not the full original chain: mono before stereo, two master biquads and output clips per channel.
  const c=add(...named.map(n=>find(n).c),mul(find("Master/Presence (per biquad)").c,4),mul(find("Output clip").c,2));
  const o=add(...named.map(n=>find(n).o),mul(find("Master/Presence (per biquad)").o,4),mul(find("Output clip").o,2));

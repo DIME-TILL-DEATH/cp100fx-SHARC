@@ -159,7 +159,7 @@ Threshold sqrt helper B as in Tremolo, no original comparison. Compressor audio1
 |1|Filter type|129E1F|BD74C raw (MCU LPF/HPF/BPF) A|
 |2|Modulation type|129E29|BD74B raw (LFO/Dyn/Ext) A|
 |3|Rate|129E33|BD748=1e-6+0.0003*S A, same rate law as Tremolo|
-|4|LPF|129E66|BD7DD=0.0005+0.02*n (3925214D,3A83126F) A internal units|
+|4|LPF|129E66|BD7DD=0.001+0.02*n (3925214D,3A83126F) A internal units|
 |5|HPF|129E79|BD7DC=0.02+0.24*n (3AF7B1F3,3CA3D70A) A|
 |6|Resonance|129E8C|BD749=0.1+0.8*n A|
 |7|Dyn threshold|129E9F|BD7E0=0.1+8*n (3D810204,3DCCCCCD) A|
@@ -213,3 +213,5 @@ Stage7J: [ER port / shared time-effect routing](er-port-reconstruction.md). Conn
 Stage7L: [Chorus normal modes](chorus-reconstruction.md). Four of six wire modes (internal1..4), exact restricted original sample comparisons 24 states / 49152 ring cells, 108 type-dependent control comparisons with normalization inputs explicit. C reference and test source added, new C build not run here. Detune/MidSide Dub remain open. Budget and SDRAM allowance updated. Later split header-only references into module-specific .c/.h without changing math, per owner.
 
 Stage7M: [Chorus completion](chorus-reconstruction.md#stage7m--completion-of-detune-and-midside-dub), all six modes C reference. Detune four weighted interpolated taps and read-only sqrt window; MidSide fixed cascade and retained C0061 offset. 44 original sample states, 114688 ring/window cells, 108 controls, 2048 startup window values, zero error for compared states. C host source extended, not compiled here. Budget updated; no production/target changes. Next Tremolo/RF.
+
+Stage7O: [Resonance Filter](resonance-filter-reconstruction.md), executable C core LPF/HPF/BPF, LFO Tri/Rand variants, Dyn and Ext, all15 wire controls. 216 original states/3672 comparisons max5.96e-8, 69 random-refresh calls with supplied synthetic RNG words; exact legacy rand sequence unresolved (explicit callback). C host PASS1523 normal and ASan/UBSan, exact local header/test and used dependency helpers; no full repo/target build. Correct Lo freq minimum .001, original negative dry term and signed detector retained. Budget100–180/45–100 C/optimized per frame, RNG refresh extra. Next exact RNG then dynamics/amp/preamp/EQ/Cab integration. No production changes.

@@ -39,7 +39,7 @@ int main(void)
         assert(legacy_gate_decay_control(v)==10*v+10); ++checks;
         check(legacy_comp_threshold_argument(v),-24-36*sqrt(n));
         check(legacy_rf_step(v),0.000001+0.0003*s);
-        check(legacy_rf_lpf_control(v),0.0005+0.02*n);
+        check(legacy_rf_lpf_control(v),0.001+0.02*n);
         check(legacy_rf_hpf_control(v),0.02+0.24*n);
         check(legacy_rf_resonance_control(v),0.1+0.8*n);
         check(legacy_rf_threshold_control(v),0.1+8*n);
