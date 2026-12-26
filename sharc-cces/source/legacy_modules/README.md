@@ -12,3 +12,5 @@ make -C sharc-cces/tests/legacy sanitize
 ```
 
 The previous header-only source and its evidence are retained in pinned history [0ec5f8a](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/tree/0ec5f8a4fa259ca672ca2a9cc020e571bac19b16/sharc-cces/source/legacy_modules). Algorithm bodies were preserved; no automatic bug fixes apart from the previously approved Delay correction. Source completion does not prove original FIRA alignment, target precision, full ISR, preset transitions or production deadlines. CCES excludes this directory in Debug, Release and SDRAM. Do not connect it to production without a separate integration decision.
+
+**Host qualification:** all21 library sources and all23 C programs PASS at -O2 and ASan+UBSan in [run 51938973193](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/actions/runs/51938973193) on `93b4761`. No target/board claim.

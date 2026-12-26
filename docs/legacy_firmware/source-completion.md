@@ -53,7 +53,7 @@ make -C sharc-cces/tests/legacy sanitize
 
 The Makefile builds an isolated static library and links every `tests/test_legacy_*.c` program (23 with the asset test). The sanitizer build is separate, AddressSanitizer + UndefinedBehaviorSanitizer. Old one-file gcc commands in historical evidence documents refer to the pre-split snapshot; use the above now. No target build/measurements implied by a host run. The new asset test checks exact bank selection, duplicate banks and the LUT factory.
 
-The local container cannot resolve github.com and cannot directly clone the branch; full host execution from checkout is not yet demonstrated in this document. A branch-scoped host CI workflow is provided if GitHub accepts it. Check its actual run status rather than assuming success.
+The local container cannot resolve github.com; the full checkout-based test was instead executed through the branch-scoped GitHub Actions workflow. See confirmed result below.
 
 ## Remaining qualification (not missing module source families)
 
@@ -61,3 +61,24 @@ The local container cannot resolve github.com and cannot directly clone the bran
 2. FIRA hardware window/cursor/chain alignment and true 8192-tap effective impulse response of the two historical 4096-tap halves. Software transaction reconstructed; conventional causal IR oracle explicitly separate.
 3. Full audio ISR CFG, alternate cabinet configurations, output/tap/fade sequencing, original global scheduler, channel adaptation, full preset transitions and audible comparison. These are chain/integration tasks, not reason to invent module algorithms.
 4. CCES build on target, hardware validation, then owner-approved bug corrections and optimization. No per-module new cycle measurements or detailed A2 slot recalculation. The research C files are explicitly excluded from all three CCES source entries; LDF, audio transport, NAM and STM32 are unchanged.
+
+## Stage8A host qualification — PASS
+
+Actual GitHub Actions checkout of commit `93b476111b045df84769f7c6bdc4a4dd19a85df0`: [run 51938973193](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/actions/runs/51938973193), job 160584924020, completed SUCCESS. All 21 library translation units compiled with C99, -Wall -Wextra -Werror, -ffp-contract=off, -fno-fast-math. All 23 independent test programs ran successfully in Release-like -O2 and again in the separate -O1 ASan+UBSan build. No sanitizer errors in completed run. The first run [51938807168](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/actions/runs/51938807168) compiled the full library but failed because a historical test relied on transitive string.h inclusion; commit 93b4761 adds explicit includes to the two affected tests and tracks test header dependencies. No DSP bodies changed by this fix. The checkout-based CI result supersedes earlier local-copy/uncompiled-test limitations for the modular host library.
+
+| Selected test | Checks per build |
+|---|---:|
+| ROM banks and LFO assets | 219187 |
+| Biquad/dynamics | 25640 |
+| Chorus | 58454 |
+| Delay core | 34536 |
+| EQ port | 453 |
+| FIR exchange and causal IR8192 | 8301 |
+| Preamp / bank selection | 27580 |
+| Reverb common | 11797275 |
+| Reverb Default | 2290616 |
+| Reverb pre/post | 983336 |
+| Combined half-rate runtime | 461249 |
+| Tremolo | 99498 |
+
+Counts include memory/ring-cell comparisons, not independent full audio-chain tests. Original-window evidence remains limited to the prior pinned LDR comparisons. This is host reference qualification only: no CCES/board results, accelerator alignment or target-cycle proof. Workflow triggers only on legacy source/test changes in legacy-firmware-analysis, has read-only repository permissions and no secrets. The final documentation-only commit does not change compiled sources.
