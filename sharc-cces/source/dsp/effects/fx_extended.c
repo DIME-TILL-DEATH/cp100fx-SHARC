@@ -114,7 +114,7 @@ static int unit_init(unsigned kind)
     fx_mailbox_init(&u->mb);u->kind=kind;
     for(i=0;i<WORDS;i++)u->raw[i]=u->applied[i]=defaults[kind][i];
     if(kind==CABINET){cab_count[0]=cab_count[1]=cab_token[0]=cab_token[1]=0;
-        cab_serial=cab_current=cab_transition=0;}
+        cab_current=cab_transition=0; /* serial survives exclusive re-init */}
     u->live=prepare(u);u->staged=u->live;return 1;
 }
 static int unit_validate(unit *u,unsigned p,unsigned v)

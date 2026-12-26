@@ -134,6 +134,56 @@ static void slots(void)
 #endif
 #if CP100FX_FX_HOST_EXTENDED
 #include "../../source/dsp/effects/fx_delay_xfade.h"
+#include "../../source/dsp/effects/kernels/legacy_reverb.h"
+/* Independent dense layout oracle from the earlier reconstruction. */
+static float dense[16u*LEGACY_RVD_COMB_WORDS+8u*LEGACY_RVD_AP_WORDS];
+static unsigned comb_pos[16],ap_pos[8];
+static float hist[16];
+static float dense_bank(const legacy_rvd_controls *c,unsigned ch,float x)
+{
+    float a=0;
+    for(unsigned j=0;j<8;j++){
+        unsigned i=8*ch+j,k=i*LEGACY_RVD_COMB_WORDS+comb_pos[i];
+        float y=dense[k];a+=y;
+        hist[i]=(1-c->damping)*(c->gain[i]*y)+c->damping*hist[i];
+        dense[k]=hist[i]+x;
+        if(++comb_pos[i]>=c->comb_len[i])comb_pos[i]=0;
+    }
+    for(unsigned j=0;j<4;j++){
+        unsigned i=4*ch+j,k=16u*LEGACY_RVD_COMB_WORDS+i*LEGACY_RVD_AP_WORDS+ap_pos[i];
+        float y=dense[k],u=a+.7f*y;dense[k]=u;a=y-.7f*u;
+        if(++ap_pos[i]>=c->ap_len[i])ap_pos[i]=0;
+    }
+    return a;
+}
+static void compact_reverb(void)
+{
+    static legacy_rvd_state s;
+    legacy_rvd_controls c={0};
+    unsigned v,max=0;
+    for(v=0;v<=127;v++){
+        legacy_rvd_lengths(&c,legacy_rvd_scale(legacy_rvd_size_word(v)));
+        assert(legacy_rvd_valid(&c));
+        if(c.used_words>max)max=c.used_words;
+    }
+    assert(max==223948u);
+    for(v=0;v<=128;v+=32){
+        unsigned size=v>127?127:v;
+        memset(&s,0,sizeof s);memset(dense,0,sizeof dense);
+        memset(comb_pos,0,sizeof comb_pos);memset(ap_pos,0,sizeof ap_pos);memset(hist,0,sizeof hist);
+        legacy_rvd_lengths(&c,legacy_rvd_scale(legacy_rvd_size_word(size)));
+        legacy_rvd_gains(&c,100);c.damping=legacy_rvd_damping(70);
+        for(unsigned n=0;n<40000;n++){
+            float x=n==0?1.f:n<1024?.01f*sinf(n*.1f):0.f;
+            assert(legacy_rvd_bank(&s,&c,0,x)==dense_bank(&c,0,x));
+            assert(legacy_rvd_bank(&s,&c,1,-.5f*x)==dense_bank(&c,1,-.5f*x));
+        }
+        assert(!memcmp(s.comb_pos,comb_pos,sizeof comb_pos)&&!memcmp(s.ap_pos,ap_pos,sizeof ap_pos));
+        assert(!memcmp(s.history,hist,sizeof hist));
+    }
+    printf("Packed RV max %u words, port %lu bytes, dense oracle PASS\n",
+           max,(unsigned long)sizeof(legacy_rv_port));
+}
 static void delay_heads(void)
 {
     static legacy_delay_state d;
@@ -187,7 +237,27 @@ static void tails(void)
     /* Old delay tail remains audible after structural switch. */
     hits=0;for(j=0;j<240;j++){run(1);for(i=0;i<32;i++)hits+=(ol[i]!=0||orr[i]!=0);}
     assert(hits>0);
-    set(id,CP100FX_FX_PARAM_TAILS,0);disable(id);
+    /* Queue third topology while old Delay is retiring; explicit Tails
+     * Off releases it, allowing the queued geometry to be prepared. */
+    set(id,CP100FX_FX_PARAM_TYPE,CP100FX_FX_SPACE_DL_ER);
+    run(1);set(id,CP100FX_FX_PARAM_TAILS,0);run(12);
+    {
+        cp100fx_dsp_preset_param probe={id,CP100FX_FX_SPATIAL_DELAY(0),100};
+        assert(cp100fx_dsp_preset_submit(30,&probe,1));block();
+        assert(cp100fx_dsp_preset_applied()==30);
+    }
+    disable(id);
+    cp100fx_dsp_chain_init();
+    /* Reverb with wet returns arriving after bypass. */
+    set(id,CP100FX_FX_PARAM_TYPE,CP100FX_FX_SPACE_RV);
+    set(id,CP100FX_FX_SPATIAL_RV(0),127);
+    set(id,CP100FX_FX_PARAM_TAILS,1);
+    constant(0,0);enable(id);il[0]=ir[0]=2097152;run(1);constant(0,0);
+    set(id,0,0);run(4);
+    assert(cp100fx_fx_status(id)==CP100FX_FX_TAIL);
+    hits=0;for(j=0;j<512;j++){run(1);for(i=0;i<32;i++)hits+=(ol[i]!=0||orr[i]!=0);}
+    assert(hits>0&&cp100fx_fx_status(id)==CP100FX_FX_TAIL);
+    set(id,CP100FX_FX_PARAM_TAILS,0);run(4);assert(cp100fx_fx_status(id)==CP100FX_FX_OFF);
     cp100fx_dsp_chain_init();
 }
 static void spatial(void)
@@ -377,7 +447,7 @@ int main(void)
     slots();
 #endif
 #if CP100FX_FX_HOST_EXTENDED
-    delay_heads();tails();spatial();extended();resource_preset();
+    compact_reverb();delay_heads();tails();spatial();extended();resource_preset();
 #endif
     assert(cp100fx_dsp_output_invalid==0);
     printf("FX profile gate=%d slots=%d extended=%d PASS\n",CP100FX_FX_GATE,CP100FX_FX_SLOTS,CP100FX_FX_HOST_EXTENDED);

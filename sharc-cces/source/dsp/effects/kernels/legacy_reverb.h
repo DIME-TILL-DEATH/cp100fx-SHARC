@@ -18,7 +18,7 @@
 
 #define LEGACY_RVD_AP_WORDS 9910u
 
-#define LEGACY_RVD_WORDS (16u*LEGACY_RVD_COMB_WORDS+8u*LEGACY_RVD_AP_WORDS)
+#define LEGACY_RVD_WORDS 225280u /* packed lines, max valid geometry 223948 */
 
 /* Verified independent outer windows; not the complete enable/tail wrapper.
  * PreDelay before either core. Caller supplies valid cursor and gains. */
@@ -36,7 +36,7 @@ typedef struct {
 } legacy_rvd_state;
 
 typedef struct {
-    unsigned comb_len[16], ap_len[8];
+    unsigned comb_len[16], ap_len[8],comb_base[16],ap_base[8],used_words;
     float gain[16], damping, phase_step;
     int alternate;
 } legacy_rvd_controls;
@@ -49,8 +49,7 @@ typedef struct { float input,tail,wet,wet_step; int latch; } legacy_rv_fades;
 
 typedef struct {
     legacy_rv_pre_state pre;
-    legacy_rvd_state def;
-    legacy_rv_state common;
+    union {legacy_rvd_state def;legacy_rv_state common;} core;
     legacy_rvd_controls dc;
     legacy_rv_controls cc;
     legacy_rv_layout layout;
@@ -156,8 +155,8 @@ float legacy_rvd_damping(unsigned v);
 int legacy_rv_fade_tick(legacy_rv_fades *s,int enabled,int tail_off,
     int override,int flag11,int flag12);
 
-/* Mode setup clears both long allocations, not short delay/pre-delay or
- * other state. Caller has initialized controls and state. */
+/* Mode setup clears the shared core, not the pre-delay. Caller has
+ * initialized controls and state. */
 int legacy_rv_runtime_type(legacy_rv_runtime *r,unsigned type);
 
 void legacy_rv_runtime_time(legacy_rv_runtime *r,unsigned v);
@@ -170,9 +169,8 @@ void legacy_rv_runtime_detune(legacy_rv_runtime *r,unsigned v);
 
 void legacy_rv_runtime_diffusion(legacy_rv_runtime *r,unsigned v);
 
-/* Shared half-rate wet output. The original fade-clear helper 12AACE only
- * clears Default's main allocation, including when a common mode is active.
- * Preserve that observation, not an intentional product-level fix. */
+/* Shared half-rate wet output. Clear only the selected/overlaid core when
+ * the old standalone fade-clear helper requests it. New slot owns tails. */
 legacy_rv_pair legacy_rv_runtime_tick(legacy_rv_runtime *r,float x,int enabled,int tail_off,
     int override,int flag11,int flag12);
 #endif

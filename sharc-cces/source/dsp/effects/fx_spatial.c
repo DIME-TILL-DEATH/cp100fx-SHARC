@@ -14,7 +14,6 @@
 #define NONE 2u
 #define FADE 128u
 #define QUIET_PEAK 0.0000316227766f /* -90 dBFS */
-#define TAIL_LIMIT (120u*CP100FX_FX_DESIGN_FS)
 typedef struct {
     unsigned mode,type,size,er_size,reverse,period,offset,predelay;
     unsigned dl_on,er_on,tails;
@@ -34,7 +33,7 @@ typedef struct {
     spatial_control target;
     fx_delay_heads heads;
     fx_ramp send,wet;
-    unsigned parity,quiet,age,draining,forced,excited;
+    unsigned parity,quiet,draining,forced,excited;
     float dry,dl_dry,er_dry;
 } spatial_bank;
 static spatial_bank banks[2];
@@ -194,7 +193,12 @@ void cp100fx_fx_spatial_service(void)
         if(retiring_bank!=NONE){
             /* Do not discard an audible tail for a third geometry. Enable
              * and disable requests may still proceed using current setup. */
-            if(mb.requested!=mb.staged_enable){staged_bank=index;fx_publish(&mb);}
+            /* An explicit hard-bypass/tails-off request must be able to
+             * release the old bank even while a third topology is queued.
+             * Never partially publish an atomic preset. */
+            if(!cp100fx_dsp_preset_held()&&!c.tails&&previous.tails){
+                previous.tails=0;staged=previous;staged_bank=index;fx_publish(&mb);
+            }else if(mb.requested!=mb.staged_enable){staged_bank=index;fx_publish(&mb);}
             return;
         }
         index^=1u;bank_init(&banks[index],&c);staged_rebuild=1;
@@ -207,14 +211,14 @@ unsigned cp100fx_fx_spatial_status(void){return mb.status;}
 static int needs(void){return fx_needs(&mb)||mb.status==CP100FX_FX_FADING||mb.status==CP100FX_FX_TAIL||retiring_bank!=NONE;}
 static void stop_bank(spatial_bank *b,int tails)
 {
-    b->draining=1;b->quiet=b->age=0;
+    b->draining=1;b->quiet=0;
     fx_ramp_set(&b->send,0.f,FADE);
     b->forced=!tails||!b->excited;
     if(b->forced)fx_ramp_set(&b->wet,0.f,FADE);
 }
 static void start_bank(spatial_bank *b)
 {
-    b->draining=b->forced=b->quiet=b->age=0;
+    b->draining=b->forced=b->quiet=0;
     fx_ramp_set(&b->send,1.f,FADE);fx_ramp_set(&b->wet,1.f,FADE);
 }
 static float approach(float a,float b){return a+(b-a)*(1.f/128.f);}
@@ -292,7 +296,7 @@ static legacy_rv_pair bank_tick(spatial_bank *b,fx_pair x)
         unsigned hold=(c->mode?9u:3u)*CP100FX_FX_DESIGN_FS;
         if(fabsf(y.a)<QUIET_PEAK&&fabsf(y.b)<QUIET_PEAK)++b->quiet;
         else b->quiet=0;
-        if(++b->age>=TAIL_LIMIT||b->quiet>=hold){
+        if(b->quiet>=hold){
             b->forced=1;fx_ramp_set(&b->wet,0.f,FADE);
         }
     }

@@ -159,9 +159,18 @@ void legacy_rv_advance(legacy_rv_state *s)
 
 int legacy_rvd_valid(const legacy_rvd_controls *c)
 {
-    for(unsigned i=0;i<16;i++)if(!c->comb_len[i]||c->comb_len[i]>LEGACY_RVD_COMB_WORDS)return 0;
-    for(unsigned i=0;i<8;i++)if(!c->ap_len[i]||c->ap_len[i]>LEGACY_RVD_AP_WORDS)return 0;
-    return 1;
+    unsigned next=0;
+    for(unsigned i=0;i<16;i++){
+        unsigned n=c->comb_len[i];
+        if(!n||n>LEGACY_RVD_COMB_WORDS||c->comb_base[i]!=next||n>LEGACY_RVD_WORDS-next)return 0;
+        next+=n;
+    }
+    for(unsigned i=0;i<8;i++){
+        unsigned n=c->ap_len[i];
+        if(!n||n>LEGACY_RVD_AP_WORDS||c->ap_base[i]!=next||n>LEGACY_RVD_WORDS-next)return 0;
+        next+=n;
+    }
+    return next==c->used_words;
 }
 
 float legacy_rvd_interpolate(const legacy_rvd_state *s,float off)
@@ -175,7 +184,7 @@ float legacy_rvd_bank(legacy_rvd_state *s,const legacy_rvd_controls *c,unsigned 
 {
     float a=0;
     for(unsigned j=0;j<8;j++){
-        unsigned i=8*ch+j,k=i*LEGACY_RVD_COMB_WORDS+s->comb_pos[i];
+        unsigned i=8*ch+j,k=c->comb_base[i]+s->comb_pos[i];
         float y=s->ring[k];a+=y;
         float gain=c->alternate?-1.0f:c->gain[i];
         s->history[i]=(1-c->damping)*(gain*y)+c->damping*s->history[i];
@@ -183,7 +192,7 @@ float legacy_rvd_bank(legacy_rvd_state *s,const legacy_rvd_controls *c,unsigned 
         if(++s->comb_pos[i]>=c->comb_len[i])s->comb_pos[i]=0;
     }
     for(unsigned j=0;j<4;j++){
-        unsigned i=4*ch+j,k=16u*LEGACY_RVD_COMB_WORDS+i*LEGACY_RVD_AP_WORDS+s->ap_pos[i];
+        unsigned i=4*ch+j,k=c->ap_base[i]+s->ap_pos[i];
         float y=s->ring[k],u=a+0.7f*y;s->ring[k]=u;a=y-0.7f*u;
         if(++s->ap_pos[i]>=c->ap_len[i])s->ap_pos[i]=0;
     }
@@ -279,6 +288,9 @@ void legacy_rvd_lengths(legacy_rvd_controls *c,float scale)
         float x=ap[i%4]*scale;if(i>4)x+=23.0f;
         c->ap_len[i]=(unsigned)(x*.5f+.5f);
     }
+    c->used_words=0;
+    for(unsigned i=0;i<16;i++){c->comb_base[i]=c->used_words;c->used_words+=c->comb_len[i];}
+    for(unsigned i=0;i<8;i++){c->ap_base[i]=c->used_words;c->used_words+=c->ap_len[i];}
 }
 
 float legacy_rvd_decay_seconds(unsigned v){return powf(60.0f,legacy_rv_n(v))-.97f;}
@@ -312,7 +324,7 @@ int legacy_rv_runtime_type(legacy_rv_runtime *r,unsigned type)
     if(type>6)return 0;
     if(type&&!legacy_rv_setup(&r->layout,type,r->scale))return 0;
     r->type=type;r->cc.width=type>=5?0:255*r->scale;
-    memset(r->def.ring,0,sizeof r->def.ring);memset(r->common.ring,0,sizeof r->common.ring);
+    memset(&r->core,0,sizeof r->core);
     return 1;
 }
 
@@ -325,7 +337,7 @@ int legacy_rv_runtime_size(legacy_rv_runtime *r,unsigned v)
 {
     unsigned sz=legacy_rvd_size_word(v);float n=legacy_rv_n(v);
     legacy_rvd_lengths(&r->dc,legacy_rvd_scale(sz));legacy_rvd_gains(&r->dc,r->time_wire);
-    memset(r->def.history,0,sizeof r->def.history);memset(r->def.comb_pos,0,sizeof r->def.comb_pos);memset(r->def.ap_pos,0,sizeof r->def.ap_pos);
+    if(!legacy_rvd_valid(&r->dc))return 0;
     r->size_gain=.5f+.01875f*(sz-24u);r->scale=.3f+5.7f*(n*n);
     /* Round-to-float may produce an endpoint just outside setup's domain. */
     if(v==127)r->scale=6.0f;
@@ -346,9 +358,9 @@ legacy_rv_pair legacy_rv_runtime_tick(legacy_rv_runtime *r,float x,int enabled,i
 {
     x=legacy_rv_pre_tick(&r->pre,x,r->delay,r->size_gain,r->fade.input);
     legacy_rv_pair y;
-    if(!r->type)y=legacy_rvd_tick(&r->def,&r->dc,x);
-    else{y=legacy_rv_core(&r->common,&r->layout,&r->cc,x);legacy_rv_post_tick(&r->common,&r->cc,r->phase_step);}
+    if(!r->type)y=legacy_rvd_tick(&r->core.def,&r->dc,x);
+    else{y=legacy_rv_core(&r->core.common,&r->layout,&r->cc,x);legacy_rv_post_tick(&r->core.common,&r->cc,r->phase_step);}
     y.a=y.a*r->wet_gain*r->fade.tail*r->fade.wet;y.b=y.b*r->wet_gain*r->fade.tail*r->fade.wet;
-    if(legacy_rv_fade_tick(&r->fade,enabled,tail_off,override,flag11,flag12))memset(r->def.ring,0,sizeof r->def.ring);
+    if(legacy_rv_fade_tick(&r->fade,enabled,tail_off,override,flag11,flag12))memset(&r->core,0,sizeof r->core);
     return y;
 }
