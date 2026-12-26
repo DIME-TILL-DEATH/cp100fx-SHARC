@@ -28,3 +28,7 @@
 
 - Тюнер и USB. Сохранить основную частоту аудио, проверить отдельный поток чистого входа, фильтрацию и децимацию.
 - Delay. Предусмотреть единый TIME_MS u16 LE, согласовать пределы, применение на границе блока и хранение хвоста. Синхронизацию Tap Tempo проектировать вместе со STM32.
+
+## Legacy FX migration
+
+Owner goal: sonic recreation and justified improvements, not bit-exact parity. [Integration](docs/legacy-fx-integration.md) based on framework; [legacy ISR routing](docs/legacy-audio-isr.md). Gate opt-in target candidate, extended FX graph host-only until memory/CCES/real-time qualification. Default/NAM/STM32 unchanged. All new effect control snapshots prepared in foreground, type/large state changes only after OFF acknowledgement; do not activate unqualified extended graph on target. Preset ABI, tails/admission, target FIR and listening remain open. Old research source/evidence pinned at `a3fd07bc668996d52eee7be0fbe5ac38550f416f`.

@@ -1,0 +1,202 @@
+/* Real chain and FX descriptors; deterministic no-model NAM stub. */
+#include "../../source/dsp/dsp_chain.h"
+#include "../../source/dsp/dsp_nam.h"
+#include "../../source/dsp/effects/dsp_fx.h"
+#include "../../source/audio/audio.h"
+#include <assert.h>
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+static int nam_init(void){return 0;}
+static int nam_reset(void){return 1;}
+static int nam_needs(void){return 0;}
+static int nam_process(cp100fx_dsp_block_t *b){(void)b;return 0;}
+static int nam_set(unsigned p,unsigned v){(void)p;(void)v;return 0;}
+const cp100fx_dsp_module_t cp100fx_dsp_nam={
+    CP100FX_DSP_MODULE_NAM,nam_init,nam_reset,nam_needs,nam_process,nam_set
+};
+static int il[32],ir[32],ol[32],orr[32];
+static void block(void)
+{cp100fx_dsp_chain_process(il,ir,ol,orr,32);}
+static void constant(int l,int r)
+{unsigned i;for(i=0;i<32;i++){il[i]=l;ir[i]=r;}}
+static void dry(void)
+{assert(!memcmp(il,ol,sizeof il)&&!memcmp(ir,orr,sizeof ir));}
+#if CP100FX_FX_GATE
+static void set(unsigned id,unsigned p,unsigned v)
+{assert(cp100fx_dsp_set_parameter(id,p,v));}
+static void run(unsigned n)
+{while(n--){cp100fx_dsp_chain_service();block();}}
+static void enable(unsigned id)
+{set(id,CP100FX_DSP_PARAM_ENABLE,1);run(4);assert(cp100fx_fx_status(id)==CP100FX_FX_ACTIVE);}
+static void disable(unsigned id)
+{
+    set(id,CP100FX_DSP_PARAM_ENABLE,0);run(4);
+    assert(cp100fx_fx_status(id)==CP100FX_FX_OFF);block();dry();
+}
+static void gate(void)
+{
+    unsigned id=CP100FX_DSP_MODULE_GATE,i;
+    set(id,CP100FX_FX_PARAM_WIRE(0),127);
+    set(id,CP100FX_FX_PARAM_WIRE(1),0);
+    set(id,CP100FX_FX_PARAM_WIRE(2),0);
+    constant(167772,83886);
+    block();dry(); /* request not yet published */
+    set(id,CP100FX_DSP_PARAM_ENABLE,1);
+    block();dry();assert(cp100fx_fx_status(id)==CP100FX_FX_OFF);
+    cp100fx_dsp_chain_service();assert(cp100fx_fx_status(id)==CP100FX_FX_OFF);
+    block();assert(cp100fx_fx_status(id)==CP100FX_FX_FADING);
+    run(3);assert(cp100fx_fx_status(id)==CP100FX_FX_ACTIVE);
+    assert(ol[31]==0&&orr[31]==0);
+    constant(2097152,1048576);
+    run(4);assert(ol[31]==il[31]&&orr[31]==ir[31]);
+    for(i=0;i<32;i++)assert(ol[i]>=0&&orr[i]>=0);
+    constant(167772,83886);run(256);
+    assert(ol[31]==0&&orr[31]==0);
+    /* Retrigger must not invert either channel. */
+    constant(2097152,1048576);run(1);
+    for(i=0;i<32;i++)assert(ol[i]>=0&&orr[i]>=0);
+    assert(!cp100fx_dsp_set_parameter(id,16,128));
+    disable(id);
+}
+#endif
+#if CP100FX_FX_HOST_EXTENDED
+static void tone(unsigned index)
+{
+    unsigned i;for(i=0;i<32;i++){
+        float t=(float)(index*32u+i)*.13f;
+        il[i]=(int)(800000.f*sinf(t));ir[i]=(int)(400000.f*cosf(t));
+    }
+}
+static void slots(void)
+{
+    unsigned k,j,i,id=CP100FX_DSP_MODULE_FX_PRE;
+    for(k=CP100FX_FX_CM;k<=CP100FX_FX_EQ;k++){
+        set(id,CP100FX_FX_PARAM_TYPE,k);
+        constant(0,0);enable(id);
+        assert(!cp100fx_dsp_set_parameter(id,CP100FX_FX_PARAM_TYPE,k));
+        for(j=0;j<64;j++){
+            tone(j);run(1);
+            for(i=0;i<32;i++)assert(ol[i]>=-8388608&&ol[i]<=8388607);
+        }
+        assert(cp100fx_fx_status(id)==CP100FX_FX_ACTIVE);
+        /* Parameter request while playing; slot selection itself is OFF-only. */
+        set(id,CP100FX_FX_SLOT_PARAM(k,0),k==CP100FX_FX_EQ?20u:40u);
+        run(2);assert(cp100fx_fx_status(id)==CP100FX_FX_ACTIVE);
+        disable(id);
+    }
+    id=CP100FX_DSP_MODULE_FX_POST;
+    set(id,CP100FX_FX_PARAM_TYPE,CP100FX_FX_CH);
+    for(k=0;k<6;k++){
+        set(id,CP100FX_FX_SLOT_PARAM(CP100FX_FX_CH,4),k);
+        constant(0,0);enable(id);
+        for(j=0;j<96;j++){tone(j);run(1);}
+        assert(cp100fx_fx_status(id)==CP100FX_FX_ACTIVE);
+        disable(id);
+    }
+    set(CP100FX_DSP_MODULE_FX_PRE,CP100FX_FX_PARAM_TYPE,CP100FX_FX_PH);
+    set(CP100FX_DSP_MODULE_FX_POST,CP100FX_FX_PARAM_TYPE,CP100FX_FX_FL);
+    constant(0,0);enable(CP100FX_DSP_MODULE_FX_PRE);enable(CP100FX_DSP_MODULE_FX_POST);
+    tone(0);run(8);
+    assert(cp100fx_fx_status(CP100FX_DSP_MODULE_FX_PRE)==CP100FX_FX_ACTIVE);
+    assert(cp100fx_fx_status(CP100FX_DSP_MODULE_FX_POST)==CP100FX_FX_ACTIVE);
+    set(CP100FX_DSP_MODULE_FX_PRE,CP100FX_DSP_PARAM_ENABLE,0);
+    set(CP100FX_DSP_MODULE_FX_POST,CP100FX_DSP_PARAM_ENABLE,0);
+    run(4);block();dry();
+    /* Fault is atomic: descriptor leaves the entire input block unchanged. */
+    {
+        float l[32]={0},r[32]={0};
+        cp100fx_dsp_block_t b={l,r,32};
+        set(CP100FX_DSP_MODULE_FX_PRE,CP100FX_FX_PARAM_TYPE,CP100FX_FX_EQ);
+        constant(0,0);enable(CP100FX_DSP_MODULE_FX_PRE);
+        l[15]=NAN;l[0]=.25f;r[0]=-.5f;
+        assert(cp100fx_dsp_fx_pre.process(&b)<0);
+        assert(l[0]==.25f&&r[0]==-.5f&&isnan(l[15]));
+        assert(cp100fx_fx_status(CP100FX_DSP_MODULE_FX_PRE)==CP100FX_FX_FAULT);
+        assert(!cp100fx_dsp_set_parameter(CP100FX_DSP_MODULE_FX_PRE,0,1));
+        cp100fx_dsp_chain_init(); /* exclusive host context only */
+    }
+}
+static void spatial(void)
+{
+    unsigned id=CP100FX_DSP_MODULE_SPATIAL,k,j,i;
+    unsigned long hits;
+    set(id,CP100FX_FX_PARAM_TIME_MS,10);
+    set(id,CP100FX_FX_SPATIAL_DELAY(0),127);
+    set(id,CP100FX_FX_SPATIAL_DELAY(1),0);
+    set(id,CP100FX_FX_SPATIAL_ER_ENABLE,0);
+    constant(0,0);enable(id);
+    assert(!cp100fx_dsp_set_parameter(id,CP100FX_FX_PARAM_TIME_MS,11));
+    il[0]=ir[0]=2097152;run(1);constant(0,0);
+    hits=0;for(j=0;j<128;j++){run(1);for(i=0;i<32;i++)hits+=(ol[i]!=0||orr[i]!=0);}
+    assert(hits>0&&cp100fx_fx_status(id)==CP100FX_FX_ACTIVE);
+    disable(id);
+    set(id,CP100FX_FX_SPATIAL_DELAY_ENABLE,0);
+    set(id,CP100FX_FX_SPATIAL_ER_ENABLE,1);
+    set(id,CP100FX_FX_SPATIAL_ER(0),127);
+    enable(id);il[0]=ir[0]=2097152;run(1);constant(0,0);
+    hits=0;for(j=0;j<256;j++){run(1);for(i=0;i<32;i++)hits+=(ol[i]!=0||orr[i]!=0);}
+    assert(hits>0&&cp100fx_fx_status(id)==CP100FX_FX_ACTIVE);
+    disable(id);
+    set(id,CP100FX_FX_PARAM_TYPE,CP100FX_FX_SPACE_RV);
+    set(id,CP100FX_FX_SPATIAL_RV(0),127);
+    for(k=0;k<7;k++){
+        set(id,CP100FX_FX_SPATIAL_RV(1),k);
+        constant(0,0);enable(id);
+        il[0]=ir[0]=2097152;run(1);constant(0,0);
+        hits=0;for(j=0;j<512;j++){run(1);for(i=0;i<32;i++)hits+=(ol[i]!=0||orr[i]!=0);}
+        printf("RV mode %u wet samples %lu\n",k,hits);fflush(stdout);
+        assert(hits>0&&cp100fx_fx_status(id)==CP100FX_FX_ACTIVE);
+        disable(id);
+    }
+}
+static void extended(void)
+{
+    static float taps[8192];
+    unsigned i,j,k,ids[]={CP100FX_DSP_MODULE_PREAMP,CP100FX_DSP_MODULE_POWER_AMP,
+        CP100FX_DSP_MODULE_PRESENCE,CP100FX_DSP_MODULE_MASTER_EQ,CP100FX_DSP_MODULE_TREMOLO,CP100FX_DSP_MODULE_OUTPUT};
+    for(k=0;k<sizeof ids/sizeof ids[0];k++){
+        constant(0,0);enable(ids[k]);
+        for(j=0;j<64;j++){tone(j);run(1);}
+        assert(cp100fx_fx_status(ids[k])==CP100FX_FX_ACTIVE);
+        disable(ids[k]);
+    }
+    set(CP100FX_DSP_MODULE_POWER_AMP,CP100FX_FX_PARAM_TYPE,2);
+    constant(0,0);enable(CP100FX_DSP_MODULE_POWER_AMP);
+    for(j=0;j<64;j++){tone(j);run(1);}
+    assert(cp100fx_fx_status(CP100FX_DSP_MODULE_POWER_AMP)==CP100FX_FX_ACTIVE);
+    disable(CP100FX_DSP_MODULE_POWER_AMP);
+    assert(!cp100fx_dsp_set_parameter(CP100FX_DSP_MODULE_CABINET,0,1));
+    taps[0]=1;taps[4096]=.5f;taps[8191]=.25f;
+    assert(cp100fx_fx_cabinet_load(taps,8192));
+    constant(0,0);enable(CP100FX_DSP_MODULE_CABINET);
+    assert(!cp100fx_fx_cabinet_load(taps,8192));
+    il[0]=1048576;ir[0]=-524288;
+    for(j=0;j<257;j++){
+        run(1);
+        for(i=0;i<32;i++){
+            unsigned n=j*32+i;float t=n<8192?taps[n]:0;
+            assert(ol[i]==(int)(1048576.f*t));
+            assert(orr[i]==(int)(-524288.f*t));
+        }
+        constant(0,0);
+    }
+    disable(CP100FX_DSP_MODULE_CABINET);
+}
+#endif
+int main(void)
+{
+    cp100fx_audio_init();cp100fx_dsp_chain_init();
+    constant(1048576,-524288);block();dry();
+#if CP100FX_FX_GATE
+    gate();
+#else
+    assert(!cp100fx_dsp_set_parameter(CP100FX_DSP_MODULE_GATE,0,1));
+#endif
+#if CP100FX_FX_HOST_EXTENDED
+    slots();spatial();extended();
+#endif
+    assert(cp100fx_dsp_output_invalid==0);
+    printf("FX profile gate=%d extended=%d PASS\n",CP100FX_FX_GATE,CP100FX_FX_HOST_EXTENDED);
+    return 0;
+}

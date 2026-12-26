@@ -35,3 +35,7 @@ Generate fixture as in [audio-isr](nam/audio-isr.md); set CP100FX_NAM_AUDIO_TEST
 4. Host test_dsp_chain / test_dsp_chain_off use actual chain/module with stub ASM/loader; verify routing, lifecycle, request reversal, warm cancellation, clipping, NaN and MODE1 fault latches, no calls without model. Both focused host tests passed with GCC -O2/-Wall/-Wextra/-Werror/-pedantic and UBSan -O1 on copies of the ten source/dependency files verified against Git blob hashes at a73a5c3. Full repository host suite not run. Run make test and sanitize-ubsan for the complete suite; these tests do not certify raw NAM history flushing or hardware timing; target comparison required.
 
 No STM32 changes, no dynamic model transport, no resource-admission manager or additional effects in this milestone.
+
+## Legacy FX migration
+
+Owner goal: sonic recreation and justified improvements, not bit-exact parity. [Integration](legacy-fx-integration.md) based on framework; [legacy ISR routing](legacy-audio-isr.md). Gate opt-in target candidate, extended FX graph host-only until memory/CCES/real-time qualification. Default/NAM/STM32 unchanged. All new effect control snapshots prepared in foreground, type/large state changes only after OFF acknowledgement; do not activate unqualified extended graph on target. Preset ABI, tails/admission, target FIR and listening remain open. Old research source/evidence pinned at `a3fd07bc668996d52eee7be0fbe5ac38550f416f`.

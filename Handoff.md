@@ -1,6 +1,6 @@
 # HANDOFF — CP100FX SHARC
 
-Рабочая база dev, текущий этап feature/dsp-module-framework. [SHARC repo](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC) и [STM32 dev](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/tree/dev). Правила [AGENTS.md](AGENTS.md), план [ROADMAP.md](ROADMAP.md), [индекс](docs/README.md).
+Рабочая база dev, текущий этап feature/legacy-dsp-modules (based on feature/dsp-module-framework). [SHARC repo](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC) и [STM32 dev](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/tree/dev). Правила [AGENTS.md](AGENTS.md), план [ROADMAP.md](ROADMAP.md), [индекс](docs/README.md).
 
 ## Парное управление STM32
 
@@ -36,3 +36,7 @@ Static stereo float32 chain and NAM module implemented in source; [contract and 
 Qualify SPI N2P1 activation and dry fallback on hardware. Recheck MAP and measured full handler after changes. Preserve safe codec READY cold-start and separately qualify production SDRAM. A2-Lite and further optimization later; no need to reopen closed experiments.
 
 Historical simulator logs, retired static estimates and early bring-up evidence: [pre-cleanup tree](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/tree/2cb873db506e95479b39e370740369cdf639d23b), [earlier harness](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/tree/b01bc07e191fd6696a3228c5e411615795f15c47).
+
+## Legacy FX migration
+
+Owner goal: sonic recreation and justified improvements, not bit-exact parity. [Integration](docs/legacy-fx-integration.md) based on framework; [legacy ISR routing](docs/legacy-audio-isr.md). Gate opt-in target candidate, extended FX graph host-only until memory/CCES/real-time qualification. Default/NAM/STM32 unchanged. All new effect control snapshots prepared in foreground, type/large state changes only after OFF acknowledgement; do not activate unqualified extended graph on target. Preset ABI, tails/admission, target FIR and listening remain open. Old research source/evidence pinned at `a3fd07bc668996d52eee7be0fbe5ac38550f416f`.

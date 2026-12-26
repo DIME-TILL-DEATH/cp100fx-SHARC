@@ -1,0 +1,19 @@
+name: DSP effects host qualification
+on:
+  push:
+    branches: [feature/legacy-dsp-modules]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fx:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make -C sharc-cces/tests/fx test
+      - run: make -C sharc-cces/tests/fx sanitize
+      - name: Existing NAM lifecycle regressions
+        run: |
+          make -C sharc-cces/tests/nam test_dsp_chain test_dsp_chain_off
+          sharc-cces/tests/nam/test_dsp_chain
+          sharc-cces/tests/nam/test_dsp_chain_off

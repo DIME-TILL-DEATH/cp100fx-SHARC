@@ -40,3 +40,7 @@
 - [ADSP-21469](https://www.analog.com/en/products/ADSP-21469.html)
 - [AK4621EF datasheet](https://www.akm.com/content/dam/documents/products/audio/audio-codec/ak4621ef/ak4621ef-en-datasheet.pdf)
 - [ADI EE-243: Expert DAI](https://www.analog.com/media/en/technical-documentation/application-notes/EE243_rev7.pdf?isDownload=true)
+
+## Legacy FX migration
+
+Owner goal: sonic recreation and justified improvements, not bit-exact parity. [Integration](legacy-fx-integration.md) based on framework; [legacy ISR routing](legacy-audio-isr.md). Gate opt-in target candidate, extended FX graph host-only until memory/CCES/real-time qualification. Default/NAM/STM32 unchanged. All new effect control snapshots prepared in foreground, type/large state changes only after OFF acknowledgement; do not activate unqualified extended graph on target. Preset ABI, tails/admission, target FIR and listening remain open. Old research source/evidence pinned at `a3fd07bc668996d52eee7be0fbe5ac38550f416f`.

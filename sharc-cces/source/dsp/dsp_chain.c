@@ -1,5 +1,6 @@
 #include "dsp_chain.h"
 #include "dsp_nam.h"
+#include "effects/dsp_fx.h"
 #include "../audio/audio.h"
 #include "../config.h"
 #include "../nam/pipeline/nam_profile_mode.h"
@@ -8,7 +9,24 @@
  * here as their resource and channel contracts are implemented. */
 static const cp100fx_dsp_module_t *const modules[] = {
 #if !CP100FX_NAM_PROFILE
+#if CP100FX_FX_GATE
+    &cp100fx_dsp_gate,
+#endif
+#if CP100FX_FX_HOST_EXTENDED
+    &cp100fx_dsp_fx_pre,
+    &cp100fx_dsp_preamp,
+    &cp100fx_dsp_power_amp,
+    &cp100fx_dsp_presence,
+#endif
     &cp100fx_dsp_nam,
+#if CP100FX_FX_HOST_EXTENDED
+    &cp100fx_dsp_cabinet,
+    &cp100fx_dsp_fx_post,
+    &cp100fx_dsp_master_eq,
+    &cp100fx_dsp_spatial,
+    &cp100fx_dsp_tremolo,
+    &cp100fx_dsp_output,
+#endif
 #endif
     0
 };
@@ -39,6 +57,35 @@ int cp100fx_dsp_set_parameter(unsigned int module, unsigned int parameter,
     return 0;
 }
 
+void cp100fx_dsp_chain_service(void)
+{
+#if !CP100FX_NAM_PROFILE
+#if CP100FX_FX_GATE
+    cp100fx_fx_gate_service();
+#endif
+#if CP100FX_FX_HOST_EXTENDED
+    cp100fx_fx_slots_service();
+    cp100fx_fx_extended_service();
+    cp100fx_fx_spatial_service();
+#endif
+#endif
+}
+unsigned cp100fx_fx_status(unsigned module)
+{
+    (void)module;
+#if !CP100FX_NAM_PROFILE
+#if CP100FX_FX_GATE
+    if(module==CP100FX_DSP_MODULE_GATE)return cp100fx_fx_gate_status();
+#endif
+#if CP100FX_FX_HOST_EXTENDED
+    if(module==CP100FX_DSP_MODULE_FX_PRE||module==CP100FX_DSP_MODULE_FX_POST)
+        return cp100fx_fx_slots_status(module);
+    if(module==CP100FX_DSP_MODULE_SPATIAL)return cp100fx_fx_spatial_status();
+    return cp100fx_fx_extended_status(module);
+#endif
+#endif
+    return CP100FX_FX_OFF;
+}
 static int quantize(float sample)
 {
     if (sample >= 8388607.0f) {

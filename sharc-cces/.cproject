@@ -94,7 +94,7 @@
 					</folderInfo>
 					<sourceEntries>
 						<entry excluding="system|source|tests|experiments" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
-						<entry excluding="nam/nam_a2_ref.c|nam/nam_a2_scalar.c|nam/nam_a2_blob.c" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="source"/>
+						<entry excluding="nam/nam_a2_ref.c|nam/nam_a2_scalar.c|nam/nam_a2_blob.c|dsp/effects/kernels|dsp/effects/fx_extended.c|dsp/effects/fx_slots.c|dsp/effects/fx_spatial.c" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="source"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="system"/>
 					</sourceEntries>
 				</configuration>
@@ -198,7 +198,7 @@
 					</folderInfo>
 					<sourceEntries>
 						<entry excluding="system|source|tests|experiments" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
-						<entry excluding="nam/nam_a2_ref.c|nam/nam_a2_scalar.c|nam/nam_a2_blob.c" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="source"/>
+						<entry excluding="nam/nam_a2_ref.c|nam/nam_a2_scalar.c|nam/nam_a2_blob.c|dsp/effects/kernels|dsp/effects/fx_extended.c|dsp/effects/fx_slots.c|dsp/effects/fx_spatial.c" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="source"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="system"/>
 					</sourceEntries>
 				</configuration>
@@ -301,7 +301,7 @@
 					</folderInfo>
 					<sourceEntries>
 						<entry excluding="system|source|tests|experiments" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
-						<entry excluding="nam/nam_a2_ref.c|nam/nam_a2_scalar.c|nam/nam_a2_blob.c" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="source"/>
+						<entry excluding="nam/nam_a2_ref.c|nam/nam_a2_scalar.c|nam/nam_a2_blob.c|dsp/effects/kernels|dsp/effects/fx_extended.c|dsp/effects/fx_slots.c|dsp/effects/fx_spatial.c" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="source"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="system"/>
 					</sourceEntries>
 				</configuration>

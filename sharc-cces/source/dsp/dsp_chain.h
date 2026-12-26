@@ -32,6 +32,8 @@ typedef struct {
 } cp100fx_dsp_module_t;
 
 void cp100fx_dsp_chain_init(void);
+/* Foreground prepares effect control snapshots; never runs audio. */
+void cp100fx_dsp_chain_service(void);
 int cp100fx_dsp_set_parameter(unsigned int module, unsigned int parameter,
         unsigned int value);
 void cp100fx_dsp_chain_process(const int *rx_left, const int *rx_right,

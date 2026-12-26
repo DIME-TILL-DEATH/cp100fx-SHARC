@@ -36,8 +36,10 @@ int main(void)
     while (cp100fx_stats.audio_blocks < 64u)
         ;
     control_start();
-    for (;;)
+    for (;;) {
         control_poll();
+        cp100fx_dsp_chain_service();
+    }
 #endif
 }
 
