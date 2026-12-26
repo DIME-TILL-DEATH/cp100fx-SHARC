@@ -126,3 +126,7 @@ Acceptance: measure FIRA completion time both alone and under full NAM load, max
 4. Only claim fit after numerical regression plus measured integrated worst-case deadline and memory fit. Do not spend extended regression time on unchanged RV merely to improve estimates; short checks for new optimizations, target benchmark when possible.
 
 Baseline source: legacy-firmware-analysis `690fb53`; no DSP algorithm changes, no CCES/board test in this document milestone.
+
+## Preset capacity and accelerator implementation priority (owner decision)
+
+[Preset bank and accelerator plan](preset-memory.md): 32 MiB physical SDRAM on all three schematic variants; canonical Full N2P1 + 8192 float32 IR + 1 KiB =84348 bytes, all 100 Full slots use8.0441 MiB. Fixed 84 KiB slot option; separate 50 KiB staging and illustrative3.4427 MiB effect allowance. Keep hot working state in SRAM and qualify new external ranges, transfer/reset timing separately. Preserve Cabinet 8192 on FIRA as first Full coexistence test. IIRA is priority candidate for stationary parametric EQ/Preamp/Master/Presence cascades; benchmark B32 against core SIMD and under concurrent FIRA/NAM, preserve filter state/placement/latency. Short or dynamically modulated filters may favor core; IIRA timing is a separate resource, not assumed zero core/IO overhead. No row removed from core cost model until offload verified.

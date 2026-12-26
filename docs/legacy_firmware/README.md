@@ -90,3 +90,5 @@ Stage7H: [Delay/Reverb half-rate runtime and control completion](time-runtime.md
 Stage7I: [Delay/Reverb 48k return and wire adapters](time-return.md). Exact 64-word FIR table and held-sample return; cascaded HPF/LPF, dry law, sends and independent Delay wet branch in final mix. Connected ID7/ID8 reference ports, reduced window verification and host PASS4496. Full target scheduler/boot and raw mode/ramp producers remain open.
 
 [Compute budget (CCLK/frame, A2 Full/Lite)](compute-budget.md) — обязательная оценка текущего C и оптимизированной цели для каждого модуля; baseline 400/450 MHz, real DEV_BOARD Fs, FIR/SDRAM/transition separate. Planning ranges, not new target measurements.
+
+[Preset bank and accelerator plan](preset-memory.md): 100 slots can all store canonical A2 Full + 8192 float32 IR + 1 KiB parameters in external SDRAM (~8.04 MiB payload). Preserve long Cabinet on FIRA, evaluate IIRA for parametric EQ and tone cascades; actual external allocation, switching and accelerator benchmarks pending.
