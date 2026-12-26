@@ -1,6 +1,6 @@
 # HANDOFF — CP100FX SHARC
 
-Рабочая база dev, текущий этап feature/nam-audio-isr. [SHARC repo](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC) и [STM32 dev](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/tree/dev). Правила [AGENTS.md](AGENTS.md), план [ROADMAP.md](ROADMAP.md), [индекс](docs/README.md).
+Рабочая база dev, текущий этап: независимая библиотека в dev; framework разрабатывается отдельно. [SHARC repo](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC) и [STM32 dev](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/tree/dev). Правила [AGENTS.md](AGENTS.md), план [ROADMAP.md](ROADMAP.md), [индекс](docs/README.md).
 
 ## Подтверждённый результат
 
@@ -23,8 +23,12 @@ Historical simulator logs, retired static estimates and early bring-up evidence:
 
 ## Effect library boundary (owner clarification)
 
-Independent library work only: [effect-library](sharc-cces/effect-library/README.md) outside firmware source roots. No effect registration, Audio ISR changes, shared slot or preset manager. The integration experiment feature/legacy-dsp-modules is preserved but not a merge base. Research branch remains evidence. Work on this library until owner explicitly approves integration; dev and feature/dsp-module-framework are unchanged.
+Independent library work only: [effect-library](sharc-cces/effect-library/README.md) outside firmware source roots. No effect registration, Audio ISR changes, shared slot or preset manager. The integration experiment was rejected; do not merge it. Research branch remains evidence. Work on this library until owner explicitly approves integration; dev and feature/dsp-module-framework are unchanged.
 
 ## Verified independent build
 
 Verified host result: commit `163a2fc`, [CI run 51950842064](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/actions/runs/51950842064), job 160622162974. All 17 effects independently linked and passed instance isolation, exact block partition invariance, bypass and specialized regressions in both normal and ASan/UBSan builds. Ordinary object nm audit found no writable static data. No target build or listening qualification. The comparison with dev `0d772f8` contains only the new library, its workflow, AGENTS.md and Handoff.md; no firmware source or CCES project edits.
+
+## Current consolidation
+
+Standalone library squashed into dev in `09b2548`, outside firmware source roots. [Research evidence](docs/legacy_firmware/README.md), [owner decisions](docs/legacy_firmware/library-decisions.md), [historical design notes](docs/design/README.md). Historical code/test snapshot `83708c7e3985472c26b3e45756255da2a439556c` is not a development base; rejected integration `b85da08b42fc067045e4fd0ce348ce0380a0ab85` must not be merged. Framework and paired STM32 SPI branch remain separate. No target FX qualification or firmware integration. Archive research with immutable tag before branch deletion; do not mistake a SHA link for a durable ref.

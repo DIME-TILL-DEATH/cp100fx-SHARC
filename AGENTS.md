@@ -84,4 +84,6 @@ STM32 firmware находится в [pangaea_cp100fx](https://github.com/DIME-T
 
 ## Independent effect library
 
-Develop and verify each effect independently in sharc-cces/effect-library, outside CCES source roots. Explicit caller-owned state, no cross-effect calls or shared mutable state; common pure math/read-only constants allowed. Nominal Fs 48000 / half rate24000. Do not integrate into Audio ISR, dsp_chain, SPI, NAM or preset architecture until owner explicitly requests it. Preserve research branch and do not merge previous integration experiment.
+Develop and verify each effect independently in sharc-cces/effect-library, outside CCES source roots. Explicit caller-owned state, no cross-effect calls or shared mutable state; common pure math/read-only constants allowed. Nominal Fs 48000 / half rate24000. Do not integrate into Audio ISR, dsp_chain, SPI, NAM or preset architecture until owner explicitly requests it. Preserve research evidence in docs/legacy_firmware; do not merge previous integration experiment. Historical references are not active implementation instructions.
+
+Research index: [docs/legacy_firmware](docs/legacy_firmware/README.md); current decisions: [library-decisions](docs/legacy_firmware/library-decisions.md). Historical design experiments in docs/design are not approved architecture. Maintain standalone effect-library without firmware integration until explicit owner instruction.

@@ -37,3 +37,10 @@
 - [ADSP-21469](https://www.analog.com/en/products/ADSP-21469.html)
 - [AK4621EF datasheet](https://www.akm.com/content/dam/documents/products/audio/audio-codec/ak4621ef/ak4621ef-en-datasheet.pdf)
 - [ADI EE-243: Expert DAI](https://www.analog.com/media/en/technical-documentation/application-notes/EE243_rev7.pdf?isDownload=true)
+
+## Legacy research and independent effects
+
+- [MONO firmware research archive](legacy_firmware/README.md) — original evidence, historical estimates and source snapshot.
+- [Current library decisions](legacy_firmware/library-decisions.md) — agreed boundaries and outstanding qualification.
+- [Future design notes](design/README.md) — not production architecture.
+- [Independent effect library](../sharc-cces/effect-library/README.md) — maintained algorithms and isolated tests.

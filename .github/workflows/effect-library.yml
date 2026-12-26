@@ -1,7 +1,10 @@
 name: Standalone effect library
 on:
   push:
-    branches: [feature/dsp-effect-library]
+    branches: [dev]
+    paths:
+      - 'sharc-cces/effect-library/**'
+      - '.github/workflows/effect-library.yml'
   workflow_dispatch:
 permissions:
   contents: read

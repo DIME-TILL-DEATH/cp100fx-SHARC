@@ -16,3 +16,7 @@
 5. Оптимизировать Full при необходимости (ориентир 7000 cycles/sample для kernel), развивать A2-Lite 3ch отдельным schedule, затем A1 и другие модули. Не реанимировать закрытые ring-SIMD, x2 и microkernel эксперименты.
 
 Фиксированные ограничения: 400 MHz DEV_BOARD, fs 48828.125 Hz, 32 stereo frames, one audio ISR + polling, горячие данные только SRAM. Серийная частота 48 kHz; не переносить hardware timing между платами.
+
+## Independent FX library and archived research
+
+Reverse engineering closed for sonic reconstruction; library in dev, 17 host-verified independent effects. Keep out of Audio ISR and CCES source roots until explicit integration decision. Framework/interface and paired control qualification proceed separately. Future per-effect target memory/timing, FIRA/IIRA, listening, full preset resource transaction and SDRAM admission remain open. See [current decisions](docs/legacy_firmware/library-decisions.md) and [design notes](docs/design/README.md). Do not merge rejected integration.
