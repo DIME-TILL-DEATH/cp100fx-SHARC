@@ -25,7 +25,7 @@ SHARC использует SPORT3 RX/DMA для приёма ADC-потока и
 
 ## Аппаратные варианты
 
-В `sharc-cces/source/cp100fx_config.h` выбирается ровно один вариант: `MONO_MODEL`, `STEREO_MODEL` или `DEV_BOARD`. Если явно не задан другой вариант, bring-up configuration использует DEV_BOARD. Одновременный выбор нескольких вариантов должен приводить к compile-time error.
+В `sharc-cces/source/config.h` выбирается ровно один вариант: `MONO_MODEL`, `STEREO_MODEL` или `DEV_BOARD`. Если явно не задан другой вариант, bring-up configuration использует DEV_BOARD. Одновременный выбор нескольких вариантов должен приводить к compile-time error.
 
 DEV_BOARD соответствует схеме Pangea PN-2 Evaluation Board PN_EB_V1A:
 - CLKIN 25 MHz;
@@ -37,31 +37,25 @@ DEV_BOARD соответствует схеме Pangea PN-2 Evaluation Board PN_
 
 Полная таблица: [docs/board-pinout.md](docs/board-pinout.md).
 
-MONO/STEREO сохраняют legacy firmware mapping. Схемы этих серийных вариантов должны быть источником проверки физических назначений; не считать legacy mapping подтверждённой схемой.
+MONO_MODEL сверен с PN_FX_V2B_Mod01 по CLKIN, аудио, SPI и READY. Для STEREO сохраняется старый LDR в STM32.
 
 ## Карта исходников
 
-- `cp100fx_config.h` — board selector, clocks, frame/slot settings.
-- `cp100fx_app.c` — выбор standalone или штатного SPI startup/runtime flow и opt-in NAM callback.
-- `cp100fx_platform.c` — platform init, ready/SPI and audio startup.
-- `cp100fx_sru_data_routes.c` — codec data pins и PCG clock routes.
-- `cp100fx_sru_spi_routes.c`, `cp100fx_spi_slave.c` — runtime SPIA slave.
-- `cp100fx_audio_hw.c` — SPORT3 RX / SPORT0 TX, DMA, ISR, sample packing and permanent telemetry.
-- `cp100fx_audio.c` — sample processing.
-- `cp100fx_protocol.c` — startup/runtime parser.
+- `config.h` — board selector, clocks, frame/slot settings.
+- `cp100fx_app.c` — startup и audio callback. Новые имена файлов без префикса cp100fx_.
+- `board/` — platform, SRU и SPIA DMA.
+- `control/` — wire.h, регистры и автомат обмена.
+- `memory/` — SDRAM и защита конфигураций.
+- `audio/` — SPORT, ISR, gain и измерители.
+- `dsp/dsp_chain.c` и `dsp/dsp_nam.c` — цепочка и NAM lifecycle.
+
 - `sharc-cces/tests/` — host unit tests; не подтверждают периферию или работу на плате.
 
 ## Связь с STM32
 
 STM32 firmware находится в [pangaea_cp100fx](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx).
 
-Для DEV_BOARD:
-- SHARC запускается через CCES;
-- STM32 инициализирует доступную периферию и AK4621;
-- STM32 не сбрасывает/загружает SHARC, ожидает постоянный низкий READY на PC15 для запуска AK4621 и не передаёт runtime SPI-команды DSP;
-- STM32 I2S3 работает slave, тактовый master — SHARC PCG.
-
-Для MONO/STEREO сохраняется штатный STM32-controlled SHARC boot и SPI protocol. Изменения общего протокола должны быть согласованы в обоих репозиториях.
+DEV_BOARD и MONO используют [парный запуск](docs/sharc-dsp.md). При старте STM32 загружает LDR один раз. Через 64 аудиоблока SHARC готовит SPI и опускает READY. STM32 проверяет INFO и пишет MASTER.PARAMS без чтения. На холодном старте оба уровня 127. Для отладки перезапускать только SHARC через CCES с сохранением последней пары в STM32. Синхронизировать изменения в обоих репозиториях.
 
 ## Правила разработки
 
@@ -88,6 +82,8 @@ STM32 firmware находится в [pangaea_cp100fx](https://github.com/DIME-T
 - [Audio instrumentation](docs/nam/audio-isr.md) постоянно включена, snapshot/reset из foreground. Планировать нагрузку по измеренному пику с резервом, не по симулятору. Сохранять SPORT/DMA/SRU и 32 frames.
 - [Memory layout](docs/nam/production-memory.md): горячие данные только SRAM; SDRAM только cold staging после квалификации. Не переносить выводы горячего рестарта SRAM на SDRAM.
 - Сохранять host oracle, converter/packer, loader/memory, comparison, audio/protocol и telemetry regression. Не восстанавливать закрытые одноразовые профили/runner и статические оценки без конкретной причины; ранние результаты доступны по pinned history.
+
+- [DSP module framework](docs/dsp-module-framework.md): fixed in-place float blocks, no allocation/reorder; single-word requests applied by ISR at block boundary. NAM hard-off releases CPU; dry monitor does not. Runtime re-enable warms live input inside normal audio blocks, never calls raw reset in foreground while DMA active.
 
 ## Independent effect library
 

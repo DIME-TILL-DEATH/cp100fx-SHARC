@@ -16,21 +16,23 @@ Or supply a local compatible .nam or ZIP member via --member. The ignored output
 
 ## Build and startup
 
-**Opt-in:** manually set CP100FX_NAM_AUDIO_TEST=1 for C Compiler in Release, not ASM. All checked-in configurations default to gain-only and do not require a fixture. ASM uses folded-only path. The listening flag requires standalone DEV_BOARD, 32 frames, no comparison profile. Generate the header first, refresh, clean, build Release, check MAP then load Release DXE. No SDRAM needed: internal staging 12789 words, baked const 12639 words in existing nam_test_init -> mem_block2_pm32_rest, leaving 5804 words in that region, verified in [Release MAP](production-memory.md). Audio float buffers and diagnostics are in Block 1. No external CRT initialization. The historical trained profile retains its own independent flags and data.
+**Opt-in:** manually set CP100FX_NAM_AUDIO_TEST=1 for C Compiler in Release, not ASM. All checked-in configurations default to gain-only and do not require a fixture. ASM uses folded-only path. The listening flag requires DEV_BOARD, 32 frames, no comparison profile. Generate the header first, refresh, clean, build Release, check MAP then load Release DXE. No SDRAM needed: internal staging 12789 words, baked const 12639 words in existing nam_test_init -> mem_block2_pm32_rest, leaving 5804 words in that region, verified in [Release MAP](production-memory.md). Audio float buffers and diagnostics are in Block 1. No external CRT initialization. The historical trained profile retains its own independent flags and data.
 
-main initializes platform and memory, copies the canonical baked image into staging, checks header CRC and loader validity, prepares folded once, resets, processes 224 x 32 zero samples before DMA (7168 > receptive field 6347). READY remains high and master volume muted. Then starts DMA, sets existing master volume 32, waits 64 audio blocks and asserts READY low for STM32 codec startup. No active model mutation after starting SPORT. If load/prewarm fails, fall back to existing gain-only path; verify status before attributing sound to NAM.
+main initializes platform and memory, copies the canonical baked image into staging, checks header CRC and loader validity, prepares folded once, resets, processes 224 x 32 zero samples before DMA (7168 > receptive field 6347). READY remains high with the codec in reset. Master and expression start at 127. Then starts DMA, waits 64 audio blocks and arms SPI before asserting READY low. The paired STM32 checks INFO and writes MASTER.PARAMS before codec startup. No active model mutation after starting SPORT. If load/prewarm fails, fall back to existing gain-only path; verify status before attributing sound to NAM.
 
-In the callback, select left ADC by default (right via cp100fx_nam_audio_input_channel=1). Convert 24-bit to float, process one mono NAM per block, apply master/expression gain, saturate to signed 24-bit, send dual mono to both DAC channels. No second NAM instance: stereo inference would exceed the existing budget. Dry monitor (cp100fx_nam_audio_bypass=1) uses the same selected input on both outputs, with existing integer gain; NAM still runs and maintains history. Use C define CP100FX_NAM_AUDIO_TEST=0 and clean Release rebuild for true no-NAM CPU baseline; Debug or SDRAM can be used for basic sound but are not an apples-to-apples timing baseline. Fault fallback is original stereo gain-only. Start with low analog volume. There is no runtime STM32 command or preset selection yet.
+In the callback, select left ADC by default (right via cp100fx_nam_audio_input_channel=1). Convert 24-bit to float, process one mono NAM per block, apply master/expression gain, saturate to signed 24-bit, send dual mono to both DAC channels. No second NAM instance: stereo inference would exceed the existing budget. Dry monitor (cp100fx_nam_audio_bypass=1) uses the same selected input on both outputs, with the common float output stage in the framework (the historical pre-framework test used rounded integer gain); NAM still runs and maintains history. For a no-NAM baseline with the framework, request hard OFF and wait for state=0, or build Release with CP100FX_NAM_AUDIO_TEST=0; Debug or SDRAM can be used for basic sound but are not an apples-to-apples timing baseline. Fault fallback is original stereo gain-only. Start with low analog volume. There is no runtime STM32 command or preset selection yet.
 
 ## Debugger variables
 
+The results below are from pre-framework ac38b38. Current module controls and output clip counter are defined in [DSP module framework](../dsp-module-framework.md); old cp100fx_nam_audio_clips is replaced by cp100fx_dsp_output_clips (per channel). Dry monitor remains distinct from hard disable.
+
 | Symbol | Meaning |
 |---|---|
-| cp100fx_nam_audio_status | 2 ready, 1 loading/prewarm, 0 not initialized (symbol absent in non-test build), -1 no staging, -2 fixture CRC field mismatch, -3 NaN/Inf, -4 MODE1 mismatch, -5 wrong frame count, -11..-19 loader failure |
+| cp100fx_nam_audio_status | 2 ready, 1 loading/prewarm, 0 no model loaded (normal non-test build), -1 no staging, -2 fixture CRC field mismatch, -3 NaN/Inf, -4 MODE1 mismatch, -5 wrong frame count, -11..-19 loader failure |
 | cp100fx_nam_audio_crc | N2P1 CRC, expected 0xE9506891 |
 | cp100fx_nam_audio_blocks | Successful ISR NAM blocks (excludes startup prewarm) |
 | cp100fx_nam_audio_mode1_before/after | Last ASM call MODE1, equality required |
-| cp100fx_nam_audio_clips | Number of clipped wet mono samples after volume |
+| cp100fx_dsp_output_clips | Current framework: clipped output channel samples; historical reports used mono cp100fx_nam_audio_clips |
 | cp100fx_nam_audio_bypass | 0 wet (default), 1 dry monitor; still computes |
 | cp100fx_nam_audio_input_channel | 0 left (default), 1 right |
 
@@ -59,7 +61,7 @@ At 400 MHz on DEV_BOARD: budget=262144 cycles, 8192/sample, 655.36 us. Load (%)=
 
 ## Acceptance
 
-1. Enable the optional listening define, generate fixture, build Release; recheck MAP if code or layout changes. No changes required to STM32 if matching DEV_BOARD READY firmware already installed.
+1. Enable the optional listening define, generate fixture, build Release; recheck MAP if code or layout changes. Use the [paired STM32 firmware](../sharc-dsp.md).
 2. Run with low analog volume, verify status=2, CRC, blocks grow, MODE1 before/after equal, both outputs audible, compare dry monitor. Test quiet, chords, transients, and silence.
 3. Run several minutes without breakpoints. Capture full cp100fx_audio_perf, NAM counters, MAP. Expected core_hz=400000000 and budget_cycles=262144. Require zero sustained deadline/ownership indicators and mode1 failures, peak below budget with margin; distinguish initial DMA phase observations from repeated errors. If counters nonzero, inspect phase and linked dispatcher before modifying kernel.
 4. Repeat same optimized Release without NAM define for real gain-only baseline. Use snapshot/reset from foreground in later control integration; do not read external SDRAM in ISR.

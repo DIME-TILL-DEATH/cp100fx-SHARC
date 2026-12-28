@@ -4,13 +4,16 @@
 
 | Документ | Назначение |
 |---|---|
+| [Архитектура управления](control-architecture.md) | Регистры модулей, добавление параметров, переключение NAM и приёмка |
 | [AGENTS.md](../AGENTS.md) | Инженерные принципы, границы ответственности и карта исходников |
 | [board-pinout.md](board-pinout.md) | DEV_BOARD PN_EB_V1A: pin map и перемычки |
 | [sharc-electrical-and-firmware-guide.md](sharc-electrical-and-firmware-guide.md) | Электрическая архитектура, питание, codec/clock ownership и firmware |
-| [sharc-dsp.md](sharc-dsp.md) | STM32 ↔ SHARC SPI protocol, пакеты и runtime параметры |
+| [spi-control-v1.md](spi-control-v1.md) | Первый SPI-транспорт, управление, телеметрия и проверка стенда |
+| [sharc-dsp.md](sharc-dsp.md) | Запуск DEV_BOARD, восстановление и архив протокола MONO/STEREO |
 | [nam-sharc-porting.md](nam-sharc-porting.md) | Текущая NAM architecture, N2/N2P1, ограничения и production integration |
 | [nam/production-memory.md](nam/production-memory.md) | Размещение NAM, границы SRAM, проверенная Release MAP, SDRAM и проверка DXE |
 | [nam/trained-abi.md](nam/trained-abi.md) | Folded, сравнительные ядра, trained parity и ABI contract |
+| [dsp-module-framework.md](dsp-module-framework.md) | Static DSP chain, module contract, NAM lifecycle and acceptance |
 | [nam/audio-isr.md](nam/audio-isr.md) | Baked NAM listening test, persistent Audio ISR measurement and foreground telemetry API |
 | [nam/a2-full-n2p1-format.md](nam/a2-full-n2p1-format.md) | N2P1 image format, фиксированные адреса, проверка и загрузка |
 | [nam/a2-binary-format-v1.md](nam/a2-binary-format-v1.md) | N2 v1: 40-byte 32-bit header, A2 shape validation, CRC and target-side loader |
