@@ -1,12 +1,19 @@
 # Инструкции AI-агенту: CP100FX SHARC
 
-Актуальный статус — [Handoff.md](Handoff.md), дальнейшие задачи — [ROADMAP.md](ROADMAP.md). Не дублировать историю профилей в инструкциях.
+Контекст активной задачи текущей ветки — [Handoff.md](Handoff.md), общий план развития — [ROADMAP.md](ROADMAP.md). Постоянные технические сведения — в docs. Не дублировать историю профилей в инструкциях.
 
 ## Начало работы
 
 1. Прочитать этот файл и [Handoff.md](Handoff.md).
 2. Использовать [docs/README.md](docs/README.md) как индекс постоянной технической документации.
 3. Перед изменением поведения изучить соответствующие исходники и связанные реализации STM32.
+
+## Ведение Handoff
+
+- Handoff.md — краткий контекст выполнения текущей задачи именно в рабочей ветке: цель, текущий статус, важные ограничения, блокеры и ближайший незавершённый шаг.
+- В dev, пока нет активной задачи, оставить только статус ожидания интеграции feature-веток; не переносить в него их рабочие журналы и не начинать работы самостоятельно.
+- При начале новой задачи в новой ветке заменить унаследованный Handoff её собственным контекстом. При завершении задачи перенести долговременные результаты и решения в соответствующую техническую документацию и/или ROADMAP; очистить устаревший рабочий контекст при интеграции.
+- Обновлять Handoff заменой устаревшего текста, а не дописыванием хронологии. Держать минимальным для продолжения работы (обычно несколько коротких пунктов). Не дублировать AGENTS, ROADMAP, технические отчёты, логи, замеры и историю коммитов: давать ссылки на них по необходимости.
 
 ## Архитектура
 
@@ -77,3 +84,9 @@ DEV_BOARD и MONO используют [парный запуск](docs/sharc-ds
 - Сохранять host oracle, converter/packer, loader/memory, comparison, audio/protocol и telemetry regression. Не восстанавливать закрытые одноразовые профили/runner и статические оценки без конкретной причины; ранние результаты доступны по pinned history.
 
 - [DSP module framework](docs/dsp-module-framework.md): fixed in-place float blocks, no allocation/reorder; single-word requests applied by ISR at block boundary. NAM hard-off releases CPU; dry monitor does not. Runtime re-enable warms live input inside normal audio blocks, never calls raw reset in foreground while DMA active.
+
+## Independent effect library
+
+Develop and verify each effect independently in sharc-cces/effect-library, outside CCES source roots. Explicit caller-owned state, no cross-effect calls or shared mutable state; common pure math/read-only constants allowed. Nominal Fs 48000 / half rate24000. Do not integrate into Audio ISR, dsp_chain, SPI, NAM or preset architecture until owner explicitly requests it. Preserve technical research results in docs/legacy_firmware; do not merge or archive the discarded research or integration branches. Historical test paths are evidence only, not runnable instructions; use the current effect-library tests. Historical references are not active implementation instructions.
+
+Research index: [docs/legacy_firmware](docs/legacy_firmware/README.md); current decisions: [library-decisions](docs/legacy_firmware/library-decisions.md). Historical design experiments in docs/design are not approved architecture. Maintain standalone effect-library without firmware integration until explicit owner instruction.

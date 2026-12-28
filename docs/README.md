@@ -20,7 +20,7 @@
 | [nam/a2-lite-math-mapping.md](nam/a2-lite-math-mapping.md) | A2-Lite math graph, Core weight contract, memory sizing and SHARC optimization questions |
 | [PN_FXS_V3A-circuit.PDF](PN_FXS_V3A-circuit.PDF) | Схема серийной платы Rev. 3A; не является схемой DEV_BOARD |
 
-Краткий постоянный контекст: [../Handoff.md](../Handoff.md). План развития: [../ROADMAP.md](../ROADMAP.md).
+Контекст активной задачи текущей ветки: [../Handoff.md](../Handoff.md). План развития: [../ROADMAP.md](../ROADMAP.md).
 
 ## Связанный STM32 репозиторий
 
@@ -40,3 +40,10 @@
 - [ADSP-21469](https://www.analog.com/en/products/ADSP-21469.html)
 - [AK4621EF datasheet](https://www.akm.com/content/dam/documents/products/audio/audio-codec/ak4621ef/ak4621ef-en-datasheet.pdf)
 - [ADI EE-243: Expert DAI](https://www.analog.com/media/en/technical-documentation/application-notes/EE243_rev7.pdf?isDownload=true)
+
+## Legacy research and independent effects
+
+- [MONO firmware research results](legacy_firmware/README.md) — technical findings, original LDR evidence and historical estimates; no dependency on research branches.
+- [Current library decisions](legacy_firmware/library-decisions.md) — agreed boundaries and outstanding qualification.
+- [Future design notes](design/README.md) — not production architecture.
+- [Independent effect library](../sharc-cces/effect-library/README.md) — maintained algorithms and isolated tests.

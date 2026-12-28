@@ -39,7 +39,7 @@
 
 ## SDRAM на DEV_BOARD и STEREO
 
-Сверены лист 1 предоставленной схемы `PN_EB_V1A-circuit.PDF` (D2.2, D4) и лист 1 [PN_FXS_V3A, STEREO Rev. 3A](PN_FXS_V3A-circuit.PDF) (D1D.2, D4D). На обеих схемах ADSP-21489 в корпусе LQFP_EP на 176 выводов и MT48LC16M16 (16M × 16, 32 МиБ). Эта таблица SDRAM относится только к двум перечисленным схемам.
+Сверены лист 1 предоставленной схемы `PN_EB_V1A-circuit.PDF` (D2.2, D4) и лист 1 [PN_FXS_V3A, STEREO Rev. 3A](PN_FXS_V3A-circuit.PDF) (D1D.2, D4D). На обеих схемах ADSP-21489 в корпусе LQFP_EP на 176 выводов и MT48LC16M16 (16M × 16, 32 МиБ). Эта таблица SDRAM относится только к двум перечисленным схемам. Отдельная сверка MONO: [разводка MONO](legacy_firmware/mono-hardware.md).
 
 | Цепь | DEV_BOARD | STEREO |
 |---|---|---|
