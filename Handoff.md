@@ -1,5 +1,5 @@
-# Handoff — dev
+# Handoff — feature/tonestack-research
 
-Активной задачи в dev нет. A2-Full / DSP3 интегрирован с парным STM32 dev.
-
-Постоянные решения: [документация](docs/README.md). Оставшаяся приёмка (CCES, MAP, CPU/IR/FIRA, DEV_BOARD/MONO) и следующие этапы: [ROADMAP.md](ROADMAP.md). Новую задачу начинать только по указанию владельца.
+- Isolated Tone Stack/Gain research; no NAM/CCES/SPI integration. Base dev `4b4910a`.
+- Circuit oracle and SOS/TPT fixed-parameter comparisons executed; experimental boost guard documented in [research notes](effect-library/tonestack/README.md).
+- Next: qualify guard and C kernels, parameter transitions, real capture validation and gain fit. No hardware claims.

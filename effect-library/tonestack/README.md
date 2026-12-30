@@ -1,0 +1,39 @@
+# Relative NAM Tone Stack — investigation 1
+
+Standalone host research only. Run `node research.js` (no dependencies). The numerical implementation is JavaScript, not a production DSP kernel. Parameters are integer 0..20 (display /2), default reference 10,10,10. Default mode None; Linear Pre/Post and the NAM wrapper are outside this first circuit experiment. No metadata parsing, presence or depth.
+
+## Circuit model
+
+Sources:
+- https://www.pedalboard.org/images/archiv/vintage_amps/Marshall-JCM800-Lead-Mstvol-100W-2203_%28schematics%29.pdf (2203 STD, C10/11/12, VR3/4/5)
+- https://bench.swellamps.com/filters/fender-ab763/ (Blackface TMB)
+- https://cdn.imagearchive.com/boogieforum/data/attach/6/6870-Mark-IIC-Schematic-FINAL-1-.pdf (community traced IIC+, C3/4/5, R5, 250k/250k/10k controls; switches fixed off)
+- https://faustlibraries.grame.fr/libs/tonestacks/ (prior art only, not copied)
+
+Marshall has split middle track; Fender and Mark use a rheostat. Source impedances 1k/40k/45k and 1M load are approximations, not measured. Mark's optional 100k series resistor and volume bright cap excluded. Pot audio taper approximated by p^2.5, linear where indicated (Mark taper assumed); endpoints use 1 ohm. Actual taper and source/load to be verified. No tube simulation. Independent nodal oracle uses a complex frequency-domain solve represented as a real block system.
+
+## Method
+
+Let G be the resistor conductance matrix, E capacitor incidence, C diagonal capacitance, and v=G^-1(b*x-E*i). Capacitor voltages e=E^T*v, i=s*C*e. Then M=E^T G^-1 E C, u=E^T G^-1 b, and H=-s*o^T G^-1 E C (I+s*M)^-1 u (DC is zero). The cubic denominator is det(I+s*M); adjugate gives a quadratic numerator after factoring s. The common DC zero cancels analytically in the ratio. Work in q=s/1000 for conditioning.
+
+Relative cascade uses three sections: target numerator/reference numerator; paired two RC poles; remaining one RC pole. Compare float-rounded SOS coefficients and trapezoidal state-variable integrators (TPT). Both use the same analog section factors. This is a fixed-parameter experiment only; no smoothing or concurrent parameter publishing. Float32 sample simulation rounds elementary operations, not a SHARC cycle model. TPT prototype computes divisions in tick; these must be hoisted to prepare in a production kernel. No actual SPICE, CCES, target timing, or listening claim. The 81-bin frequency grid is not a continuous bound. Inverse stability checked for center reference on all target points and selected extreme pairs, not all possible rounded SOS pairings. Magnitude only, no phase/time-varying qualification.
+
+## Experimental boost guard
+
+The product of exact per-section peak magnitudes provides a conservative continuous-frequency bound for the ideal cascade. For each section, the magnitude squared is a ratio of quadratics in squared frequency; evaluate DC, infinity and positive stationary points. Blend with unity: Hsafe = (1-alpha)+alpha*Hrelative, alpha = min(1,(10^(18/20)-1)/(bound-1)) when bound exceeds the limit. The triangle inequality bounds the ideal response by +18 dB; this is a conservative global mix, not frequency-selective regularization or an audio peak limiter. Large boosts can therefore reduce intended correction across all frequencies. Tested at center-worst and global-worst reference/target pairs only. Floating-point errors and internal headroom still need qualification. Scale the cascade input by alpha in production rather than amplifying first. At equal settings or None, use exact bypass. No dynamic transitions implemented.
+
+## Gain
+
+Candidate dB/unit slopes 1.2, 1.8 and 2.4; delta in displayed units, clamp candidate +/-12 dB; gain = 10^(clamp(delta*slope)/20). Unity at equality, independent of tone stack mode. Final slope must be fitted to real captures. Do not normalize wet audio independently for objective comparisons.
+
+## Real NAM validation candidates (not downloaded or processed)
+
+- https://www.tone3000.com/tones/marshall-jcm800-bass-series-1540 — multiple gain/EQ groups; exact BMT settings not all documented.
+- https://www.tone3000.com/tones/marshall-jcm800-2203-updated-2534 — fixed EQ and gain in 0.5 increments; amplifier has gain mod; useful for gain fit.
+- https://www.tone3000.com/tones/mark-iic-high-gain-86876 — single documented Mark setting, not a controlled EQ sweep.
+
+Use paired identical DI and calibration, same capture architecture and sample rate, no boost changes, same master/presence/cab/load; compare uncorrected baseline, PRE and POST for each target via raw ESR, aligned spectral error and loudness-matched blind listening. For gain fit, scan dB offset on one common reference, evaluate held-out DI and target settings. Do not claim real capture comparison without actual files.
+
+## Results
+
+See results.json for the executed V8 host run. Values in dB except peakOut (amplitude), p positions are integers 0..20. allReferencePeak is the maximum across all min/max settings at each sampled frequency, not just center; this exposes the need for regularization. Next: continuous/denser verification of the guard, C mono kernels with prepared coefficients and transition tests; obtain matched captures and fit gain, then target measurement. No integration.

@@ -1,0 +1,216 @@
+{
+  "fs": 48000,
+  "grid": 9261,
+  "frequencyBins": 81,
+  "models": {
+    "Marshall": {
+      "errNodal": 4.439233276018171e-10,
+      "errFact": 1.832222186451248e-14,
+      "errSOS": 0.0006854058273305302,
+      "errTPT": 0.0000017021695600270065,
+      "peakCenter": 6.119853195835352,
+      "worstCenter": [
+        20,
+        20,
+        0
+      ],
+      "over18": 0,
+      "over24": 0,
+      "allReferencePeak": 46.14154726749774,
+      "atHz": 20000,
+      "reference": [
+        0,
+        0,
+        0
+      ],
+      "target": [
+        0,
+        20,
+        20
+      ],
+      "sampleErrorSOS": 0.00007928676139852509,
+      "sampleErrorTPT": 9.473689989295958e-7,
+      "peakOut": 0.44275522232055664,
+      "guardedPeakOut": 0.016505874693393707,
+      "guards": [
+        {
+          "target": [
+            20,
+            20,
+            0
+          ],
+          "reference": [
+            10,
+            10,
+            10
+          ],
+          "boundDb": 14.46105120989337,
+          "alpha": 1,
+          "guardedBoundDb": 14.46105120989337
+        },
+        {
+          "target": [
+            0,
+            20,
+            20
+          ],
+          "reference": [
+            0,
+            0,
+            0
+          ],
+          "boundDb": 91.02672504013017,
+          "alpha": 0.00019509259108314208,
+          "guardedBoundDb": 18
+        }
+      ]
+    },
+    "Fender": {
+      "errNodal": 6.707640062286356e-10,
+      "errFact": 2.1215204264172344e-14,
+      "errSOS": 0.0024190483463683954,
+      "errTPT": 0.000002096044585930445,
+      "peakCenter": 15.535467335889145,
+      "worstCenter": [
+        3,
+        20,
+        20
+      ],
+      "over18": 0,
+      "over24": 0,
+      "allReferencePeak": 92.83160566406917,
+      "atHz": 20,
+      "reference": [
+        0,
+        0,
+        0
+      ],
+      "target": [
+        20,
+        20,
+        0
+      ],
+      "sampleErrorSOS": 0.00018679979037537864,
+      "sampleErrorTPT": 0.000001932724619720421,
+      "peakOut": 427.6555480957031,
+      "guardedPeakOut": 0.024842356471610812,
+      "guards": [
+        {
+          "target": [
+            3,
+            20,
+            20
+          ],
+          "reference": [
+            10,
+            10,
+            10
+          ],
+          "boundDb": 27.11656721316658,
+          "alpha": 0.320119177371091,
+          "guardedBoundDb": 18
+        },
+        {
+          "target": [
+            20,
+            20,
+            0
+          ],
+          "reference": [
+            0,
+            0,
+            0
+          ],
+          "boundDb": 183.7687727356902,
+          "alpha": 4.499105629619865e-9,
+          "guardedBoundDb": 18
+        }
+      ]
+    },
+    "Mark": {
+      "errNodal": 4.728888317162068e-10,
+      "errFact": 2.314385919727886e-14,
+      "errSOS": 0.0015610606691361566,
+      "errTPT": 0.000001691345588578534,
+      "peakCenter": 13.040694370934364,
+      "worstCenter": [
+        1,
+        20,
+        20
+      ],
+      "over18": 0,
+      "over24": 0,
+      "allReferencePeak": 92.92686853556972,
+      "atHz": 20,
+      "reference": [
+        0,
+        0,
+        0
+      ],
+      "target": [
+        20,
+        20,
+        0
+      ],
+      "sampleErrorSOS": 0.00020411346061177297,
+      "sampleErrorTPT": 0.000005131125404079284,
+      "peakOut": 430.895751953125,
+      "guardedPeakOut": 0.011157524413970069,
+      "guards": [
+        {
+          "target": [
+            1,
+            20,
+            20
+          ],
+          "reference": [
+            10,
+            10,
+            10
+          ],
+          "boundDb": 46.10074944516363,
+          "alpha": 0.03456879396306633,
+          "guardedBoundDb": 18
+        },
+        {
+          "target": [
+            20,
+            20,
+            0
+          ],
+          "reference": [
+            0,
+            0,
+            0
+          ],
+          "boundDb": 183.76877227397955,
+          "alpha": 4.4991058687761406e-9,
+          "guardedBoundDb": 18
+        }
+      ]
+    }
+  },
+  "gain": [
+    {
+      "dbPerUnit": 1.2,
+      "centerRange": 6,
+      "fullDifference": 12,
+      "step": 0.6,
+      "clampDb": 12
+    },
+    {
+      "dbPerUnit": 1.8,
+      "centerRange": 9,
+      "fullDifference": 18,
+      "step": 0.9,
+      "clampDb": 12
+    },
+    {
+      "dbPerUnit": 2.4,
+      "centerRange": 12,
+      "fullDifference": 24,
+      "step": 1.2,
+      "clampDb": 12
+    }
+  ]
+}
