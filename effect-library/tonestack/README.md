@@ -52,3 +52,16 @@ cc -std=c99 -O1 -g -Wall -Wextra -Werror -pedantic -ffp-contract=off -fno-fast-m
 ```
 
 Both runs: SOS max sine error 0.000134526105 dB; TPT 8.26042241e-07 dB; exact partition invariance (1 vs 32 samples), exact dry bypass, finite sample outputs and gain sanity checks. Test fixture is Mark B/M/T 2/6/8 against capture 5/5/5, four sine frequencies. This does not qualify every C configuration or parameter transition. No target build or cycle measurement. The current kernel is intentionally unoptimized, including generic SOS first-order processing.
+
+## Capture comparison tool
+
+`compare_wav.py` (Python 3, numpy, scipy) compares already rendered, sample-aligned mono 48 kHz WAVs, without independent loudness normalization:
+
+```sh
+python compare_wav.py target.wav reference.wav pre.wav post.wav --skip 24000
+python compare_wav.py target.wav gain-minus6.wav gain-zero.wav gain-plus6.wav
+```
+
+Reports raw ESR, RMS level error, and Welch spectral RMSE over 40 Hz–10 kHz excluding bins more than 60 dB below the target peak. The script does not perform NAM inference, alignment, calibration, or generate corrected audio; those steps must use identical rendering conditions. Select slope by minimizing aggregate held-out error, not by normalizing the output. Verified with synthetic 250 Hz sine float WAVs: identical ESR=0 and spectral/level error=0; half-amplitude ESR=0.25, level=-6.0206 dB, spectral RMSE=6.0206 dB. No real capture results yet.
+
+The JCM800 2203 Jesco series has A2-Full and A2-Lite versions with fixed documented BMT/master/presence, 11.4 dBu input calibration and gain increments of 0.5. Exclude SD1 captures. The Bass Series is a different circuit, useful only as exploratory PRE/POST or EQ evidence, not as the 2203 oracle. Obtain matched Fender/Mark captures with fixed switches and known controls; TONE3000 download requires authorized access, and the T3K license restricts redistribution of model files. Keep those files local and out of the repository.
