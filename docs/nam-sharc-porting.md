@@ -12,4 +12,4 @@ DEV_BOARD ADSP-21489 (-4B, 400 MHz), two-PE SHARC SIMD, 5 Mbit SRAM, different e
 
 ## Исходники и этапы
 
-`sharc-cces/source/nam/`: независимый reference, scalar для Lite, N2 loader, host converters/packer, folded ASM/ABI + loader. Opt-in baked listening подтверждён, штатная сборка без флага gain-only; model transport pending. Baseline/scheduled оставлены в сравнительном профиле. [ROADMAP](../ROADMAP.md).
+`sharc-cces/source/modules/nam/`: runtime и folded ASM/ABI + N2P1 loader в pipeline; независимые reference, scalar для Lite и N2 v1 reader в reference (исключены из CCES). Host converters/packer и локальные генераторы — в корневом [tools/](../tools/README.md). Opt-in baked listening подтверждён, штатная сборка без модели стартует gain-only; runtime transport реализован, его аппаратная квалификация впереди. Baseline/scheduled оставлены в сравнительном профиле. [ROADMAP](../ROADMAP.md).

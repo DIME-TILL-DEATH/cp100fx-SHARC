@@ -21,7 +21,7 @@ static unsigned long *host_dm(unsigned long a)
 #endif
 #define CP100FX_SDRAM_HW_H
 #define dm
-#include "../source/nam/pipeline/nam_pipeline_loader.c"
+#include "../source/modules/nam/pipeline/nam_pipeline_loader.c"
 
 static unsigned int pll, gates, port, control, refresh, status;
 static int stuck, disable_failed;

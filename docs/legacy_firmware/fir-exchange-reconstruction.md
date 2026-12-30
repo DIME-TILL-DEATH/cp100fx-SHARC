@@ -1,6 +1,6 @@
 # Stage7S — Cabinet/PA ordinary route and FIR software exchange
 
-> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
 
 Pinned MONO LDR 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. C reference (historical reference; not retained in dev: `../../sharc-cces/source/legacy_modules/legacy_fir_exchange.h`). Prior [hardware descriptor map](fir-ir-reconstruction.md). Original ordinary route B78D2=0 only; accelerator return values supplied, not emulated. No production integration.
 

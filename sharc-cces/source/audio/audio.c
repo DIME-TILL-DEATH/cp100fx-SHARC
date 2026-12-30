@@ -88,3 +88,15 @@ void cp100fx_process_block(const int *rx_left, const int *rx_right,
 		tx_right[frame] = apply_volume(rx_right[frame], volume);
 	}
 }
+
+void cp100fx_process_mono_block(const int *rx_left, int *tx_left, int *tx_right,
+        unsigned int frame_count)
+{
+    const unsigned int volume = cp100fx_get_effective_volume();
+    unsigned int frame;
+
+    for (frame = 0u; frame < frame_count; ++frame) {
+        const int sample = apply_volume(rx_left[frame], volume);
+        tx_left[frame] = tx_right[frame] = sample;
+    }
+}

@@ -1,6 +1,6 @@
 # Stage7J — Early Reflections port and time-effect routing refinement
 
-> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
 
 Pinned MONO LDR 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. Completes the semantic ER port based on the previously compared [core](modulation-er-reconstruction.md). No new production include or CCES project changes.
 

@@ -4,13 +4,28 @@ cd "$(dirname "$0")"
 dir=$(mktemp -d)
 trap 'rm -f "$dir/test"; rmdir "$dir"' EXIT
 flags="-std=c99 -O2 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all"
+fx_sources=""
+for effect in eq chorus flanger phaser tremolo resonance_filter; do
+    fx_sources="$fx_sources ../source/modules/$effect/$effect.c ../../effect-library/fx_$effect.c ../../effect-library/kernels/legacy_$effect.c"
+done
+fx_sources="$fx_sources ../../effect-library/kernels/legacy_dsp_utils.c"
 "${CC:-cc}" $flags test_audio.c ../source/audio/audio.c -o "$dir/test"
 "$dir/test"
 "${CC:-cc}" $flags -Ddm= -Wno-unknown-pragmas test_control.c ../source/control/registers.c \
     ../source/control/master_registers.c ../source/control/system_registers.c \
-    ../source/control/nam_registers.c ../source/dsp/nam_update.c ../source/dsp/dsp_chain.c \
-    mock/nam_backend.c \
-    ../source/audio/audio.c ../source/audio/meters.c -o "$dir/test"
+    ../source/control/nam_registers.c ../source/modules/nam/nam_update.c ../source/dsp/dsp_chain.c ../source/memory/fx_pool.c \
+    mock/nam_backend.c mock/fira_backend.c ../source/modules/ir/ir.c ../source/control/ir_registers.c \
+    ../source/modules/gate/gate.c ../source/control/gate_registers.c \
+    ../source/audio/audio.c ../source/audio/meters.c $fx_sources -lm -o "$dir/test"
+"$dir/test"
+"${CC:-cc}" $flags -Wno-unknown-pragmas test_ir.c ../source/modules/ir/ir.c \
+    ../source/control/ir_registers.c mock/fira_backend.c -lm -o "$dir/test"
+"$dir/test"
+"${CC:-cc}" $flags -Wno-unknown-pragmas -Wno-pointer-to-int-cast -Imock/fira -Imock \
+    test_fira.c -o "$dir/test"
+"$dir/test"
+"${CC:-cc}" $flags -Wno-unknown-pragmas test_gate.c ../source/modules/gate/gate.c \
+    ../../effect-library/fx_noise_gate.c -lm -o "$dir/test"
 "$dir/test"
 # The target pointer is one 32-bit word. Never dereference a mock DMA index.
 "${CC:-cc}" $flags -Wno-pointer-to-int-cast -Imock \

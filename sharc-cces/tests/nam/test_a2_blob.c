@@ -2,7 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "../../source/nam/nam_a2_blob.h"
+#include "../../source/modules/nam/reference/nam_a2_blob.h"
 
 #define CHECK(expr) do { if (!(expr)) { \
     fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #expr); return 1; \

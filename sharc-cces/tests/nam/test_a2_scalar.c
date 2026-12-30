@@ -2,8 +2,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "../../source/nam/nam_a2_ref.h"
-#include "../../source/nam/nam_a2_scalar.h"
+#include "../../source/modules/nam/reference/nam_a2_ref.h"
+#include "../../source/modules/nam/reference/nam_a2_scalar.h"
 
 #define CHECK(expr) do { if (!(expr)) { \
     fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #expr); return 1; \

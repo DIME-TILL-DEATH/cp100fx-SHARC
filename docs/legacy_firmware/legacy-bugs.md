@@ -1,6 +1,6 @@
 # Potential legacy algorithm defects and compatibility decisions
 
-> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
 
 Original MONO LDR 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. Owner decision 2026-12-26: prioritize algorithm reconstruction, preserve original behavior by default, collect questionable behavior for a later explicit fix/qualification stage. A verified behavior is not automatically an audible defect. No automatic changes to production, NAM, STM32 or the original image. Only the previously approved Delay correction is applied in the primary reference.
 
@@ -21,4 +21,4 @@ LEG-009 — PA/Cab disabled input latch holds last value (ordinary route), while
 
 ## Current library disposition (2026-12-26)
 
-LEG-001 corrected HPF→LPF; LEG-002/003 replaced gate detector and clamped gain; LEG-004 deterministic MidSide Dub and mode rate; LEG-005/006 corrected Tremolo state/smoother, original gain law retained; LEG-007 remains for listening; LEG-008 historical placement removed, independent EQ; LEG-009 no historical routing latch in standalone library. These are source/host claims, not acoustic or target validation. See [library](../../sharc-cces/effect-library/README.md).
+LEG-001 corrected HPF→LPF; LEG-002/003 replaced gate detector and clamped gain; LEG-004 deterministic MidSide Dub and mode rate; LEG-005/006 corrected Tremolo state/smoother, original gain law retained; LEG-007 remains for listening; LEG-008 historical placement removed, independent EQ; LEG-009 no historical routing latch in standalone library. These are source/host claims, not acoustic or target validation. See [library](../../effect-library/README.md).

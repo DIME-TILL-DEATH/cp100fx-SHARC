@@ -1,6 +1,6 @@
 # MONO Delay — stage 7B, sample processing trace
 
-> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
 
 Original LDR blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. Companion [control laws and timing](delay-reconstruction.md). Local static SW decode with U2 as comparison, not executed original code. Address notation SW instructions/DM normal words. Foreground nominal 24k, allocated 65536 float32 words at77264C..78264B; active period N=772631=24*time_ms (max65520).
 

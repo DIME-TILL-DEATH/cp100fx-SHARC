@@ -8,12 +8,13 @@
 | [AGENTS.md](../AGENTS.md) | Инженерные принципы, границы ответственности и карта исходников |
 | [board-pinout.md](board-pinout.md) | DEV_BOARD PN_EB_V1A: pin map и перемычки |
 | [sharc-electrical-and-firmware-guide.md](sharc-electrical-and-firmware-guide.md) | Электрическая архитектура, питание, codec/clock ownership и firmware |
-| [spi-control-v1.md](spi-control-v1.md) | Первый SPI-транспорт, управление, телеметрия и проверка стенда |
+| [spi-control.md](spi-control.md) | Актуальный DSP3: слоты, скаляры, контейнеры, телеметрия и стенд |
 | [sharc-dsp.md](sharc-dsp.md) | Запуск DEV_BOARD, восстановление и архив протокола MONO/STEREO |
 | [nam-sharc-porting.md](nam-sharc-porting.md) | Текущая NAM architecture, N2/N2P1, ограничения и production integration |
 | [nam/production-memory.md](nam/production-memory.md) | Размещение NAM, границы SRAM, проверенная Release MAP, SDRAM и проверка DXE |
 | [nam/trained-abi.md](nam/trained-abi.md) | Folded, сравнительные ядра, trained parity и ABI contract |
-| [dsp-module-framework.md](dsp-module-framework.md) | Static DSP chain, module contract, NAM lifecycle and acceptance |
+| [dsp-module-framework.md](dsp-module-framework.md) | A2-Full chain, shared context contract, assignment and acceptance |
+| [fx-modules.md](fx-modules.md) | EQ1/FX1/EQ2/FX2 callbacks, instance ownership, DSP3 and optimization |
 | [nam/audio-isr.md](nam/audio-isr.md) | Baked NAM listening test, persistent Audio ISR measurement and foreground telemetry API |
 | [nam/a2-full-n2p1-format.md](nam/a2-full-n2p1-format.md) | N2P1 image format, фиксированные адреса, проверка и загрузка |
 | [nam/a2-binary-format-v1.md](nam/a2-binary-format-v1.md) | N2 v1: 40-byte 32-bit header, A2 shape validation, CRC and target-side loader |
@@ -46,4 +47,8 @@
 - [MONO firmware research results](legacy_firmware/README.md) — technical findings, original LDR evidence and historical estimates; no dependency on research branches.
 - [Current library decisions](legacy_firmware/library-decisions.md) — agreed boundaries and outstanding qualification.
 - [Future design notes](design/README.md) — not production architecture.
-- [Independent effect library](../sharc-cces/effect-library/README.md) — maintained algorithms and isolated tests.
+- [Independent effect library](../effect-library/README.md) — maintained algorithms and isolated tests.
+
+- [Моно IR 4096 и FIRA](ir-fira.md) — устройство модуля, загрузка, ресурсы и приёмочные проверки.
+
+- [Fixed noise gate and raw-input sidechain](gate.md) — algorithm, module placement and verification.

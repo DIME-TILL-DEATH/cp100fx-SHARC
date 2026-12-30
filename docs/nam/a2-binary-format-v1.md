@@ -69,14 +69,14 @@ The loader uses a 32-bit union to reinterpret each payload word as float. It che
 Standalone WaveNet:
 
 ~~~powershell
-python sharc-cces/source/nam/tools/nam_a2_convert.py input.nam output.n2
+python tools/nam_a2_convert.py input.nam output.n2
 ~~~
 
 Slimmable A2 container:
 
 ~~~powershell
-python sharc-cces/source/nam/tools/nam_a2_convert.py input.nam output-lite.n2 --variant lite
-python sharc-cces/source/nam/tools/nam_a2_convert.py input.nam output-full.n2 --variant full
+python tools/nam_a2_convert.py input.nam output-lite.n2 --variant lite
+python tools/nam_a2_convert.py input.nam output-full.n2 --variant full
 ~~~
 
 The converter uses only Python's standard library. It validates model topology, dimensions, sample rate, exact weight count, finite values and float32 representability before writing the output. A value too large to convert to Python float or binary32 produces a concise ModelError, not a traceback.

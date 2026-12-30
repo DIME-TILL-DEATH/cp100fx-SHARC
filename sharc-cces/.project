@@ -36,4 +36,12 @@
 		<nature>org.eclipse.cdt.managedbuilder.core.ScannerConfigNature</nature>
 		<nature>com.analog.crosscore.managedbuilder.core.CCESProjectNature</nature>
 	</natures>
+    <!-- Real library sources; no .c inclusion or algorithm copies. -->
+    <linkedResources>
+        <link>
+            <name>effect-library</name>
+            <type>2</type>
+            <locationURI>PARENT-1-PROJECT_LOC/effect-library</locationURI>
+        </link>
+    </linkedResources>
 </projectDescription>

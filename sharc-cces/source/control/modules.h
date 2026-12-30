@@ -11,4 +11,8 @@ int master_write(unsigned int parameter, const volatile unsigned int *data);
 int nam_read(unsigned int parameter, volatile unsigned int *reply);
 int nam_write(unsigned int parameter, const volatile unsigned int *data);
 void nam_service(void);
+int ir_read(unsigned int parameter, volatile unsigned int *reply);
+int ir_write(unsigned int parameter, const volatile unsigned int *data);
+void ir_service(void);
+int gate_write(unsigned int parameter, const volatile unsigned int *data);
 #endif

@@ -1,0 +1,216 @@
+#include FX_TEST_HEADER
+#include FX_TEST_ADAPTER_HEADER
+#include "../../source/dsp/dsp_chain.h"
+#include "../../source/config.h"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+#define CAT0(a,b) a##b
+#define CAT(a,b) CAT0(a,b)
+#define STR0(x) #x
+#define STR(x) STR0(x)
+#define TYPE CAT(fx_,FX_TEST_NAME)
+#define API(suffix) CAT(TYPE,suffix)
+#define MODULE CAT(CAT(cp100fx_,FX_TEST_NAME),_stereo)
+#define INSTANCE CAT(CAT(cp100fx_,FX_TEST_NAME),_instance_t)
+
+static INSTANCE primary, secondary;
+static TYPE reference;
+static float l[32], r[32], expected_l[32], expected_r[32];
+
+static void input(unsigned block)
+{
+    for (unsigned i=0;i<32u;++i) {
+        l[i]=.06f*sinf((float)(block*32u+i)*.137f);
+        r[i]=.04f*cosf((float)(block*32u+i)*.09f);
+    }
+    memcpy(expected_l,l,sizeof l);
+    memcpy(expected_r,r,sizeof r);
+}
+
+static void set(unsigned p,unsigned v)
+{
+    unsigned internal = p == FX_ENABLE ? CP100FX_DSP_PARAM_ENABLE :
+        p == FX_TIME_MS ? CP100FX_DSP_PARAM_FX_TIME_MS :
+        p == FX_FREQUENCY_HZ ? CP100FX_DSP_PARAM_FX_FREQUENCY_HZ :
+        CP100FX_DSP_PARAM_FX_BASE+p;
+    assert(MODULE.set_parameter(&primary,internal,v) == API(_set)(&reference,p,v));
+}
+
+static void tick(unsigned n)
+{
+    input(n);
+    cp100fx_dsp_block_t b = {l,r,32u};
+    fx_block ref = {expected_l,expected_r,32u};
+    int wanted=API(_process)(&reference,ref);
+    /* Interleave a second instance of the same type with different controls
+     * and input; it must not affect the first instance or its reference. */
+    float other_l[32], other_r[32];
+    for (unsigned i=0;i<32u;++i) {
+        other_l[i] = -.03f;
+        other_r[i] = .02f;
+    }
+    cp100fx_dsp_block_t other = {other_l,other_r,32u};
+    assert(MODULE.process(&secondary,&other)>0);
+    int got=MODULE.needs_process(&primary)?MODULE.process(&primary,&b):0;
+    assert(got==wanted);
+    for (unsigned i=0;i<32u;++i) {
+        assert(isfinite(l[i])&&isfinite(r[i]));
+        assert(l[i]==expected_l[i]&&r[i]==expected_r[i]);
+    }
+}
+
+#define MONO_MODULE CAT(CAT(cp100fx_,FX_TEST_NAME),_mono)
+#define MONO_INSTANCE CAT(CAT(cp100fx_,FX_TEST_NAME),_mono_instance_t)
+static MONO_INSTANCE mono;
+static TYPE mono_oracle;
+static float mono_input[32], oracle_l[32], oracle_r[32];
+
+static void mono_set(unsigned p,unsigned v)
+{
+    unsigned internal=p==FX_ENABLE?CP100FX_DSP_PARAM_ENABLE:
+        p==FX_TIME_MS?CP100FX_DSP_PARAM_FX_TIME_MS:
+        p==FX_FREQUENCY_HZ?CP100FX_DSP_PARAM_FX_FREQUENCY_HZ:
+        CP100FX_DSP_PARAM_FX_BASE+p;
+    assert(MONO_MODULE.set_parameter(&mono,internal,v)==API(_set)(&mono_oracle,p,v));
+}
+
+static void mono_tick(unsigned n,unsigned frames)
+{
+    for(unsigned i=0u;i<32u;++i)
+        mono_input[i]=oracle_l[i]=oracle_r[i]=.02f*sinf((float)(n*32u+i)*.037f);
+    cp100fx_dsp_block_t b={mono_input,0,frames};
+    fx_block ref={oracle_l,oracle_r,frames};
+    int wanted=API(_process)(&mono_oracle,ref);
+    int got=MONO_MODULE.needs_process(&mono)?MONO_MODULE.process(&mono,&b):0;
+    assert(wanted==got);
+    for(unsigned i=0u;i<32u;++i){
+        assert(isfinite(mono_input[i]));
+        assert(mono_input[i]==oracle_l[i]);
+    }
+}
+
+static void test_mono(void)
+{
+    assert(MONO_MODULE.channels==CP100FX_DSP_MONO);
+    assert(MONO_MODULE.type==MODULE.type && MONO_MODULE.storage_size==sizeof(MONO_INSTANCE));
+    if (MODULE.type == CP100FX_FX_TYPE_CHORUS)
+        assert(sizeof(MONO_INSTANCE)==sizeof(INSTANCE));
+    else
+        assert(sizeof(MONO_INSTANCE)<sizeof(INSTANCE));
+    assert(MONO_MODULE.init(&mono)&&MONO_MODULE.reset(&mono));
+    API(_init)(&mono_oracle);
+    API(_reset)(&mono_oracle);
+    mono_tick(0u,32u);
+    mono_set(FX_ENABLE,1u);
+    unsigned n=1u;
+    /* Exercise every mode/parameter with bounded control combinations. */
+    for(unsigned p=0u;p<17u;++p){
+        unsigned values[]={0u,1u,2u,3u,4u,5u,6u,15u,48u,127u,255u,256u};
+        for(unsigned v=0u;v<sizeof values/sizeof values[0];++v){
+            mono_set(p,values[v]);
+            mono_set(p,values[v]<7u?values[v]:1u);
+            for(unsigned k=0u;k<3u;++k)mono_tick(n++,32u);
+        }
+    }
+    mono_set(FX_TIME_MS,200u);
+    mono_set(FX_FREQUENCY_HZ,1000u);
+    for(unsigned k=0u;k<160u;++k)mono_tick(n++,32u);
+
+    mono_set(FX_ENABLE,0u);
+    for(unsigned k=0u;k<2u;++k)mono_tick(n++,17u);
+    mono_set(FX_ENABLE,1u);
+    for(unsigned k=0u;k<5u;++k)mono_tick(n++,31u);
+    mono_set(FX_ENABLE,0u);
+    for(unsigned k=0u;k<5u;++k)mono_tick(n++,32u);
+    assert(!MONO_MODULE.needs_process(&mono));
+    mono_tick(n++,32u);
+
+    assert(MONO_MODULE.set_parameter(&mono,CP100FX_DSP_PARAM_ENABLE,1u));
+    cp100fx_dsp_block_t bad={mono_input,oracle_r,32u};
+    memcpy(oracle_l,mono_input,sizeof mono_input);
+    assert(MONO_MODULE.process(&mono,&bad)<0);
+    assert(!memcmp(mono_input,oracle_l,sizeof mono_input));
+    assert(MONO_MODULE.set_parameter(&mono,CP100FX_DSP_PARAM_ENABLE,0u));
+    assert(MONO_MODULE.init(&mono)&&MONO_MODULE.reset(&mono));
+    assert(MONO_MODULE.set_parameter(&mono,CP100FX_DSP_PARAM_ENABLE,1u));
+    mono_input[31]=NAN;
+    memcpy(oracle_l,mono_input,sizeof mono_input);
+    cp100fx_dsp_block_t nonfinite={mono_input,0,32u};
+    assert(MONO_MODULE.process(&mono,&nonfinite)<0);
+    assert(!memcmp(mono_input,oracle_l,sizeof mono_input));
+    assert(!MONO_MODULE.needs_process(&mono));
+    printf("%s: mono context=%zu stereo context=%zu host octets; mono L parity PASS\n",
+           STR(FX_TEST_NAME),sizeof(MONO_INSTANCE),sizeof(INSTANCE));
+}
+
+int main(void)
+{
+    assert(!MODULE.set_parameter(&primary,CP100FX_DSP_PARAM_ENABLE,1u));
+    assert(MODULE.init(&primary) && MODULE.reset(&primary));
+    assert(MODULE.channels==2u && MODULE.storage_size==sizeof(INSTANCE));
+    assert(MODULE.init(&secondary) && MODULE.reset(&secondary));
+    assert(MODULE.set_parameter(&secondary,CP100FX_DSP_PARAM_ENABLE,1u));
+    assert(MODULE.set_parameter(&secondary,CP100FX_DSP_PARAM_FX_BASE,0u));
+    API(_init)(&reference);
+    API(_reset)(&reference);
+    assert(!MODULE.needs_process(&primary));
+    tick(0);
+
+    /* Two publications before one block: same slot parity, latest wins.
+     * Change controls while off, then during the fade and steady state. */
+    set(0,10u);
+    set(0,20u);
+    assert(!MODULE.set_parameter(&primary,CP100FX_DSP_PARAM_FX_BASE,256u));
+    assert(!MODULE.set_parameter(&primary,CP100FX_DSP_PARAM_ENABLE,2u));
+    assert(!MODULE.set_parameter(&primary,0xffffffffu,0u));
+    set(FX_ENABLE,1u);
+    for (unsigned j=1u;j<170u;++j) {
+        if(j%7u==0u){set(0,10u);set(0,20u);}
+        if(j==6u)set(FX_ENABLE,0u);
+        if(j==8u)set(FX_ENABLE,1u);
+        tick(j);
+    }
+
+    /* Exercise every local position with valid and invalid boundaries.
+     * The same library validates them; invalid writes cannot publish. */
+    for(unsigned p=0;p<17u;++p) {
+        /* Use small values; avoid extreme resonance/feedback combinations. */
+        set(p,0u); set(p,1u); tick(180u+p);
+    }
+    set(FX_TIME_MS,200u);
+    set(FX_FREQUENCY_HZ,1000u);
+    tick(210u);
+
+    set(FX_ENABLE,0u);
+    for(unsigned j=0;j<4u;++j)tick(220u+j);
+    assert(!MODULE.needs_process(&primary));
+    tick(224u);
+    set(FX_ENABLE,1u);
+    tick(225u);
+
+    /* Module fault must leave the entire caller block unchanged. */
+    input(226u);
+    cp100fx_dsp_block_t bad = {l,r,33u};
+    assert(MODULE.process(&primary,&bad)<0);
+    assert(!memcmp(l,expected_l,sizeof l)&&!memcmp(r,expected_r,sizeof r));
+    assert(!MODULE.needs_process(&primary));
+    assert(!MODULE.set_parameter(&primary,CP100FX_DSP_PARAM_ENABLE,1u));
+    assert(MODULE.set_parameter(&primary,CP100FX_DSP_PARAM_ENABLE,0u)); /* fault retirement */
+
+    assert(MODULE.init(&primary) && MODULE.reset(&primary));
+    assert(MODULE.set_parameter(&primary,CP100FX_DSP_PARAM_ENABLE,1u));
+    input(0);
+    l[31]=NAN;
+    memcpy(expected_l,l,sizeof l);
+    cp100fx_dsp_block_t nonfinite = {l,r,32u};
+    assert(MODULE.process(&primary,&nonfinite)<0);
+    assert(!memcmp(l,expected_l,sizeof l)&&!memcmp(r,expected_r,sizeof r));
+    assert(!MODULE.needs_process(&primary));
+
+    printf("%s: state=%zu control=%zu host octets; adapter parity/independent contexts/bypass/fault PASS\n",
+           STR(FX_TEST_NAME),sizeof(TYPE),sizeof(API(_controls)));
+    test_mono();
+    return 0;
+}

@@ -1,9 +1,16 @@
 name: Standalone effect library
 on:
   push:
-    branches: [dev]
+    branches: [dev, feature/ir-fira]
     paths:
-      - 'sharc-cces/effect-library/**'
+      - 'effect-library/**'
+      - 'sharc-cces/source/modules/**'
+      - 'sharc-cces/source/dsp/**'
+      - 'sharc-cces/source/memory/**'
+      - 'sharc-cces/memory.ldf'
+      - 'tools/check_memory.py'
+      - 'sharc-cces/tests/**'
+      - 'sharc-cces/source/control/**'
       - '.github/workflows/effect-library.yml'
   workflow_dispatch:
 permissions:
@@ -13,5 +20,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: make -C sharc-cces/effect-library test
-      - run: make -C sharc-cces/effect-library sanitize
+      - run: make -C effect-library test
+      - run: make -C effect-library sanitize
+      - run: make -C sharc-cces/tests/fx test
+        if: hashFiles('sharc-cces/tests/fx/Makefile') != ''
+      - run: make -C sharc-cces/tests/fx word-test
+        if: hashFiles('sharc-cces/tests/fx/Makefile') != ''
+      - run: make -C sharc-cces/tests/fx sanitize
+        if: hashFiles('sharc-cces/tests/fx/Makefile') != ''
+      - run: sh sharc-cces/tests/run_control.sh
+      - run: make -C sharc-cces/tests/nam test-c

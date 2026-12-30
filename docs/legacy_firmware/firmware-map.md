@@ -1,6 +1,6 @@
 # Legacy MONO firmware — coarse functional map
 
-> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
 
 2026-12-25, LDR blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. See [binary-analysis](binary-analysis.md), [feedback and LEDs](feedback-and-leds.md), [protocol](protocol-and-modules.md). Addresses are SW (16-bit short-word program memory) unless DM/NW or ISA explicitly stated. Regions below are **analysis windows, not recovered linker sections or proven function boundaries**. Labels are working labels, not original symbols.
 

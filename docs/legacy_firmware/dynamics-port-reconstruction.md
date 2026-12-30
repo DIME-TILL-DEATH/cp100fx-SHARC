@@ -1,6 +1,6 @@
 # Stage7P — Noise Gate and Compressor wire/sample ports
 
-> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
 
 Pinned MONO LDR 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. C adapters (historical reference; not retained in dev: `../../sharc-cces/source/legacy_modules/legacy_dynamics_ports.h`) reuse existing kernels in legacy_filter_dynamics.h and legacy_biquad_dynamics.h (no duplicate algorithms). Prior [coefficient and dynamics evidence](biquad-dynamics-reconstruction.md), [controls](remaining-controls.md). Product priority from owner [Full slots](full-slot-profile.md). No production inclusion.
 

@@ -1,6 +1,6 @@
 # Stage 8A — modular source completion (MONO research reference)
 
-> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
 
 Source recovery is now organized as a compiled C99 library, not header-only snippets. All original algorithm-family references from the previous Stage7U are retained; module-source completion is separate from target/ISR qualification. Pinned original: STM32 `Pangaea_CP100FX_1.ldr`, Git blob `8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6`. Pinned pre-split reference commit: `0ec5f8a4fa259ca672ca2a9cc020e571bac19b16`.
 

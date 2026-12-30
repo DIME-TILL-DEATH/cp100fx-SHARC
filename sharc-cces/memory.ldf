@@ -452,6 +452,15 @@ PROCESSOR p0
          
       } > mem_block1_heap32
       
+      /* Shared FX arena borrows only from expandable CRT heap.
+       * Keep its existing minimum reserve; linker rejects overflow. */
+      cp100fx_fx_primary NO_INIT
+      {
+         cp_fx_primary_start = .;
+         INPUT_SECTIONS( $OBJECTS(cp_fx_primary) )
+         cp_fx_primary_limit = .;
+      } > mem_block1_heap32
+
       dxe_block1_aux_heap NO_INIT
       {
          
@@ -549,6 +558,33 @@ PROCESSOR p0
          INPUT_SECTIONS( $OBJECTS(cp_dma) )
          cp_dma_limit = .;
       } > mem_dma
+
+      /* SPIA long-frame DMA body, in internal 32-bit Block 2 SRAM.
+       * Short header and SPORT buffers remain in mem_dma. */
+      cp100fx_spi ZERO_INIT
+      {
+         cp_spi_start = .;
+         INPUT_SECTIONS( $OBJECTS(cp_spi) )
+         cp_spi_limit = .;
+      } > mem_block2_pm32_rest
+
+      /* FIR coefficients, circular history, output ping-pong and TCB.
+       * Separate from the SPORT/SPI header cp_dma reservation. */
+      cp100fx_ir ZERO_INIT
+      {
+         cp_ir_start = .;
+         INPUT_SECTIONS( $OBJECTS(cp_ir) )
+         cp_ir_limit = .;
+      } > mem_block2_pm32_rest
+
+      /* Second shared FX region, separate physical bank. No overlap with
+       * NAM staging, SPI bodies or FIRA buffers; NO_INIT (FX init owns it). */
+      cp100fx_fx_secondary NO_INIT
+      {
+         cp_fx_secondary_start = .;
+         INPUT_SECTIONS( $OBJECTS(cp_fx_secondary) )
+         cp_fx_secondary_limit = .;
+      } > mem_block2_pm32_rest
 
       /* Exactly one workspace, selected by the C build. Never initialize
       ** external memory from the boot stream or C startup. */

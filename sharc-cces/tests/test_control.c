@@ -5,6 +5,8 @@
 #include "../source/audio/meters.h"
 #include "../source/control/registers.h"
 #include "../source/control/wire.h"
+#include "../source/control/octets.h"
+#include "../source/modules/nam/nam.h"
 
 int cp100fx_audio_perf_snapshot(cp100fx_audio_perf_t *out)
 {
@@ -20,6 +22,7 @@ int main(void)
     unsigned int buf[WIRE_MAX_BODY+1] = {0};
     const int stereo[] = {8388607, -8388608};
     cp100fx_audio_init();
+    cp100fx_dsp_chain_init();
     for (address = 0; address < 256u; ++address) {
         for (parameter = 0; parameter < 256u; ++parameter) {
             unsigned int n = wire_length(address, parameter);
@@ -37,14 +40,51 @@ int main(void)
             if (address & WIRE_READ) {
                 assert(control_read(address, parameter, buf, n));
                 for (i=0; i<n; ++i) assert(buf[i] <= 255u);
-            } else if (address == WIRE_NAM) {
-                /* A correctly sized frame with a zero ID and invalid CRC. */
-                assert(!control_write(address, parameter, buf, n));
+            } else if (wire_is_slot(address) || address == WIRE_SYSTEM) {
+                int accepted = control_write(address, parameter, buf, n);
+                if (parameter >= CONTAINER_BEGIN) assert(!accepted);
             } else assert(control_write(address, parameter, buf, n));
             assert(buf[n] == 0xabcdefu);
         }
     }
-    assert(valid == 22);
+    assert(valid == 16u * 43u + 18u);
+    buf[0] = 128u; buf[1] = 0u;
+    assert(!control_write(WIRE_GATE, GATE_THRESHOLD_BYTE, buf, 2));
+    buf[0] = 2u;
+    assert(!control_write(WIRE_GATE, GATE_ENABLE, buf, 2));
+    cp100fx_dsp_chain_init();
+    buf[0] = 1u;
+    assert(!control_write(WIRE_NAM, NAM_ENABLE, buf, 2));
+    ((cp100fx_nam_context_t *)cp100fx_dsp_context(CP100FX_DSP_MODULE_NAM))->status = 2; /* loaded-model fixture; no inference */
+    assert(control_write(WIRE_NAM, NAM_ENABLE, buf, 2));
+    assert(((cp100fx_nam_context_t *)cp100fx_dsp_context(CP100FX_DSP_MODULE_NAM))->enable_request == 1u);
+    buf[0] = 2u;
+    assert(!control_write(WIRE_NAM, NAM_ENABLE, buf, 2));
+    buf[0] = 0u;
+    assert(control_write(WIRE_NAM, NAM_ENABLE, buf, 2));
+    assert(((cp100fx_nam_context_t *)cp100fx_dsp_context(CP100FX_DSP_MODULE_NAM))->enable_request == 0u);
+    ((cp100fx_nam_context_t *)cp100fx_dsp_context(CP100FX_DSP_MODULE_NAM))->status = 0;
+    put16(buf, TYPE_CHORUS);
+    assert(control_write(WIRE_SLOT_1, SLOT_TYPE, buf, 2));
+    assert(control_read(WIRE_READ | WIRE_SLOT_1, SLOT_STATUS, buf, SLOT_STATUS_BYTES));
+    assert(buf[SLOT_RESULT_OFFSET] == SLOT_PENDING);
+    control_service();
+    assert(control_read(WIRE_READ | WIRE_SLOT_1, SLOT_STATUS, buf, SLOT_STATUS_BYTES));
+    assert(buf[SLOT_RESULT_OFFSET] == SLOT_OK && get16(buf + SLOT_BOUND_OFFSET) == TYPE_CHORUS);
+    put16(buf, 127u);
+    assert(control_write(WIRE_SLOT_1, SLOT_LOCAL_BASE + 1u, buf, 2));
+    put16(buf, 256u);
+    assert(!control_write(WIRE_SLOT_1, SLOT_LOCAL_BASE + 1u, buf, 2));
+    assert(control_read(WIRE_READ | WIRE_SLOT_1, SLOT_STATUS, buf, SLOT_STATUS_BYTES));
+    assert(buf[SLOT_RESULT_OFFSET] == SLOT_INVALID_PARAMETER && get16(buf + SLOT_VALUE_OFFSET) == 256u);
+    put16(buf, TYPE_RESONANCE_FILTER);
+    assert(!control_write(WIRE_SLOT_6, SLOT_TYPE, buf, 2));
+    assert(control_read(WIRE_READ | WIRE_SLOT_6, SLOT_STATUS, buf, SLOT_STATUS_BYTES));
+    assert(buf[SLOT_RESULT_OFFSET] == SLOT_INVALID_TYPE);
+    put16(buf, WIRE_CLASSIC);
+    assert(!control_write(WIRE_SYSTEM, WIRE_PRESET_MODE, buf, 2));
+    assert(control_read(WIRE_READ | WIRE_SYSTEM, WIRE_PRESET_MODE, buf, MODE_STATUS_BYTES));
+    assert(get16(buf) == WIRE_A2FULL && get16(buf + 4) == SLOT_UNSUPPORTED);
     for (i=0; i<65536u; ++i) {
         unsigned int pair[] = {i >> 8, i & 255u};
         int ok = pair[0] <= 127 && pair[1] <= 127;

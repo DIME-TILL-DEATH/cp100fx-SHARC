@@ -10,9 +10,9 @@ import unittest
 import xml.etree.ElementTree as ET
 import zlib
 
-TOOLS = pathlib.Path(__file__).resolve().parents[2] / "source" / "nam" / "tools"
+PROJECT = pathlib.Path(__file__).resolve().parents[2]
+TOOLS = PROJECT.parent / "tools"
 sys.path.insert(0, str(TOOLS))
-sys.path.insert(0, str(TOOLS.parents[2] / "tests"))
 import check_memory  # noqa: E402
 import nam_a2_full_pack as packer  # noqa: E402
 
@@ -93,14 +93,30 @@ class FullPipelinePackTests(unittest.TestCase):
             weight_pool = 0 if packer.BLOCK3[0] <= weight_base < packer.BLOCK3[1] else 1
             self.assertNotEqual(ring_pool, weight_pool, layer)
 
+    def test_nam_source_layout(self):
+        module = PROJECT / "source" / "modules" / "nam"
+        self.assertTrue((module / "nam.c").is_file())
+        self.assertTrue((module / "nam_update.c").is_file())
+        self.assertTrue((module / "fixtures" / "README.md").is_file())
+        self.assertTrue((PROJECT.parent / "effect-library" / "Makefile").is_file())
+        self.assertFalse((PROJECT / "effect-library" / "Makefile").exists())
+        for stem in ("nam_a2_ref", "nam_a2_blob", "nam_a2_scalar"):
+            for ext in (".c", ".h"):
+                self.assertTrue((module / "reference" / (stem + ext)).is_file())
+        self.assertFalse(any((PROJECT / "source" / "nam").rglob("*.c")))
+        self.assertFalse(any((PROJECT / "source").rglob("nam_a2_*.py")))
+        for script in ("nam_a2_convert.py", "nam_a2_full_pack.py",
+                       "prepare_audio.py", "prepare_trained.py", "check_memory.py"):
+            self.assertTrue((TOOLS / script).is_file())
+
     def test_pipeline_in_cces_builds(self):
-        root = ET.parse(TOOLS.parents[2] / ".cproject").getroot()
+        root = ET.parse(PROJECT / ".cproject").getroot()
         configs = root.findall(".//configuration")
         self.assertCountEqual([c.get("name") for c in configs], ["Debug", "Release", "SDRAM"])
         for config in configs:
             source = config.find("sourceEntries/entry[@name='source']")
             self.assertEqual(set(source.get("excluding", "").split("|")),
-                             {"nam/nam_a2_ref.c", "nam/nam_a2_blob.c", "nam/nam_a2_scalar.c"})
+                             {"modules/nam/reference"})
             ldf = config.find(".//option[@superClass='linker.option.ldfprocessing.ldffile']")
             self.assertEqual(ldf.get("value"), '"${ProjDirPath}/memory.ldf"')
             self.assertEqual(config.find(".//option[@superClass='linker.option.gensymbolmap']").get("value"), "true")
@@ -108,13 +124,13 @@ class FullPipelinePackTests(unittest.TestCase):
             self.assertEqual(probe is not None, config.get("name") == "SDRAM")
             for flag in ("CP100FX_NAM_AUDIO_TEST", "CP100FX_NAM_PROFILE", "CP100FX_NAM_TRAINED"):
                 self.assertFalse(any(
-                    v.get("value", "").split("=")[0] == flag
+                    v.get("value", "") == flag or v.get("value", "").startswith(flag + "=") and v.get("value", "") != flag + "=0"
                     for v in config.findall(".//listOptionValue")),
                     (config.get("name"), flag))
 
 
     def test_physical_placement(self):
-        ldf = (TOOLS.parents[2] / "memory.ldf").read_text()
+        ldf = (PROJECT / "memory.ldf").read_text()
         regions = re.findall(r"(mem_\w+)\s+\{[^}]*?START\((0x\w+)\) END\((0x\w+)\) WIDTH\((\d+)\)", ldf)
         self.assertEqual(len(regions), 14)
         spans = []
@@ -136,9 +152,9 @@ class FullPipelinePackTests(unittest.TestCase):
             self.assertIn(f"KEEP(_{symbol})", ldf)
 
     def test_pipeline_application_memory_reservations(self):
-        project = pathlib.Path(__file__).resolve().parents[2] / "source" / "nam" / "pipeline"
+        project = PROJECT / "source" / "modules" / "nam" / "pipeline"
         asm = (project / "nam_a2_full_pipeline.asm").read_text()
-        ldf = (TOOLS.parents[2] / "memory.ldf").read_text()
+        ldf = (PROJECT / "memory.ldf").read_text()
         self.assertIn(".SECTION/DM namscr;", asm)
         self.assertIn(".SECTION/PM/NW namcode;", asm)
         self.assertNotIn(".equ", asm.lower())

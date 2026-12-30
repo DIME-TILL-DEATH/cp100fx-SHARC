@@ -1,10 +1,11 @@
 #include "modules.h"
 #include "wire.h"
 #include "octets.h"
-#include "../nam/pipeline/nam_profile_mode.h"
+#include "../modules/nam/pipeline/nam_profile_mode.h"
 
 #if !CP100FX_NAM_PROFILE
-#include "../dsp/nam_update.h"
+#include "../modules/nam/nam_update.h"
+#include "../modules/nam/nam.h"
 
 static struct {
     unsigned int id, next, crc;
@@ -65,8 +66,20 @@ static int receive_chunk(const volatile unsigned int *data)
 
 int nam_write(unsigned int parameter, const volatile unsigned int *data)
 {
-    unsigned int id = get16(data + NAM_ID_OFFSET);
-    unsigned int count = wire_length(WIRE_NAM, parameter) - NAM_CRC_BYTES;
+    cp100fx_nam_context_t *ctx = cp100fx_dsp_context(CP100FX_DSP_MODULE_NAM);
+    unsigned int id, count;
+    if (!ctx) return 0;
+    /* A scalar enable is not a bulk frame. Installation owns the enable
+     * request until its warmup/activation acknowledgement has completed. */
+    if (parameter == NAM_ENABLE) {
+        const unsigned int value = get16(data);
+        if (upload.state == NAM_SWITCHING || value > 1u ||
+            (value && ctx->status != 2)) return 0;
+        return cp100fx_dsp_set_parameter(CP100FX_DSP_MODULE_NAM,
+                                         CP100FX_DSP_PARAM_ENABLE, value);
+    }
+    id = get16(data + NAM_ID_OFFSET);
+    count = wire_length(WIRE_NAM, parameter) - NAM_CRC_BYTES;
     /* After ACTIVATE the hot-pool swap has to finish, even if the MCU resets. */
     if (upload.state == NAM_SWITCHING ||
         frame_crc(WIRE_NAM, parameter, data, count) != get16(data + count)) return 0;

@@ -1,6 +1,6 @@
 # Stage7I — Delay/Reverb full-rate return and wire adapters
 
-> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
 
 Pinned MONO LDR Git blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. Complements [half-rate runtime](time-runtime.md) and [audio dataflow](audio-dataflow.md). Research code only; no CCES/production integration.
 

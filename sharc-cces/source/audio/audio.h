@@ -21,6 +21,9 @@ int cp100fx_sign_extend_24(unsigned int sample);
  * Process a stereo DMA block. Each input/output sample must be right-aligned
  * signed 24-bit Q1.23.
  */
+/* One mono gain calculation, duplicate to the two DAC planes. */
+void cp100fx_process_mono_block(const int *rx_left, int *tx_left, int *tx_right,
+        unsigned int frame_count);
 void cp100fx_process_block(const int *rx_left, const int *rx_right,
 		int *tx_left, int *tx_right, unsigned int frame_count);
 

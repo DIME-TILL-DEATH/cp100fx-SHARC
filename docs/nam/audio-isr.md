@@ -9,10 +9,10 @@ The user-provided NAMs.zip contains five SlimmableContainer NAM 0.7.0 models, al
 Original file SHA256 e398b5a35e441b42297697ee4c4abab0a179c3f91732ab0c835ab94bf9014c35. Full Core CRC32 DED75867; N2P1 CRC32 E9506891, 12639 words (50556 octets). Archive/weights are not redistributed in Git (third-party model). The generator uses the existing strict converter and canonical packer, with no external dependencies. From repository root in PowerShell:
 
 ```powershell
-python sharc-cces/tests/nam/prepare_audio.py "C:\path\to\NAMs.zip"
+python tools/prepare_audio.py "C:\path\to\NAMs.zip"
 ```
 
-Or supply a local compatible .nam or ZIP member via --member. The ignored output is sharc-cces/source/nam/pipeline/nam_audio_fixture.h. The generated header is a compile-time initialized N2P1 array, not a model loaded from PC at runtime. Expected CRC E9506891 for the selected archive member. The local image was constructed from the supplied model with the same packing algorithm and checked for size/CRC/non-overlap; canonical generator must agree.
+Or supply a local compatible .nam or ZIP member via --member. The ignored output is sharc-cces/source/modules/nam/fixtures/nam_audio_fixture.h. The generated header is a compile-time initialized N2P1 array, not a model loaded from PC at runtime. Expected CRC E9506891 for the selected archive member. The local image was constructed from the supplied model with the same packing algorithm and checked for size/CRC/non-overlap; canonical generator must agree.
 
 ## Build and startup
 
@@ -20,7 +20,7 @@ Or supply a local compatible .nam or ZIP member via --member. The ignored output
 
 main initializes platform and memory, copies the canonical baked image into staging, checks header CRC and loader validity, prepares folded once, resets, processes 224 x 32 zero samples before DMA (7168 > receptive field 6347). READY remains high with the codec in reset. Master and expression start at 127. Then starts DMA, waits 64 audio blocks and arms SPI before asserting READY low. The paired STM32 checks INFO and writes MASTER.PARAMS before codec startup. No active model mutation after starting SPORT. If load/prewarm fails, fall back to existing gain-only path; verify status before attributing sound to NAM.
 
-In the callback, select left ADC by default (right via cp100fx_nam_audio_input_channel=1). Convert 24-bit to float, process one mono NAM per block, apply master/expression gain, saturate to signed 24-bit, send dual mono to both DAC channels. No second NAM instance: stereo inference would exceed the existing budget. Dry monitor (cp100fx_nam_audio_bypass=1) uses the same selected input on both outputs, with the common float output stage in the framework (the historical pre-framework test used rounded integer gain); NAM still runs and maintains history. For a no-NAM baseline with the framework, request hard OFF and wait for state=0, or build Release with CP100FX_NAM_AUDIO_TEST=0; Debug or SDRAM can be used for basic sound but are not an apples-to-apples timing baseline. Fault fallback is original stereo gain-only. Start with low analog volume. There is no runtime STM32 command or preset selection yet.
+Current A2-Full NAM consumes the current L plane after FX1 only. The historical R selector has been removed; R is not a valid input control. Convert 24-bit to float, process one mono NAM per block, apply master/expression gain, saturate to signed 24-bit, send dual mono to both DAC channels. No second NAM instance: stereo inference would exceed the existing budget. Dry monitor (nam_ctx.bypass=1) uses L on both outputs, with the common float output stage in the framework (the historical pre-framework test used rounded integer gain); NAM still runs and maintains history. For a no-NAM baseline with the framework, request hard OFF and wait for state=0, or build Release with CP100FX_NAM_AUDIO_TEST=0; Debug or SDRAM can be used for basic sound but are not an apples-to-apples timing baseline. Current fault fallback is mono L gain-only. Start with low analog volume. STM32 runtime model loading is documented separately.
 
 ## Debugger variables
 
@@ -28,13 +28,13 @@ The results below are from pre-framework ac38b38. Current module controls and ou
 
 | Symbol | Meaning |
 |---|---|
-| cp100fx_nam_audio_status | 2 ready, 1 loading/prewarm, 0 no model loaded (normal non-test build), -1 no staging, -2 fixture CRC field mismatch, -3 NaN/Inf, -4 MODE1 mismatch, -5 wrong frame count, -11..-19 loader failure |
-| cp100fx_nam_audio_crc | N2P1 CRC, expected 0xE9506891 |
-| cp100fx_nam_audio_blocks | Successful ISR NAM blocks (excludes startup prewarm) |
-| cp100fx_nam_audio_mode1_before/after | Last ASM call MODE1, equality required |
+| nam_ctx.status | 2 ready, 1 loading/prewarm, 0 no model loaded (normal non-test build), -1 no staging, -2 fixture CRC field mismatch, -3 NaN/Inf, -4 MODE1 mismatch, -5 wrong frame count, -11..-19 loader failure |
+| nam_ctx.crc | N2P1 CRC, expected 0xE9506891 |
+| nam_ctx.blocks | Successful ISR NAM blocks (excludes startup prewarm) |
+| nam_ctx.mode1_before/after | Last ASM call MODE1, equality required |
 | cp100fx_dsp_output_clips | Current framework: clipped output channel samples; historical reports used mono cp100fx_nam_audio_clips |
-| cp100fx_nam_audio_bypass | 0 wet (default), 1 dry monitor; still computes |
-| cp100fx_nam_audio_input_channel | 0 left (default), 1 right |
+| nam_ctx.bypass | 0 wet (default), 1 dry monitor; still computes |
+| Input | L only; no R selector |
 
 If JTAG halt affects DMA, restart from reset for acceptance measurements. Do not infer steady-state operation from a debugger-paused sequence.
 

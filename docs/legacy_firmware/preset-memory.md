@@ -1,6 +1,6 @@
 # Preset bank in DSP SDRAM and accelerator placement — planning decision 2026-12-26
 
-> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
 
 Owner requests fast preset changes from RAM directly attached to DSP and a bank of 100 slots, each able to contain A2 Full + a mono 8192-tap cabinet IR + 1 KiB of other data. Preserve 8192-tap cabinet support and evaluate IIR accelerator for parametric EQ and other stationary biquad cascades. This is a capacity/design plan, not a new allocation, protocol or implementation.
 

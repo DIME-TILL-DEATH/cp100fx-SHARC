@@ -1,6 +1,6 @@
 # MONO Reverb — stage 7B, mode and network evidence
 
-> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
 
 Original STM32 LDR blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. Comparison source: [Ultima U2 pinned d5828215](https://github.com/DIME-TILL-DEATH/ultima_u2_src/tree/d5828215fdbca7ad89335309e34c4568112802b3). All addresses hexadecimal SW (instruction) or DM (word data). Foreground processing nominal 24 kHz. This is a static reconstruction checkpoint, not a complete Reverb port or target test.
 

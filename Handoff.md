@@ -1,5 +1,5 @@
-# HANDOFF — CP100FX SHARC
+# Handoff — dev
 
-Ветка `dev`: этап DSP module framework, парного запуска и управления STM32 интегрирован. 28.12.2026 владелец подтвердил работу этапа DEV_BOARD после исправления первого SPI handshake. Подробности и границы приёмки — [SPI v1](docs/spi-control-v1.md), [запуск](docs/sharc-dsp.md), [ROADMAP](ROADMAP.md).
+Активной задачи в dev нет. A2-Full / DSP3 интегрирован с парным STM32 dev.
 
-Парный STM32: [dev](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/tree/dev). Независимая [библиотека эффектов](sharc-cces/effect-library/README.md) сохранена вне CCES и DSP Framework. Новая задача не назначена; не начинать интеграцию эффектов без решения владельца.
+Постоянные решения: [документация](docs/README.md). Оставшаяся приёмка (CCES, MAP, CPU/IR/FIRA, DEV_BOARD/MONO) и следующие этапы: [ROADMAP.md](ROADMAP.md). Новую задачу начинать только по указанию владельца.

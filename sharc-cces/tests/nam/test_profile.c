@@ -4,7 +4,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
-#include "../../source/nam/nam_a2_ref.h"
+#include "../../source/modules/nam/reference/nam_a2_ref.h"
 
 #define dm
 #ifndef CP100FX_NAM_PROFILE
@@ -12,11 +12,11 @@
 #endif
 static unsigned long ram[0xe8000];
 #define NAM_DM_AT(a) (ram + (a))
-#include "../../source/nam/pipeline/nam_pipeline_loader.c"
+#include "../../source/modules/nam/pipeline/nam_pipeline_loader.c"
 static unsigned long ticks;
 #define __builtin_emuclk() (++ticks)
 #define PROFILE_MODE1_READ() (0ul) /* host is not an ABI simulator */
-#include "../../source/nam/pipeline/nam_profile.h"
+#include "../../source/modules/nam/pipeline/nam_profile.h"
 
 volatile unsigned long nam_profile_variant_v2;
 const float *NAM_IN;

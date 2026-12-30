@@ -4,9 +4,9 @@
 static unsigned long ram[0xe8000];
 #define NAM_DM_AT(address) (ram + (address))
 #define dm
-#include "../../source/nam/pipeline/nam_pipeline_loader.c"
+#include "../../source/modules/nam/pipeline/nam_pipeline_loader.c"
 #define CP100FX_NAM_MODE1_READ() 0u
-#include "../../source/dsp/dsp_nam.c"
+#include "../../source/modules/nam/nam.c"
 
 const float *NAM_IN;
 float *NAM_OUT;

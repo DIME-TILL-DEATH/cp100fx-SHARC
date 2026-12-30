@@ -6,7 +6,7 @@ Folded is the only normal-build kernel. Baseline and scheduled remain available 
 
 8 channels, 23 layers: kernels 14×6, 2×15, 7×6; dilations [1,3,7,17,41,101,239] twice, [1,13], then [1,3,7,17,41,101,239]. 16-tap head, LeakyReLU 0.01, 12146 Core-order float32 weights. [A2 math](a2-lite-math-mapping.md), [N2P1](a2-full-n2p1-format.md). HX adaptation uses adjacent-output paired SIMD, circular rings L=(K−1)d+1, write step S=(K−1)(d−1)+1; opposite SRAM banks for weights/history. Fused residual-to-next-ring write and head sum. Segmented reference history 50960 words, maximum ring 9568 words, no single array larger than a bank.
 
-Scheduled preserves accumulation order, reduces PM fetch contention by scheduling and guard/mixin placement. Folded additionally contracts first-layer input x[j,t]=r[j]*u[t] to Wf[o,k]=Σj W[o,j,k]*r[j]. Six instead of 48 products per pair, saves 168 SIMD multiplies/sample; residual retains eight rechannel outputs. Float32 rounding may differ, all dilations/taps retained. [Layout](../../sharc-cces/source/nam/pipeline/nam_profile_layout.h) adjusts ring modifiers by −2, first layer scalar ring six words, folded rows at offset 336 before original residual matrix at 392. Normal loader transforms SRAM exactly once after each fresh canonical N2P1 load; comparison loader leaves raw layout and prepares selected variant explicitly. Never prepare twice. ABI and input image format unchanged. GPL attribution in [notices](../../THIRD_PARTY_NOTICES.md).
+Scheduled preserves accumulation order, reduces PM fetch contention by scheduling and guard/mixin placement. Folded additionally contracts first-layer input x[j,t]=r[j]*u[t] to Wf[o,k]=Σj W[o,j,k]*r[j]. Six instead of 48 products per pair, saves 168 SIMD multiplies/sample; residual retains eight rechannel outputs. Float32 rounding may differ, all dilations/taps retained. [Layout](../../sharc-cces/source/modules/nam/pipeline/nam_profile_layout.h) adjusts ring modifiers by −2, first layer scalar ring six words, folded rows at offset 336 before original residual matrix at 392. Normal loader transforms SRAM exactly once after each fresh canonical N2P1 load; comparison loader leaves raw layout and prepares selected variant explicitly. Never prepare twice. ABI and input image format unchanged. GPL attribution in [notices](../../THIRD_PARTY_NOTICES.md).
 
 ## Trained target PASS (owner report, bbee023, 25 Dec 2026)
 
@@ -40,7 +40,7 @@ Use the same public A2.nam as the upstream reference, pinned at NeuralAmpModeler
 cd sharc-cces/tests/nam
 make clean
 make test-c
-python3 prepare_trained.py /path/to/A2.nam
+python3 ../../../tools/prepare_trained.py /path/to/A2.nam
 ```
 
 Record model SHA256, Core CRC32 and packed CRC32. Generator uses the existing packer and independent chronological Core-order float32 reference (not the packed schedule). The probe is deterministic: impulses, low-amplitude and full-range pseudorandom input, final silence. 7168 samples, beyond the approximately 6346-sample receptive field. Both model and oracle are compiled from the ignored generated header. This is inference from zero state, not NAM Core prewarm or sample-rate conversion. The isolated probe is not paced by SPORT; the timing budget uses DEV_BOARD's 48,828.125 Hz, without 48 kHz resampling.
@@ -62,3 +62,5 @@ MODE1 is saved and restored; bridge clears PEYEN/BDCST1/IRPTEN, sets RND32/CBUFE
 ## Interrupt ownership
 
 One nonnested SPORT3 RX ISR owns inference. The bridge masks IRQ during raw call; DMA continues independently. No concurrent calls, no model load/reset while active; all control polls, optional noncritical LED timer may be deferred. Do not enable nested or SIMD-preemptible handlers. adi_int_InstallHandler installs audio handler; generated vector pushes STS and goes to library dispatcher; the C body timing excludes dispatcher and C prologue/epilogue. Warm-restart run confirms MODE1 and measured DMA/deadline indicators for baked Release; no exhaustive preemption work required. Revalidate practical ownership and deadline when adding modules or changing activation. This does not prove preservation of every asynchronous register or arbitrary model activation. [Measured audio](audio-isr.md), [current MAP](production-memory.md).
+
+The ABI bridge now waits two explicit NOP instructions after restoring MODE1, before reading abi_save (assembler anomaly 09000022/15000004). Four global ASM routines have explicit .end labels for debug information. No change to kernel arithmetic, save area or IRQ mask policy; rebuild and remeasure on target.

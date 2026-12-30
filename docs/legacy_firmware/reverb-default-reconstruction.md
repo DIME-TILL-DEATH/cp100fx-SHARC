@@ -1,6 +1,6 @@
 # MONO Reverb Default — stage7F
 
-> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
 
 Pinned original LDR blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. This is the separate type0 network, not U2 early1 or the common mode1..6 rotating ring. See [Reverb overview](reverb-reconstruction.md). Original sample window starts **12AD26** (not approximate12AD27) after wrapper prepares F4, ends at12AF03 exclusive, including alternate branches12B08A..12B17E. Nominal24k foreground.
 

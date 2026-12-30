@@ -55,6 +55,10 @@ int main(void)
 	assert(tx_left[0] == 64);
 	assert(tx_left[1] == -64);
 
+	cp100fx_process_mono_block(rx_left, tx_left, tx_right, 2u);
+	assert(tx_left[0] == 64 && tx_right[0] == 64);
+	assert(tx_left[1] == -64 && tx_right[1] == -64);
+
 	cp100fx_set_master_volume(0u);
 	rx_left[0] = CP100FX_SAMPLE_MAX;
 	rx_right[0] = CP100FX_SAMPLE_MIN;

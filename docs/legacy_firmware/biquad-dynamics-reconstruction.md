@@ -1,6 +1,6 @@
 # Stage 4E — biquad/tone stack, compressor and nonlinear transfer
 
-> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
 
 MONO LDR 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. Continue from stage 4D [Ultima comparison](ultima-cross-reference.md), pinned U2 d5828215. Independent source-assisted mathematical reference; no original symbol names, no copied U2 source files, no bit-exact claim. Read initialized tag3 and tag4 blocks; targeted VISA decoding using [SLEIGH](https://github.com/roblg/ghidra-sharc/blob/main/data/languages/sharc214xx.sinc). SW instruction and DM normal-word addresses.
 

@@ -1,6 +1,6 @@
 # Stage7O — Resonance Filter (MONO ID30)
 
-> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
 
 Pinned LDR blob 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. Original helper129B22, caller126153 enable B790F branches to1268DA/1268DC call, early before Gate/Compressor and EQ/pre/post processing. No production integration. C core and control API (historical reference; not retained in dev: `../../sharc-cces/source/legacy_modules/legacy_resonance_filter.h`). All filters and modulation timing recovered; exact library random sequence remains open.
 

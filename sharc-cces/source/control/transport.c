@@ -12,7 +12,9 @@ static int reading;
 
 #pragma section("cp_dma", ZERO_INIT)
 static volatile unsigned int header[2];
-#pragma section("cp_dma", ZERO_INIT)
+/* Long bulk payload: SPIA DMA still uses one 32-bit word per octet.
+ * Keep it out of the fixed 512-word SPORT/short-header reservation. */
+#pragma section("cp_spi", ZERO_INIT)
 static volatile unsigned int body[WIRE_MAX_BODY];
 volatile control_stats_t control_stats;
 

@@ -56,6 +56,28 @@ D2 DEV_BOARD -4B (400 MHz), проверка D4 speed grade остаётся о�
 
 ## Проверка после изменений LDF
 
-Из sharc-cces: `python tests/check_memory.py Release/cp100fx_sharc.dxe` (elfsyms в PATH), либо `python tests/check_memory.py Release/cp100fx_sharc.map.xml`. Для SDRAM добавить --external. Проверить реальные размеры и секции по MAP; DXE/LDR и stack high-water не следуют из MAP. Не переносить цифры между конфигурациями.
+Из sharc-cces: `python ../tools/check_memory.py Release/cp100fx_sharc.dxe` (elfsyms в PATH), либо `python ../tools/check_memory.py Release/cp100fx_sharc.map.xml`. Для SDRAM добавить --external. Проверить реальные размеры и секции по MAP; DXE/LDR и stack high-water не следуют из MAP. Не переносить цифры между конфигурациями.
 
 История ранних MAP, шагов диагностики BUSY и старых bring-up чеклистов: [до очистки](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/blob/2cb873db506e95479b39e370740369cdf639d23b/docs/nam/production-memory.md).
+
+## IR reserve (feature/ir-fira)
+
+`cp_ir` maps to internal Block 2 rest, not `cp_dma`. Two coefficient banks (8192 words), ring (4127), outputs (64), one TCB (13): 12396 words plus alignment, approximately 48.4 KiB. Normal runtime NAM staging can coexist by calculation; CCES MAP must confirm `cp_ir_start/limit`, NAM workspace, stack and all section bounds. IR excluded from baked NAM fixture and comparative profile configurations; no change to NAM pool reservations.
+
+DSP2: `cp_spi` contains 1542 32-bit words (6168 bytes) of SPIA body in Block 2 rest, not in `cp_dma`. Calculated coexistence: 12789 NAM workspace + 12396 IR + 1542 SPI = 26727 of 31232 words, 4505 remaining before alignment/other sections. Baked NAM fixture without IR: 12639 + 12789 + 1542 = 26970, 4262 before alignment/other sections. These are not new MAP measurements. Verify cp_spi_start/limit and all reservations; do not extend fixed MODEL pools.
+
+## Shared FX pool (feature/ir-fira)
+
+The shared pool uses two explicitly linked NO_INIT sections, not the general-purpose CRT heap and not the fixed NAM pools. Initial A2-Full budget:
+
+| Region | Source of SRAM | 32-bit words | KiB |
+|---|---|---:|---:|
+| cp_fx_primary | Block 1 auxiliary heap expansion, mem_block1_heap32 | 5632 | 22 |
+| cp_fx_secondary | Block 2 rest, mem_block2_pm32_rest | 3072 | 12 |
+| Total | two disjoint regions | 8704 | 34 |
+
+Block 1 had 8192 words reserved/expanded for the CRT heap in the historical MAP; the existing 2048-word minimum reserve is retained. The new primary allocation leaves 2560 words before other data/alignment, of which 2048 are the minimum CRT reserve. Block 2 arithmetic before alignment/other sections: 31232 - 12789 NAM staging - 12396 IR - 1542 SPI - 3072 FX = 1433 words. These are estimates, not the current target MAP. If remaining ordinary data, code/constant placement or alignment does not fit, the linker must fail; do not shrink NAM pools, DMA, minimum heap or stack to force a build. Pool sizes may be revisited after MAP review, especially for IR8192/stereo. No arena is allocated in baked NAM/comparison builds.
+
+Fixed NAM/IR buffers remain in previous sections with individual _LONG alignment; C metadata is in nam_ctx/ir_ctx/gate_ctx. The allocator uses even-word allocation quanta and separate extent descriptors in ordinary internal data. No per-effect fixed bank, no heap calls, no use of SDRAM, no spanning physical banks. Small free gaps coalesce implicitly on release; largest contiguous gap, not total free, determines admission.
+
+After Refresh/Clean and normal Release build, run `python3 tools/check_memory.py --fx-pool path/to/cp100fx_sharc.map.xml`. Verify cp_fx_primary_start/limit and cp_fx_secondary_start/limit, cp_ir/cp_spi, NAM workspace, stack and heap bounds. The checker validates pool size/region and primary/CRT heap disjointness; actual input-section overlap is checked in MAP XML. Target compilation, resulting MAP, stack high-water and audio timing still require qualification. [FX slots](../fx-modules.md).

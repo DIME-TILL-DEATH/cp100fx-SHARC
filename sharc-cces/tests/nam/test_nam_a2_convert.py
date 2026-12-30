@@ -4,7 +4,8 @@ import sys
 import unittest
 import zlib
 
-TOOLS = pathlib.Path(__file__).resolve().parents[2] / "source" / "nam" / "tools"
+PROJECT = pathlib.Path(__file__).resolve().parents[2]
+TOOLS = PROJECT.parent / "tools"
 sys.path.insert(0, str(TOOLS))
 
 import nam_a2_convert as converter

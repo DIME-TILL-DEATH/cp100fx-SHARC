@@ -1,11 +1,18 @@
 #include "audio/audio.h"
 #include "dsp/dsp_chain.h"
 #include "config.h"
-#include "nam/pipeline/nam_pipeline_loader.h"
+#include "modules/nam/pipeline/nam_pipeline_loader.h"
 #include "board/platform.h"
 #include "control/transport.h"
 #include "audio/meters.h"
-#include "nam/pipeline/nam_profile_mode.h"
+#include "control/wire.h"
+
+static const struct {
+    enum WirePresetMode mode;
+    void (*process)(const int *, const int *, int *, int *, unsigned int);
+} a2full_profile = { WIRE_A2FULL, cp100fx_dsp_chain_process };
+/* Only A2-Full is implemented; no runtime switch until another profile exists. */
+#include "modules/nam/pipeline/nam_profile_mode.h"
 #include "memory/memory_guard.h"
 #if CP100FX_NAM_TRAINED && !CP100FX_SDRAM_TEST
 #error Trained profile requires the SDRAM configuration
@@ -14,7 +21,7 @@
 #if !defined(DEV_BOARD) || CP100FX_AUDIO_BLOCK_FRAMES != 32
 #error NAM profiling requires DEV_BOARD and 32 frames
 #endif
-#include "nam/pipeline/nam_profile.h"
+#include "modules/nam/pipeline/nam_profile.h"
 #endif
 
 int main(void)
@@ -48,6 +55,6 @@ int main(void)
 void cp100fx_audio_dma_callback(const int *rx_left, const int *rx_right,
 		int *tx_left, int *tx_right, unsigned int frames)
 {
-	cp100fx_dsp_chain_process(rx_left, rx_right, tx_left, tx_right, frames);
+	a2full_profile.process(rx_left, rx_right, tx_left, tx_right, frames);
     meters_process(rx_left, rx_right, tx_left, tx_right, frames);
 }

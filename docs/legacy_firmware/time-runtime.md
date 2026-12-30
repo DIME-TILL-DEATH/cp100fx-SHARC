@@ -1,6 +1,6 @@
 # Stage7H — Delay / Reverb half-rate runtime and controls
 
-> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../sharc-cces/effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
+> Historical MONO firmware research, not a current implementation guide. Old research source paths, scripts, build commands and test results below describe the original investigation only; those files are not retained in dev. Maintained code and runnable tests: [effect-library](../../effect-library/README.md). Current decisions: [library-decisions.md](library-decisions.md). Numerical estimates are not target measurements.
 
 Pinned MONO LDR 8eaf2addc9f3caf84e311ba364ee6e7546ccd4e6. Owner requested reduced Reverb verification, prioritize completion. This milestone connects the already verified kernels; no production/CCES/target integration. C reference (historical reference; not retained in dev: `../../sharc-cces/source/legacy_modules/legacy_time_runtime.h`) accepts initialized state and valid wire arguments. Not a complete preset/SPI dispatcher or 48k ISR. Preserve owner-approved Delay HPF→LPF correction.
 

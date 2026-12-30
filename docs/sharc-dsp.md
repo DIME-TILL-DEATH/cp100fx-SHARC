@@ -2,7 +2,7 @@
 
 ## DEV_BOARD и MONO
 
-Ветки SHARC `dev` и [STM32](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/tree/dev) используют [SPI v1](spi-control-v1.md). Для холодного старта нужен бинарный LDR для **SPI Master Boot ADSP-21489**. Владелец кладёт образ в `src/application/` репозитория STM32 до сборки. Обычный Release DXE используется для отладки. Проверьте настройки генерации загрузчика в CCES отдельно от сборки DXE.
+Ветки SHARC `dev` и [STM32](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/tree/dev) используют [SPI DSP3](spi-control.md). Для холодного старта нужен бинарный LDR для **SPI Master Boot ADSP-21489**. Владелец кладёт образ в `src/application/` репозитория STM32 до сборки. Обычный Release DXE используется для отладки. Проверьте настройки генерации загрузчика в CCES отдельно от сборки DXE.
 
 | STM32 | Образ | SHARC | CLKIN | BICK | READY / RESET / CS | PDN / CS кодека |
 |---|---|---|---|---|---|---|
@@ -15,7 +15,7 @@
 
 1. STM32 удерживает RESET_DSP и PDN низкими. По обеим схемам BOOT_CFG[2:0] = 001. Во время загрузки CS у STM32 вход с подтяжкой. SPI2 работает ведомым, 8 бит, mode 3, LSB first. Первый ноль подготовлен до снятия RESET. На время команды чтения и адреса идут всего четыре нулевых байта, далее байты LDR как есть. См. ADSP-214xx HRM, гл. 24. При остановке SCK ожидание ограничено. Конец передачи не доказывает запуск.
 2. [SHARC](../sharc-cces/source/cp100fx_app.c) устанавливает MASTER/EXPRESSION 127/127, поднимает DAI_P07, запускает PCG, память, цепочку и SPORT/DMA. Через 64 завершённых блока при 32 кадрах (расчётно 41,94 мс DEV_BOARD или 42,67 мс MONO) готовит приём заголовка SPI и опускает READY. При ошибке DMA или в режиме профилирования без аудио READY остаётся высоким.
-3. После устойчивого низкого READY STM32 читает INFO (`80 00`, ответ DSP1) и пишет MASTER.PARAMS (`01 7F 7F 7F` при холодном старте). Автоматического чтения MASTER нет. SPI теперь 8 бит MSB first, многобайтные поля LE.
+3. После устойчивого низкого READY STM32 читает INFO (`80 00`, ответ DSP3) и пишет MASTER.PARAMS (`01 7F 7F 7F` при холодном старте). Автоматического чтения MASTER нет. SPI теперь 8 бит MSB first, многобайтные поля LE.
 4. После записи STM32 ждёт минимум 5 мс, поднимает PDN, спустя минимум 100 мс пишет A264 и A103 (A102 при mute), ещё через минимум 15 мс пишет A301. Это 16-битные слова AK4621 под отдельным CS. Далее опрашиваются LOAD, FAULTS и выбранный индикатор. Пресеты и длинные объекты при запуске не передаются.
 
 На DEV_BOARD STM32 открывает меню только после LDR без таймаута, READY, INFO, MASTER, CODEC и первого LOAD. Постоянная диагностика сохраняет первую ошибку до перезапуска MCU; повторное подключение DSP при этом продолжается. См. [описание STM32](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/docs/dsp-control.md).
@@ -110,4 +110,4 @@ SharcTask->setParameter(DSP_ADDRESS_AMP, parameterAddress, value);
 
 ## NAM в парной сборке DEV_BOARD и MONO
 
-[SPI v1](spi-control-v1.md) загружает [N2P1](nam/a2-full-n2p1-format.md) из браузера STM32. [Порядок активации и проверки](control-architecture.md). Измерения [запечённой модели](nam/audio-isr.md) относятся к предыдущей сборке.
+[SPI DSP3](spi-control.md) загружает [N2P1](nam/a2-full-n2p1-format.md) из браузера STM32. [Порядок активации и проверки](control-architecture.md). Измерения [запечённой модели](nam/audio-isr.md) относятся к предыдущей сборке.
