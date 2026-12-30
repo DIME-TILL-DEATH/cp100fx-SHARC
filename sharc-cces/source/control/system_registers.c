@@ -5,6 +5,7 @@
 #include "../audio/audio.h"
 #include "../audio/audio_perf.h"
 #include "../audio/meters.h"
+#include "../memory/sdram.h"
 
 static unsigned int magnitude16(unsigned int x)
 {
@@ -56,11 +57,32 @@ static void read_faults(volatile unsigned int *p, const cp100fx_audio_perf_t *pe
     put32(p + FAULT_MODE1, perf->mode1_failures);
 }
 
+static void read_memory(volatile unsigned int *p)
+{
+#if CP100FX_STAGE_EXTERNAL
+    put32(p + MEMORY_STATUS, cp100fx_sdram_report.status);
+    put32(p + MEMORY_TESTED, cp100fx_sdram_report.tested_words);
+    put32(p + MEMORY_AVAILABLE, cp100fx_sdram_cold_words());
+    put32(p + MEMORY_CLOCK, cp100fx_sdram_report.sdclk_hz);
+    put32(p + MEMORY_OFFSET, cp100fx_sdram_report.offset);
+    put32(p + MEMORY_EXPECTED, cp100fx_sdram_report.expected);
+    put32(p + MEMORY_OBSERVED, cp100fx_sdram_report.observed);
+    put32(p + MEMORY_SDSTAT, cp100fx_sdram_report.sdstat);
+#else
+    unsigned int i;
+    for (i = 0; i < MEMORY_BYTES; ++i) p[i] = 0u;
+#endif
+}
+
 int system_read(unsigned int param, volatile unsigned int *p)
 {
     cp100fx_audio_perf_t perf;
     if (param == WIRE_INFO) {
         put32(p, WIRE_INFO_VALUE);
+        return 1;
+    }
+    if (param == WIRE_MEMORY) {
+        read_memory(p);
         return 1;
     }
     if (param >= WIRE_METER_BASE) {

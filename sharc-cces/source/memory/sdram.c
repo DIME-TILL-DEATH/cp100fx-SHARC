@@ -69,9 +69,9 @@ static int test_region(volatile unsigned long *base, unsigned int words)
 	{
 		for (i = 0; i < words; ++i)
 			base[i] = mask ^ (i * 0x10001u);
-#if CP100FX_SDRAM_TEST
+#if CP100FX_SDRAM_TEST || CP100FX_SDRAM_FULL_TEST
 		/* Cover at least one 64 ms retention interval even at 450 MHz.
-		 * Only the qualification build incurs this delay. */
+		 * Full startup qualification includes this delay. */
 		if (mask == 0x55aa55aau)
 			for (i = 0; i < 3600000u; ++i)
 				WAIT_SDC();
@@ -95,7 +95,7 @@ static unsigned int configure(volatile unsigned long *base, unsigned int words)
 
 	cp100fx_sdram_report.pmctl = pmctl;
 	cp100fx_sdram_report.sdclk_hz = hz;
-	if (base != CP100FX_MS0_BASE || words < 2u || words > 12800u)
+	if (base != CP100FX_MS0_BASE || words < 2u || words > CP100FX_SDRAM_NAM_RESERVED)
 		return CP100FX_SDRAM_LAYOUT_ERROR;
 	if (!hz || (*pPMCTL1 & EP_STOPPED))
 		return CP100FX_SDRAM_CLOCK_ERROR;
@@ -104,12 +104,13 @@ static unsigned int configure(volatile unsigned long *base, unsigned int words)
 	cp100fx_sdram_report.sdrrc_before = *pSDRRC;
 	cp100fx_sdram_report.epctl_before = *pEPCTL;
 	cp100fx_sdram_report.sdstat_before = CP100FX_SDSTAT0;
+	cp100fx_sdram_report.sdstat = cp100fx_sdram_report.sdstat_before;
 	if (cp100fx_sdram_report.sdstat_before & SD_BUSY_MASK)
 		return CP100FX_SDRAM_BUSY;
 	if (cp100fx_sdram_report.epctl_before & 15u)
 	{
-#if CP100FX_SDRAM_TEST
-		/* Destructive DEV_BOARD test only, after cold reset.
+#if CP100FX_SDRAM_TEST || (CP100FX_DEV_SDRAM_ENABLED && CP100FX_USE_EXTERNAL_SDRAM)
+		/* Qualified DEV_BOARD cold startup only, including CCES.
 		 * Accept the observed preset with EPCKR either /2 or already
 		 * /4 (trained-profile JTAG report). All other bits and SDC
 		 * registers must match; SDRS alone cannot establish idleness.
@@ -168,10 +169,40 @@ int cp100fx_sdram_init(volatile unsigned long *base, unsigned int words)
 	unsigned int status;
 
 	cp100fx_sdram_report.status = CP100FX_SDRAM_CHECKING;
+	cp100fx_sdram_report.tested_words = 0u;
+	cp100fx_sdram_report.sdstat = 0u;
+	cp100fx_sdram_report.offset = cp100fx_sdram_report.expected = cp100fx_sdram_report.observed = 0u;
 	status = configure(base, words);
-	if (status == CP100FX_SDRAM_READY && test_region(base, words) != 0)
-		status = CP100FX_SDRAM_DATA_ERROR;
+	if (status == CP100FX_SDRAM_READY)
+	{
+#if CP100FX_SDRAM_FULL_TEST
+		/* The linker reserves the first 0x3200 words for NAM. The
+		 * remaining span is uninitialized and unused during startup. */
+		words = CP100FX_SDRAM_WORDS;
+#endif
+		if (test_region(CP100FX_MS0_BASE, words) != 0)
+			status = CP100FX_SDRAM_DATA_ERROR;
+		else
+			cp100fx_sdram_report.tested_words = words;
+	}
 	cp100fx_sdram_report.status = status;
 	return status == CP100FX_SDRAM_READY ? 0 : -1;
+}
+
+unsigned int cp100fx_sdram_cold_words(void)
+{
+	return cp100fx_sdram_report.status == CP100FX_SDRAM_READY &&
+		cp100fx_sdram_report.tested_words == CP100FX_SDRAM_WORDS ?
+		CP100FX_SDRAM_WORDS - CP100FX_SDRAM_NAM_RESERVED : 0u;
+}
+
+volatile unsigned long *cp100fx_sdram_cold_base(void)
+{
+
+#if CP100FX_SDRAM_FULL_TEST
+	return cp100fx_sdram_cold_words() ? CP100FX_MS0_BASE + CP100FX_SDRAM_NAM_RESERVED : 0;
+#else
+	return 0;
+#endif
 }
 #endif

@@ -1,6 +1,6 @@
 # A2-Full: память, linker и квалификация SDRAM
 
-Активный [memory.ldf](../../sharc-cces/memory.ldf) вне генератора CCES. system.svc генерирует startup и запасной app.ldf. Сохранять фиксированные диапазоны, IVT, stack/heap и KEEP. Debug/Release используют внутренний staging; SDRAM — отдельная оптимизированная DEV_BOARD конфигурация с CP100FX_SDRAM_TEST=1 и разрушающим тестом MS0 до DMA. Все сборки включают folded ASM/ABI и N2P1 loader. Без опционального CP100FX_NAM_AUDIO_TEST штатное аудио gain-only; тестовый профиль включается отдельно.
+Активный [memory.ldf](../../sharc-cces/memory.ldf) вне генератора CCES. system.svc генерирует startup и запасной app.ldf. Сохранять фиксированные диапазоны, IVT, stack/heap и KEEP. На DEV_BOARD Debug/Release штатно используют внешний staging и полный тест MS0 до DMA; SDRAM — отдельная диагностическая конфигурация с CP100FX_SDRAM_TEST=1. MONO/STEREO сохраняют внутренний staging; флаг CP100FX_USE_EXTERNAL_SDRAM=0 возвращает внутренний staging для Debug/Release DEV_BOARD. Все сборки включают folded ASM/ABI и N2P1 loader. Без опционального CP100FX_NAM_AUDIO_TEST штатное аудио gain-only; тестовый профиль включается отдельно.
 
 ## Проверенная MAP: Release baked NAM
 
@@ -29,20 +29,20 @@ Baked image 0xC0600–0xC375E (12639 words, SHT_PROGBITS); workspace 0xC375F–0
 
 ## Правила размещения
 
-nam_workspace — один объект 12639 слов образа N2P1 + 50 записей по 3 слова = 12789 слов (51156 байт). nam_int -> nam_internal NO_INIT -> mem_block2_pm32_rest, nam_ext -> nam_external NO_INIT -> mem_sdram_cold. Внешнее окно только 0x200000–0x2031FF; workspace занимает 0x200000–0x2031F4, остаток 11 слов. Веса, история, код, DMA и scratch всегда в SRAM. Не добавлять произвольные объекты в nam_ext: загрузчик проверяет точный адрес. Новый внешний диапазон требует отдельной секции и квалификации до READY; не инициализировать внешние данные CRT. Для динамической активации использовать nam_pipeline_staging(), проверку полного N2P1 и nam_pipeline_load(), затем nam_reset_c(); исключительно вне активной inference. Подготовка folded выполняется автоматически в обычной сборке.
+nam_workspace — один объект 12639 слов образа N2P1 + 50 записей по 3 слова = 12789 слов (51156 байт). nam_int -> nam_internal NO_INIT -> mem_block2_pm32_rest, nam_ext -> nam_external NO_INIT -> mem_sdram_cold. Окно NAM 0x200000–0x2031FF; workspace занимает 0x200000–0x2031F4, остаток 11 слов. Веса, история, код, DMA и scratch всегда в SRAM. Не добавлять произвольные объекты в nam_ext: загрузчик проверяет точный адрес. Отдельный диапазон mem_sdram_free 0x203200–0x9FFFFF принадлежит runtime-пулу; не размещать в нём статические input sections и не инициализировать внешние данные CRT. Для динамической активации использовать nam_pipeline_staging(), проверку полного N2P1 и nam_pipeline_load(), затем nam_reset_c(); исключительно вне активной inference. Подготовка folded выполняется автоматически в обычной сборке.
 
 ## SDRAM и ограничения платы
 
 [Сверка схем DEV_BOARD и STEREO, маркировка и ограничения питания](../board-pinout.md#sdram-на-dev_board-и-stereo). Обе схемы подтверждают MT48LC16M16 на MS0. До испытаний сверить полный код D2 и D4 на DEV_BOARD, допустимые частоты, температурный диапазон и тайминги установленных деталей.
 
-Ёмкость кристалла 16M × 16 = 32 МиБ. Контроллер упаковывает две передачи x16 в одно 32-битное слово. В LDF открыт только диапазон 0x00200000–0x002031FF (12800 логических слов). Назначение `nam_ext` строго через `NO_INIT`. Загрузчик и CRT не должны записывать туда даже нули до инициализации. Общего размещения кода и данных во внешней области нет. Оба варианта буфера используют один объект `nam_workspace`.
+Ёмкость кристалла 16M × 16 = 32 МиБ. Контроллер упаковывает две передачи x16 в одно 32-битное слово. В LDF выделены диапазон NAM 0x00200000–0x002031FF (12800 логических слов) и отдельный runtime-пул 0x00203200–0x009FFFFF. Назначение `nam_ext` строго через `NO_INIT`. Загрузчик и CRT не должны записывать туда даже нули до инициализации. Общего размещения кода и данных во внешней области нет. Оба варианта буфера используют один объект `nam_workspace`.
 
 [Код настройки](../../sharc-cces/source/memory/sdram.c) следует [HRM Rev. 1.1](https://www.analog.com/media/en/dsp-documentation/processor-manuals/adsp-214xx_hwr_rev1.1.pdf?isDownload=true), разделы 4-36…43, 4-156…159 и таблицы A-3, A-4, A-9, A-13…15, и [ADSP-21489 Rev. I](https://www.analog.com/media/en/technical-documentation/data-sheets/ADSP-21483_21486_21487_21488_21489.pdf), таблицы 20 и параметров SDRAM.
 
 - Частота рассчитывается из CLKIN и текущих PLLM, INDIV, PLLD. Меняется только делитель внешнего порта, SDCLK = CCLK / 4. Прошивка не устанавливает 450 МГц. Например, при 400 МГц ожидаются 100 МГц, при 450 МГц ожидаются 112,5 МГц.
 - Профиль 13 строковых и 9 столбцовых разрядов, четыре банка, CL3, tRAS 8, tRP 4, tRCD 4, tWR 3, tRFC = tRC = 12 тактов. При 112,5 МГц это соответственно 71,1 / 35,6 / 35,6 / 26,7 / 106,7 нс. SDCTL до SDPSS равен 0x2C071483 без учёта резервного бита 3. Проверить минимумы и допустимость CL3 по паспорту установленной детали.
 - RDIV = floor(SDCLK в Гц / 256000) − 12 для 8192 обновлений за 32 мс. Примеры для 100 и 112,5 МГц дают 378 и 427. Контроллер запускается после стабилизации тактов, установки EPCTL.B0SD и SDRRC, задержки минимум 200 мкс, установки SDPSS и первого чтения. Раздел 4-157 и таблица A-15 описывают SDRS по-разному. Код проверяет занятость, SDPUA и фактическую запись/чтение.
-- Тест проверяет бегущий бит и его инверсию, два взаимно обратных адресных шаблона, затем очищает рабочую область. В конфигурации SDRAM между первой записью шаблона и чтением есть выдержка минимум 64 мс. Проверяется только выделенная область. Доступ DMA к SDRAM не используется и не проверен.
+- Тест проверяет бегущий бит и его инверсию, два взаимно обратных адресных шаблона, затем очищает рабочую область. В штатном полном тесте DEV_BOARD и диагностической SDRAM между первой записью шаблона и чтением есть выдержка минимум 64 мс. Проверяется весь объём; только явно выбранный частичный тест ограничен workspace. Доступ DMA к SDRAM не используется и не проверен.
 
 В [sdram_hw.h](../../sharc-cces/source/memory/sdram_hw.h) макрос `CP100FX_SDSTAT0` читает регистр состояния IOP по адресу 0x1803 (HRM B-4, таблица A-15). Это адрес регистра контроллера. Данные в SDRAM начинаются с 0x00200000. В [main](../../sharc-cces/source/cp100fx_app.c) вызов `nam_pipeline_memory_init()` выполняется до старта аудио DMA.
 
@@ -50,13 +50,13 @@ nam_workspace — один объект 12639 слов образа N2P1 + 50 з
 
 D2 DEV_BOARD -4B (400 MHz), проверка D4 speed grade остаётся обязательной перед production. Владелец подтвердил READY status=2 на 29ea80e: PMCTL=0x00C20010 до настройки, EPCTL=0xF1, SDSTAT0=8, SDCTL=0x2B051373, SDRRC=0x304D8; расчётные SDCLK 100 MHz, refresh=378, control=0x2C071483 до SDPSS, sdstat=0. 12789 слов прошли destructive test, SDCLK 100 MHz измерено на R5. Тестируется только workspace, не вся SDRAM и не DMA. Звук восстановился после сброса STM32; согласованный READY описан в [protocol](../sharc-dsp.md).
 
-Для standalone destructive qualification разрешены два точных предварительных PMCTL 0x00C20010 и 0x00D20010 при совпадении остальных регистров указанного пресета и цели 100 MHz. Источник предварительной настройки до CRT не установлен. Второй пресет наблюдался при trained status=-1/BUSY; после расширения guard [trained v3](trained-abi.md) прошёл, точный исходный PMCTL успешного запуска неизвестен. Не считать это проверкой горячего перезапуска SDRAM. В production при заранее назначенном банке отказ сохраняется. Маски занятости EPCTL & 0x0F, SDSTAT0 & 0x47; SDRS отдельно не доказывает безопасность. Драйвер проверяет отключение контроллера до смены делителя.
+Для standalone destructive qualification разрешены два точных предварительных PMCTL 0x00C20010 и 0x00D20010 при совпадении остальных регистров указанного пресета и цели 100 MHz. Источник предварительной настройки до CRT не установлен. Второй пресет наблюдался при trained status=-1/BUSY; после расширения guard [trained v3](trained-abi.md) прошёл, точный исходный PMCTL успешного запуска неизвестен. Не считать это проверкой горячего перезапуска SDRAM. В штатных DEV_BOARD Debug/Release разрешены те же точные пресеты; другие production-конфигурации при заранее назначенном банке по-прежнему отказывают. Маски занятости EPCTL & 0x0F, SDSTAT0 & 0x47; SDRS отдельно не доказывает безопасность. Драйвер проверяет отключение контроллера до смены делителя.
 
-Проверка: холодный старт, закрыть Memory View SDRAM и автоматический просмотр nam_workspace до READY. В cp100fx_sdram_report status=2 ожидается 100000000 Hz, refresh=378; при status=3..8 сохранить весь отчёт (layout, clock, busy, config, timeout, data). При BUSY читать EPCTL/SDSTAT0/SDCTL/SDRRC/PMCTL в Register Browser, ничего не записывать. При data error — offset/expected/observed. При отказе staging=NULL, обычный gain-only может продолжить работу, если внешняя шина не зависла. Production flags CP100FX_USE_EXTERNAL_SDRAM=1 + CP100FX_SDRAM_TIMING_VERIFIED=1 только после проверки платы, timings и startup от STM32. Холодный запуск и оба порядка старта с READY остаются отдельными проверками.
+Проверка: холодный старт, закрыть Memory View SDRAM и автоматический просмотр nam_workspace до READY. В cp100fx_sdram_report status=2 ожидается 100000000 Hz, refresh=378; при status=3..8 сохранить весь отчёт (layout, clock, busy, config, timeout, data). При BUSY читать EPCTL/SDSTAT0/SDCTL/SDRRC/PMCTL в Register Browser, ничего не записывать. При data error — offset/expected/observed. При отказе staging=NULL, обычный gain-only может продолжить работу, если внешняя шина не зависла. Для DEV_BOARD штатный режим разрешён владельцем после полного CCES теста; для других плат production flags CP100FX_USE_EXTERNAL_SDRAM=1 + CP100FX_SDRAM_TIMING_VERIFIED=1 только после отдельной квалификации. Холодный SPI boot и оба порядка старта с READY отложены до комплексного теста.
 
 ## Проверка после изменений LDF
 
-Из sharc-cces: `python ../tools/check_memory.py Release/cp100fx_sharc.dxe` (elfsyms в PATH), либо `python ../tools/check_memory.py Release/cp100fx_sharc.map.xml`. Для SDRAM добавить --external. Проверить реальные размеры и секции по MAP; DXE/LDR и stack high-water не следуют из MAP. Не переносить цифры между конфигурациями.
+Из sharc-cces: `python ../tools/check_memory.py Release/cp100fx_sharc.dxe` (elfsyms в PATH), либо `python ../tools/check_memory.py Release/cp100fx_sharc.map.xml`. Для DEV_BOARD Debug/Release/SDRAM с внешней памятью добавить --external; для MONO/STEREO или внутреннего fallback не добавлять. Проверить реальные размеры и секции по MAP; DXE/LDR и stack high-water не следуют из MAP. Не переносить цифры между конфигурациями.
 
 История ранних MAP, шагов диагностики BUSY и старых bring-up чеклистов: [до очистки](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/blob/2cb873db506e95479b39e370740369cdf639d23b/docs/nam/production-memory.md).
 
@@ -80,4 +80,74 @@ Block 1 had 8192 words reserved/expanded for the CRT heap in the historical MAP;
 
 Fixed NAM/IR buffers remain in previous sections with individual _LONG alignment; C metadata is in nam_ctx/ir_ctx/gate_ctx. The allocator uses even-word allocation quanta and separate extent descriptors in ordinary internal data. No per-effect fixed bank, no heap calls, no use of SDRAM, no spanning physical banks. Small free gaps coalesce implicitly on release; largest contiguous gap, not total free, determines admission.
 
-After Refresh/Clean and normal Release build, run `python3 tools/check_memory.py --fx-pool path/to/cp100fx_sharc.map.xml`. Verify cp_fx_primary_start/limit and cp_fx_secondary_start/limit, cp_ir/cp_spi, NAM workspace, stack and heap bounds. The checker validates pool size/region and primary/CRT heap disjointness; actual input-section overlap is checked in MAP XML. Target compilation, resulting MAP, stack high-water and audio timing still require qualification. [FX slots](../fx-modules.md).
+After Refresh/Clean and normal DEV_BOARD Release build, run `python3 tools/check_memory.py --external --fx-pool path/to/cp100fx_sharc.map.xml`. Omit --external for internal staging variants. Verify cp_fx_primary_start/limit and cp_fx_secondary_start/limit, cp_ir/cp_spi, NAM workspace, stack and heap bounds. The checker validates pool size/region and primary/CRT heap disjointness; actual input-section overlap is checked in MAP XML. Target compilation, resulting MAP, stack high-water and audio timing still require qualification. [FX slots](../fx-modules.md).
+
+## Full SDRAM qualification (feature/full-sdram, historical diagnostic stage)
+
+DEV_BOARD CCES configuration SDRAM enables CP100FX_SDRAM_TEST=1 and CP100FX_SDRAM_FULL_TEST=1; Debug/Release remain internal until hardware qualification. SPI LDR post-build uses the same loader settings as Release. MT48LC16M16 on MS0 has 8,388,608 normal 32-bit words (32 MiB), address 0x00200000–0x009FFFFF. NAM retains 0x00200000–0x002031FF (12,800 reserved words), the cold span 0x00203200–0x009FFFFF contains 8,375,808 words (33,503,232 bytes). No CRT initialization, stack, heap, ISR buffers or DMA in SDRAM. The cold span has no allocator yet; an eventual foreground owner must partition it. It is returned only after full qualification.
+
+Before audio DMA, initialize the SDC using the existing conservative timing and exact cold-start preset guards, then walk data bits, fill/verify the entire range with two complementary address patterns (including retention delay), and clear it. A failure returns zero available words and prevents NAM external staging. READY is transport readiness, not a memory pass; if the bus itself stalls, software cannot guarantee a report. SYS.MEMORY (80 13) reports the latched result even on failure when transport survives. See [SPI](../spi-control.md). No destructive retest while running. The test can take seconds; paired STM32 startup diagnostic allows 15 s, not a measured duration.
+
+Bench: identify installed D4 speed grade, cold reset, close SDRAM Memory View; build SDRAM, run JTAG and then cold SPI LDR with paired STM32. Expected status=2, tested=8388608, available=8375808, DEV_BOARD SDCLK near 100 MHz if PLL matches; record the actual report and elapsed time. Check NAM loading, MAP, audio timing, and restart paths. MONO uses the same memory part but different CLKIN and unqualified SDC startup; do not enable its production flags until separately verified. STEREO retains legacy. Warm CCES reload is not proof of cold or warm SDRAM safety. Target build and bench checks are pending.
+
+### DEV_BOARD: full-range CCES test, 2026-12-31
+
+Owner reported a successful run after loading the correct SDRAM DXE in CCES; execution reached `control_poll()`. Exact built SHA, reset procedure and elapsed time were not reported. This confirms the full-range CPU read/write startup test on the tested board, not SPI LDR boot, DMA, warm restart or real-time external-memory use.
+
+| Report field | Observed |
+| --- | --- |
+| status | 2 (READY) |
+| pmctl | 0x00C20010 |
+| sdclk_hz | 100000000 (calculated by firmware, not a new clock measurement) |
+| refresh | 378 |
+| control | 0x2C071483 (738661507) |
+| sdstat | 0 |
+| offset / expected / observed | 0 / 0 / 0 |
+| tested_words | 8388608 (32 MiB) |
+| epctl_before | 0xF1 |
+| sdstat_before | 8 |
+| sdctl_before | 0x2B051373 |
+| sdrrc_before | 0x000304D8 |
+
+Calculated remaining cold span: 8375808 words after the NAM reservation. At this historical stage regular builds were still disabled. Owner subsequently deferred separate cold SPI LDR boot/telemetry testing (see next section).
+
+## DEV_BOARD normal SDRAM and cold allocator
+
+Owner accepted the full CCES test and deferred separate SPI boot/telemetry qualification to the next integrated bench run. In this stage CCES Debug and Release pass `CP100FX_DEV_SDRAM_DEFAULT=1` to C; on DEV_BOARD this selects external NAM staging and the same full startup test as SDRAM. `CP100FX_USE_EXTERNAL_SDRAM=0` explicitly restores internal staging in those configurations. MONO/STEREO and plain host builds are unchanged; their production guard remains. Exact observed CCES preset acceptance remains restricted to DEV_BOARD, not arbitrary preconfigured or warm SDC. No timing changes. D4 speed grade and actual boot duration are still unrecorded; STM32 already permits 15 s on DEV_BOARD. The previous section describes the earlier diagnostic-only stage.
+
+After `nam_pipeline_memory_init()` and before DMA, `cp100fx_sdram_pool_init()` publishes the qualified free span to the manager. It exposes 8,375,808 32-bit words (33,503,232 octets), from 0x00203200 through 0x009FFFFF inclusive. The NAM reservation is not allocatable; on disabled, partial or failed qualification the capacity is zero. No new LDF payload, static external data or loader records. No effect is migrated yet.
+
+`source/memory/sdram_pool.h` provides `allocate(owner, words)`, `can_replace(owner, words)`, `release(owner)`, `stats(out)` (all prefixed `cp100fx_sdram_pool_`). Nonzero unique owner per allocation, 2-word rounding/alignment, 32 descriptors (96 words plus counters/pointer/report) in SRAM, sorted best-fit, implicit coalescing, no compaction or payload initialization. Requests fail cleanly for zero, duplicates, oversize, fragmented space or descriptor exhaustion. Replacement preflight does not release the old allocation. Caller serializes foreground operations, waits for ISR/DMA retirement before release, initializes payload before publishing, and must measure real-time external accesses before adopting an effect. Init is boot-only. SRAM FX pool, NAM hot data, IR, DMA, stack and heap remain separate.
+
+`cp100fx_sdram_pool_report` is a CCES diagnostic mirror (halt to inspect); fields: capacity_words, used_words, free_words, largest_free_words, allocations, peak_used_words, all in 32-bit words except allocations. At startup expect 8375808 / 0 / 8375808 / 8375808 / 0 / 0 after a full pass. `SYS.MEMORY` remains the immutable qualification report; its available field is total qualified cold capacity, not current allocator free space. Runtime pool statistics are currently local C/CCES only, not a new SPI register. Unreferenced allocate/release functions can be linker-eliminated until a client is integrated. Host regression covers normal DEV_BOARD and SDRAM flags, exact preset, last-word corruption, pool boundaries, coalescing, descriptor exhaustion, disabled variants and startup ordering. CCES build/MAP and combined hardware test remain pending.
+
+Host verification for b578ad8: the exact committed `sdram_pool.c/.h`, `sdram.c/.h`, `memory_guard.h` and `test_sdram_full.c` were reproduced locally and matched by Git blob SHA. GCC C99 -O2 with -Wall -Wextra -Werror -pedantic and UBSan passed both the diagnostic and normal DEV_BOARD full-driver/pool mock tests. Additional isolated pool tests using a mock qualified span passed DEV_BOARD default, diagnostic, MONO, STEREO, explicit internal fallback and plain host. Minimal config/wire/hardware stubs were used because container GitHub DNS was unavailable; this is not a full repository regression, CCES build or new board result.
+
+MAP XML checker additionally rejects any static allocation or altered bounds in the `mem_sdram_free` region when emitted by CCES. This complements the runtime qualification and preserves exclusive pool ownership.
+
+### DEV_BOARD: normal SDRAM and pool startup, 2026-12-31
+
+After the manager implementation, owner reported both CCES diagnostic structures on the target. Exact DXE SHA, configuration, reset procedure, elapsed time and MAP XML were not supplied. Full startup SDRAM test and empty-pool initialization passed; this is not yet a target allocation/release workload test.
+
+| Report field | Observed |
+| --- | --- |
+| status | 2 (READY) |
+| pmctl | 0x00D20010 |
+| sdclk_hz | 100000000 (calculated) |
+| refresh | 378 |
+| control | 0x2C071483 (738661507) |
+| sdstat | 0 |
+| offset / expected / observed | 0 / 0 / 0 |
+| tested_words | 8388608 |
+| epctl_before | 0xF1 |
+| sdstat_before | 8 |
+| sdctl_before | 0x2B051373 |
+| sdrrc_before | 0x000304D8 |
+| pool.capacity_words | 8375808 |
+| pool.used_words | 0 |
+| pool.free_words | 8375808 |
+| pool.largest_free_words | 8375808 |
+| pool.allocations | 0 |
+| pool.peak_used_words | 0 |
+
+Both observed PMCTL presets now have successful full-test reports; neither establishes safe warm restart. The entire cold pool is initially contiguous, with no live allocations. The owner deferred separate SPI boot/telemetry testing; integrated audio/NAM, timing, actual allocation consumers, MAP, D4 marking and MONO qualification remain open.

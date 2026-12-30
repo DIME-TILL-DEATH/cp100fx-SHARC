@@ -35,6 +35,7 @@
 								<option id="compiler.option.proc.1519590661" name="-proc" superClass="compiler.option.proc" value=" ADSP-21489" valueType="string"/>
 								<option id="compiler.option.sirevision.865698899" name="-si-revision" superClass="compiler.option.sirevision" value=" any" valueType="string"/>
 								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="compiler.option.preprocessdefs.341861383" name="Preprocessor definitions (-D):" superClass="compiler.option.preprocessdefs" valueType="definedSymbols">
+									<listOptionValue builtIn="false" value="CP100FX_DEV_SDRAM_DEFAULT=1"/>
 									<listOptionValue builtIn="false" value="CORE0"/>
 									<listOptionValue builtIn="false" value="_DEBUG"/>
 								</option>
@@ -137,6 +138,7 @@
 								<option id="compiler.option.proc.2141070781" name="-proc" superClass="compiler.option.proc" useByScannerDiscovery="false" value=" ADSP-21489" valueType="string"/>
 								<option id="compiler.option.sirevision.1347512219" name="-si-revision" superClass="compiler.option.sirevision" useByScannerDiscovery="false" value=" any" valueType="string"/>
 								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="compiler.option.preprocessdefs.950532036" name="Preprocessor definitions (-D):" superClass="compiler.option.preprocessdefs" useByScannerDiscovery="false" valueType="definedSymbols">
+									<listOptionValue builtIn="false" value="CP100FX_DEV_SDRAM_DEFAULT=1"/>
 									<listOptionValue builtIn="false" value="CORE0"/>
 									<listOptionValue builtIn="false" value="NDEBUG"/>
 									<listOptionValue builtIn="false" value="CP100FX_NAM_PROFILE=0"/>
@@ -217,7 +219,7 @@
 				</extensions>
 			</storageModule>
 			<storageModule moduleId="cdtBuildSystem" version="4.0.0">
-				<configuration artifactName="${ProjName}" buildArtefactType="org.eclipse.cdt.build.core.buildArtefactType.exe" buildProperties="org.eclipse.cdt.build.core.buildArtefactType=org.eclipse.cdt.build.core.buildArtefactType.exe,com.analog.crosscore.managedbuilder.buildType=com.analog.crosscore.managedbuilder.buildType.release" cleanCommand="clean" description="" id="sharc.toolchain.configuration.release.1820000005" name="SDRAM" parent="sharc.toolchain.configuration.release">
+				<configuration artifactName="${ProjName}" buildArtefactType="org.eclipse.cdt.build.core.buildArtefactType.exe" buildProperties="org.eclipse.cdt.build.core.buildArtefactType=org.eclipse.cdt.build.core.buildArtefactType.exe,com.analog.crosscore.managedbuilder.buildType=com.analog.crosscore.managedbuilder.buildType.release" cleanCommand="clean" description="" id="sharc.toolchain.configuration.release.1820000005" name="SDRAM" parent="sharc.toolchain.configuration.release" postannouncebuildStep="Generating SPI boot stream (.ldr)" postbuildStep="elfloader -proc ADSP-21489 -si-revision any -bspi -fbinary -HostWidth8 -o &quot;${ProjName}.ldr&quot; &quot;${ProjName}.dxe&quot;">
 					<folderInfo id="sharc.toolchain.configuration.release.1820000005." name="/" resourcePath="">
 						<toolChain id="sharc.toolchain.release.1820000040" isAbstract="false" name="CrossCore SHARC Toolchain" superClass="sharc.toolchain" targetTool="sharc.toolchain.linker">
 							<targetPlatform archList="all" binaryParser="org.eclipse.cdt.core.ELF" id="sharc.platform.1820000054" name="CrossCore SHARC Target Platform" osList="all" superClass="sharc.platform"/>
@@ -245,6 +247,7 @@
 									<listOptionValue builtIn="false" value="CORE0"/>
 									<listOptionValue builtIn="false" value="NDEBUG"/>
 									<listOptionValue builtIn="false" value="CP100FX_SDRAM_TEST=1"/>
+									<listOptionValue builtIn="false" value="CP100FX_SDRAM_FULL_TEST=1"/>
 								</option>
 								<option id="compiler.option.coreid.1820000035" name="Specify the core Id (-DCORE[A|B|0-2])" superClass="compiler.option.coreid" useByScannerDiscovery="false" value="0" valueType="string"/>
 								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="compiler.option.additionaldirectories.1820000004" name="Additional include directories (-I):" superClass="compiler.option.additionaldirectories" useByScannerDiscovery="false" valueType="includePath">

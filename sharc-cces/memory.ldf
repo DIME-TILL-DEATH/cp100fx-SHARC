@@ -134,8 +134,11 @@ MEMORY
    ** 0x001C 0000 to 0x001C FFFF  Short word (16)  Space (1 Mbit RAM)
    */
    mem_nam_pool3           { TYPE(DM RAM) START(0x000E0000) END(0x000E7FFF) WIDTH(32) }
-   /* MS0, x16 data packing. Expose only the first 12800 logical words. */
+   /* MS0, x16 packing: 12800 words for NAM, remaining span for the runtime pool.
+    * No static input sections in mem_sdram_free. */
    mem_sdram_cold          { TYPE(DM RAM SYNCHRONOUS) START(0x00200000) END(0x002031FF) WIDTH(32) }
+   /* Runtime-owned cold span; never CRT initialized or statically allocated. */
+   mem_sdram_free          { TYPE(DM RAM SYNCHRONOUS) START(0x00203200) END(0x009FFFFF) WIDTH(32) }
 
    /*$VDSG<insert-new-memory-segments>                          */
    /* Text inserted between these $VDSG comments will be preserved */
