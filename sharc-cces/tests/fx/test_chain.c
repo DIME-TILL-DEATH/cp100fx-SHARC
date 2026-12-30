@@ -77,6 +77,9 @@ static const cp100fx_dsp_ops_t mono_ops={99u,1u,sizeof(state_t),init,reset,needs
 static const cp100fx_dsp_ops_t stereo_ops={99u,2u,sizeof(state_t),init,reset,needs,stereo,set,0};
 static int fail_init(void *p){(void)p;return 0;}
 static const cp100fx_dsp_ops_t bad_ops={100u,2u,sizeof(state_t),fail_init,reset,needs,stereo,set,0};
+static const cp100fx_dsp_ops_t classic_preamp={CP100FX_FX_TYPE_PREAMP,1u,sizeof(state_t),init,reset,needs,mono,set,0};
+static const cp100fx_dsp_ops_t external_er={CP100FX_FX_TYPE_EARLY_REFLECTIONS,2u,sizeof(state_t),init,reset,needs,stereo,set,0};
+static const cp100fx_dsp_ops_t classic_amp={CP100FX_FX_TYPE_POWER_AMP,2u,sizeof(state_t),init,reset,needs,stereo,set,0};
 static const cp100fx_dsp_ops_t huge_ops={101u,2u,9000u*sizeof(float),init,reset,needs,stereo,set,0};
 
 static void finish(unsigned id)
@@ -104,6 +107,9 @@ int main(void)
     assert(!cp100fx_dsp_context(CP100FX_DSP_MODULE_EQ2));
     assert(!cp100fx_dsp_context(CP100FX_DSP_MODULE_RV));
     assert(cp100fx_dsp_assign(CP100FX_DSP_MODULE_RV,&cp100fx_chorus_stereo)==CP100FX_ASSIGN_INVALID);
+    assert(cp100fx_dsp_assign(CP100FX_DSP_MODULE_FX1,&classic_preamp)==CP100FX_ASSIGN_INVALID);
+    assert(cp100fx_dsp_assign(CP100FX_DSP_MODULE_FX2,&classic_amp)==CP100FX_ASSIGN_INVALID);
+    assert(cp100fx_dsp_assign(CP100FX_DSP_MODULE_FX2,&external_er)==CP100FX_ASSIGN_INVALID);
     assert(cp100fx_dsp_assign(CP100FX_DSP_MODULE_EQ1,&cp100fx_chorus_mono)==CP100FX_ASSIGN_INVALID);
     assert(cp100fx_dsp_assign(CP100FX_DSP_MODULE_EQ2,&cp100fx_eq_mono)==CP100FX_ASSIGN_INVALID);
     assert(cp100fx_dsp_assign(CP100FX_DSP_MODULE_FX2,&cp100fx_resonance_filter_stereo)==CP100FX_ASSIGN_INVALID);
@@ -165,7 +171,7 @@ int main(void)
     assert(cp100fx_dsp_set_parameter(CP100FX_DSP_MODULE_FX1,CP100FX_DSP_PARAM_ENABLE,1u));
     assert(cp100fx_dsp_set_parameter(CP100FX_DSP_MODULE_FX2,CP100FX_DSP_PARAM_ENABLE,1u));
     for(unsigned i=0;i<4u;++i)cp100fx_dsp_chain_process(l,r,a,b,32u);
-    assert(chorus->instance.sw.mix==1.f);
+    assert(chorus->sw.mix==1.f);
 
     /* Live real Chorus -> real Flanger. No overlap, free only after fade.
      * The other slot continues processing and is never moved. */
@@ -179,7 +185,7 @@ int main(void)
         assert(stats().used==old_used);
     }
     cp100fx_dsp_service();
-    assert(stats().used==old_used && chorus->instance.sw.mix==0.f);
+    assert(stats().used==old_used && chorus->sw.mix==0.f);
     cp100fx_dsp_chain_process(l,r,a,b,32u); /* acknowledges fully idle */
     finish(CP100FX_DSP_MODULE_FX2);
     assert(stats().used>old_used && stats().allocations==2u);
@@ -215,13 +221,13 @@ int main(void)
     assert(cp100fx_dsp_set_parameter(CP100FX_DSP_MODULE_FX1,CP100FX_DSP_PARAM_ENABLE,1u));
     assert(cp100fx_dsp_set_parameter(CP100FX_DSP_MODULE_FX2,CP100FX_DSP_PARAM_ENABLE,1u));
     for(unsigned i=0u;i<160u;++i)cp100fx_dsp_chain_process(l,r,a,b,32u);
-    assert(mc->instance.c.type==2u && sc->instance.c.type==5u);
-    assert(mc->instance.sw.mix==1.f && sc->instance.sw.mix==1.f);
+    assert(mc->c.type==2u && sc->c.type==5u);
+    assert(mc->sw.mix==1.f && sc->sw.mix==1.f);
     assert(cp100fx_dsp_assign(CP100FX_DSP_MODULE_FX1,&cp100fx_flanger_mono)==CP100FX_ASSIGN_PENDING);
     for(unsigned i=0u;i<5u;++i)cp100fx_dsp_chain_process(l,r,a,b,32u);
     finish(CP100FX_DSP_MODULE_FX1);
     assert(cp100fx_dsp_context(CP100FX_DSP_MODULE_FX2)==sc);
-    assert(sc->instance.c.type==5u && sc->instance.sw.mix==1.f);
+    assert(sc->c.type==5u && sc->sw.mix==1.f);
     assert(stats().allocations==2u);
     /* All supported real shape pairs with both dedicated EQs resident.
      * This is host admission, not target placement or CPU admission. */

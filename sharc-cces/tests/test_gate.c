@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include "../source/modules/gate/gate.h"
 #include "../source/config.h"
-#include "../../effect-library/fx_noise_gate.h"
+#include "fx/reference/fx_noise_gate.h"
 
 static float l[32], r[32], a[32], b[32];
 static cp100fx_dsp_block_t block = {l, 0, 32};
@@ -22,7 +22,7 @@ int main(void)
     assert(!cp100fx_gate.set_parameter(&instance,CP100FX_DSP_PARAM_THRESHOLD,128));
     assert(!cp100fx_gate.set_parameter(&instance,CP100FX_DSP_PARAM_ENABLE,2));
     fx_noise_gate_init(&oracle);
-    /* Reference library is nominal 48 kHz; match its time constants to
+    /* Frozen reference is nominal 48 kHz; match its time constants to
      * the selected board while keeping its detector and fade algorithm. */
     oracle.attack *= 48000.f / CP100FX_AUDIO_SAMPLE_RATE_HZ;
     oracle.decay *= 48000.f / CP100FX_AUDIO_SAMPLE_RATE_HZ;
@@ -63,6 +63,6 @@ int main(void)
     }
     assert(!cp100fx_gate.needs_process(&instance) && l[31]==.75f && r[31]==.75f);
     assert(!cp100fx_gate.needs_process(&independent) && independent.envelope == 0.f);
-    puts("Gate mono library parity, raw L sidechain (R ignored), context isolation and bypass PASS");
+    puts("Gate mono reference parity, raw L sidechain (R ignored), context isolation and bypass PASS");
     return 0;
 }

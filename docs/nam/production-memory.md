@@ -151,3 +151,8 @@ After the manager implementation, owner reported both CCES diagnostic structures
 | pool.peak_used_words | 0 |
 
 Both observed PMCTL presets now have successful full-test reports; neither establishes safe warm restart. The entire cold pool is initially contiguous, with no live allocations. The owner deferred separate SPI boot/telemetry testing; integrated audio/NAM, timing, actual allocation consumers, MAP, D4 marking and MONO qualification remain open.
+
+
+## Owner-approved spatial effect memory policy
+
+Long time/spatial buffers for Early Reflections, Delay and Reverb (including Spring) use the qualified external SDRAM runtime pool. Preserve internal SRAM for NAM weights/history/workspace and existing real-time critical resources. Compact spatial control state, filter/FIR histories and block scratch may remain in SRAM subject to MAP and admission. ER uses two 16,384-word rings (32,768 words / 128 KiB) in TestBench with internal metadata; future production graph ownership and allocation are separate work. Delay/Reverb must follow this external-buffer policy when migrated. Allocate, clear and release in serialized foreground with exclusive ownership or ISR retirement acknowledgement; never allocate, clear large buffers or wait in the ISR. No change to NAM reservation, IR/FIRA memory or compact FX pool. Measure external-access peaks, dual-voice transitions and combined ISR with NAM before admitting any spatial workload. Full startup SDRAM qualification does not establish real-time suitability; other board variants still require their own qualification.

@@ -1,16 +1,22 @@
-name: Standalone effect library
+name: DSP modules and standalone effect library
 on:
   push:
-    branches: [dev, feature/ir-fira, feature/full-sdram]
+    branches: [dev, feature/ir-fira, feature/full-sdram, feature/native-dsp-effects]
     paths:
       - 'effect-library/**'
       - 'sharc-cces/source/modules/**'
+      - 'sharc-cces/source/bench/**'
+      - 'sharc-cces/source/config.h'
       - 'sharc-cces/source/dsp/**'
       - 'sharc-cces/source/memory/**'
       - 'sharc-cces/source/cp100fx_app.c'
       - 'sharc-cces/.cproject'
+      - 'sharc-cces/.project'
       - 'sharc-cces/memory.ldf'
       - 'tools/check_memory.py'
+      - 'tools/decode_dsp_bench.py'
+      - 'tools/test_decode_dsp_bench.py'
+      - 'tools/test_cces_sources.py'
       - 'sharc-cces/tests/**'
       - 'sharc-cces/source/control/**'
       - '.github/workflows/effect-library.yml'
@@ -22,6 +28,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: python3 tools/test_cces_sources.py
+      - run: python3 tools/test_decode_dsp_bench.py
       - run: make -C effect-library test
       - run: make -C effect-library sanitize
       - run: make -C sharc-cces/tests/fx test

@@ -14,6 +14,7 @@
 | [nam/production-memory.md](nam/production-memory.md) | Размещение NAM, границы SRAM, проверенная Release MAP, SDRAM и проверка DXE |
 | [nam/trained-abi.md](nam/trained-abi.md) | Folded, сравнительные ядра, trained parity и ABI contract |
 | [dsp-module-framework.md](dsp-module-framework.md) | A2-Full chain, shared context contract, assignment and acceptance |
+| [DSP TestBench](dsp-testbench.md) | Единый аппаратный benchmark, схема отчёта, пакетная оптимизация |
 | [fx-modules.md](fx-modules.md) | EQ1/FX1/EQ2/FX2 callbacks, instance ownership, DSP3 and optimization |
 | [nam/audio-isr.md](nam/audio-isr.md) | Baked NAM listening test, persistent Audio ISR measurement and foreground telemetry API |
 | [nam/a2-full-n2p1-format.md](nam/a2-full-n2p1-format.md) | N2P1 image format, фиксированные адреса, проверка и загрузка |
@@ -47,7 +48,7 @@
 - [MONO firmware research results](legacy_firmware/README.md) — technical findings, original LDR evidence and historical estimates; no dependency on research branches.
 - [Current library decisions](legacy_firmware/library-decisions.md) — agreed boundaries and outstanding qualification.
 - [Future design notes](design/README.md) — not production architecture.
-- [Independent effect library](../effect-library/README.md) — maintained algorithms and isolated tests.
+- [Independent effect library](../effect-library/README.md) — unintegrated algorithms and isolated tests.
 
 - [Моно IR 4096 и FIRA](ir-fira.md) — устройство модуля, загрузка, ресурсы и приёмочные проверки.
 

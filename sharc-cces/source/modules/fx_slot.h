@@ -14,7 +14,11 @@ enum {
     CP100FX_FX_TYPE_FLANGER,
     CP100FX_FX_TYPE_PHASER,
     CP100FX_FX_TYPE_TREMOLO,
-    CP100FX_FX_TYPE_RESONANCE_FILTER
+    CP100FX_FX_TYPE_RESONANCE_FILTER,
+    CP100FX_FX_TYPE_COMPRESSOR,
+    CP100FX_FX_TYPE_PREAMP,   /* CLASSIC only */
+    CP100FX_FX_TYPE_POWER_AMP, /* CLASSIC only */
+    CP100FX_FX_TYPE_EARLY_REFLECTIONS /* separate spatial resource owner */
 };
 
 /* Slots use cp100fx_dsp_assign / cp100fx_dsp_assignment_status.

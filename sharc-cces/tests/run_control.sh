@@ -6,9 +6,9 @@ trap 'rm -f "$dir/test"; rmdir "$dir"' EXIT
 flags="-std=c99 -O2 -Wall -Wextra -Werror -pedantic -fsanitize=undefined -fno-sanitize-recover=all"
 fx_sources=""
 for effect in eq chorus flanger phaser tremolo resonance_filter; do
-    fx_sources="$fx_sources ../source/modules/$effect/$effect.c ../../effect-library/fx_$effect.c ../../effect-library/kernels/legacy_$effect.c"
+    fx_sources="$fx_sources ../source/modules/$effect/$effect.c ../source/modules/$effect/legacy_$effect.c"
 done
-fx_sources="$fx_sources ../../effect-library/kernels/legacy_dsp_utils.c"
+fx_sources="$fx_sources ../source/modules/common/legacy_dsp_utils.c"
 "${CC:-cc}" $flags test_audio.c ../source/audio/audio.c -o "$dir/test"
 "$dir/test"
 "${CC:-cc}" $flags -Ddm= -Wno-unknown-pragmas test_control.c ../source/control/registers.c \
@@ -25,7 +25,7 @@ fx_sources="$fx_sources ../../effect-library/kernels/legacy_dsp_utils.c"
     test_fira.c -o "$dir/test"
 "$dir/test"
 "${CC:-cc}" $flags -Wno-unknown-pragmas test_gate.c ../source/modules/gate/gate.c \
-    ../../effect-library/fx_noise_gate.c -lm -o "$dir/test"
+    fx/reference/fx_noise_gate.c -lm -o "$dir/test"
 "$dir/test"
 # The target pointer is one 32-bit word. Never dereference a mock DMA index.
 "${CC:-cc}" $flags -Wno-pointer-to-int-cast -Imock \

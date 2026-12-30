@@ -16,7 +16,9 @@ enum { CP100FX_DSP_PARAM_ENABLE = 0u,
        /* Effect-local legacy positions: FX_BASE + position (0..31). */
        CP100FX_DSP_PARAM_FX_BASE = 16u,
        CP100FX_DSP_PARAM_FX_TIME_MS = 64u,
-       CP100FX_DSP_PARAM_FX_FREQUENCY_HZ = 65u };
+       CP100FX_DSP_PARAM_FX_FREQUENCY_HZ = 65u,
+       CP100FX_DSP_PARAM_FX_TYPE = 66u, /* local algorithm variant, not DSP3 slot TYPE */
+       CP100FX_DSP_PARAM_FX_TAILS = 67u };
 
 /* Normalized stereo float32, nominal [-1,1), headroom allowed.
  * Distinct planar buffers, fixed capacity CP100FX_AUDIO_BLOCK_FRAMES.
