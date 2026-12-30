@@ -22,19 +22,16 @@ All calculation is nominal **48 kHz**, half-rate spatial cores 24 kHz. No board 
 - Ordinary bypass ramp 128 frames; parameter changes for compact effects apply when the caller sets them (no global preset transaction or universal coefficient smoothing). No automatic slot or chain order. Mono-fed spatial wet uses (L+R)/2 while dry remains stereo; Compressor uses a linked stereo detector.
 - Shared code limited to pure math, per-instance operations and read-only tables. `kernels/` contains implementation details, not a second API to use in new code. Historical route latches, pre/post flags, time mailbox and diagnostic old-overwrite Delay entry removed.
 
-## Remaining nine independent effects and controls
+## Remaining six independent effects and controls
 
 | Module | Local parameter positions / special control |
 |---|---|
 | Compressor | 0..4 |
 | Preamp | 0,1,3..5 |
 | Power Amp | 0 master,2 level, FX_TYPE 0..22 (8 Flat); bank selection while off |
-| Presence | 0 |
-| Cabinet | 0 volume, explicit stage/commit IR |
 | Delay | 0..10, FX_TIME_MS 1..2730, FX_TAILS |
 | Early Reflections | 0 mix,1 size, FX_TAILS |
 | Reverb | 0..9, type1 value0..6, FX_TAILS |
-| Output | soft clip, enable only |
 
 All support FX_ENABLE (0/1). Local positions mostly original wire values 0..127 but **not a wire protocol**; invalid ranges rejected. No assumed global preset format.
 
@@ -44,14 +41,14 @@ Delay: fixed 65536-word forward ring; time/second tap offset change uses 480-hal
 
 Each time effect has two **local** voices for structural changes, not a shared spatial slot or global memory union. Prepare new voice in serialized setter; old voice drains (or ramps out), new voice fades in. Third simultaneous structural request returns 0 until previous tail frees, caller may retry. Tails default on: input fades down, dry returns to unity, tail retained until -90 dBFS quiet for 3s DL/ER or 9s RV; no hard time cap. Explicit Tails Off releases old voice. Re-enable during tail preserves history; from idle resets it outside process. Memory may be reduced later after per-effect target qualification; no target allocation decided here.
 
-Cabinet: causal host FIR reference up to8192 samples, two local coefficient banks with one stereo input history. `stage` validates/copies inactive bank; `commit` selects it and crossfades over128 frames if active. Stage rejected during transition. No NAM, FIRA, preset tokens or transport dependencies. PA has its own FIR state and original immutable bank data; does not call Cabinet.
+Power Amp retains its own FIR state and original immutable bank data.
 
 ## Build and verification
 
-`make -C effect-library test` builds an archive and **9 separate executables**; each links exactly one effect and its own kernels/common utilities, not the other effects or firmware. Tests interleave three distinct instances, compare different block partitioning exactly, check finite output and bypass; special tests cover time tails and geometry transitions, fixed Delay head crossfade, Reverb modes and packed geometry, Cabinet IR8192 / crossfade. Ordinary objects audited with nm for writable static data. `make ... sanitize` repeats with ASan/UBSan. CI status must be checked before claiming successful result.
+`make -C effect-library test` builds an archive and **6 separate executables**; each links exactly one effect and its own kernels/common utilities, not the other effects or firmware. Tests interleave three distinct instances, compare different block partitioning exactly, check finite output and bypass; special tests cover time tails and geometry transitions, fixed Delay head crossfade, Reverb modes and packed geometry. Ordinary objects audited with nm for writable static data. `make ... sanitize` repeats with ASan/UBSan. CI status must be checked before claiming successful result.
 
-Not qualified yet: CCES, target memory and realtime cycles, FIRA/IIRA, audio listening, full control corner coverage. The nine remaining algorithms need explicit owner authorization for integration. Cabinet is the independent FIR8192 CPU reference; the distinct production IR4096/FIRA module remains in source/modules/ir.
+Not qualified yet: CCES, target memory and realtime cycles, FIRA/IIRA, audio listening, full control corner coverage. The six remaining algorithms need explicit owner authorization for integration. Owner decision: remove standalone Cabinet (use the native IR4096/FIRA module instead), Presence and Output (future project-specific logic). No replacement algorithm is introduced here.
 
 ## Verified independent build
 
-Verified host result: commit `163a2fc`, [CI run 51950842064](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/actions/runs/51950842064), job 160622162974. All 17 effects independently linked and passed instance isolation, exact block partition invariance, bypass and specialized regressions in both normal and ASan/UBSan builds. Ordinary object nm audit found no writable static data. No target build or listening qualification. That result refers to the previous 17-effect library, not the current nine-effect set. Current production module tests are under `sharc-cces/tests/fx` and `sharc-cces/tests/run_control.sh`.
+Verified host result: commit `163a2fc`, [CI run 51950842064](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/actions/runs/51950842064), job 160622162974. All 17 effects independently linked and passed instance isolation, exact block partition invariance, bypass and specialized regressions in both normal and ASan/UBSan builds. Ordinary object nm audit found no writable static data. No target build or listening qualification. That result refers to the previous 17-effect library, not the current six-effect set. Current production module tests are under `sharc-cces/tests/fx` and `sharc-cces/tests/run_control.sh`.
