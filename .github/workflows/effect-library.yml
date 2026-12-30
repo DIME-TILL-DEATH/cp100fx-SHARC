@@ -1,12 +1,14 @@
 name: Standalone effect library
 on:
   push:
-    branches: [dev, feature/ir-fira]
+    branches: [dev, feature/ir-fira, feature/full-sdram]
     paths:
       - 'effect-library/**'
       - 'sharc-cces/source/modules/**'
       - 'sharc-cces/source/dsp/**'
       - 'sharc-cces/source/memory/**'
+      - 'sharc-cces/source/cp100fx_app.c'
+      - 'sharc-cces/.cproject'
       - 'sharc-cces/memory.ldf'
       - 'tools/check_memory.py'
       - 'sharc-cces/tests/**'

@@ -72,11 +72,18 @@ def map_values(root):
         first = int(memory.attrib["start_address"], 16)
         limit = int(memory.attrib["end_address"], 16) + 1
         ranges = []
+        if memory.attrib["name"] == "mem_sdram_free":
+            if first != 0x203200 or limit != 0xA00000:
+                raise ValueError("invalid SDRAM runtime pool bounds")
+            if int(memory.attrib["words_used"], 16):
+                raise ValueError("static allocation in SDRAM runtime pool")
         for section in memory.findall("./OUTPUT_SECTIONS/OUTPUT_SECTION"):
             for item in section.findall("./INPUT_SECTIONS/INPUT_SECTION"):
                 size = int(item.attrib["size"], 16)
                 start = int(item.attrib["start_address"], 16)
                 if size:
+                    if memory.attrib["name"] == "mem_sdram_free":
+                        raise ValueError("input section in SDRAM runtime pool")
                     if not first <= start < start + size <= limit:
                         raise ValueError("input section outside " + memory.attrib["name"])
                     ranges.append((start, start + size))

@@ -22,8 +22,8 @@ extern volatile cp100fx_sdram_report_t cp100fx_sdram_report;
 /* Destructive, once after reset and before starting any audio or SPI DMA. */
 int cp100fx_sdram_init(volatile unsigned long *base, unsigned int words);
 
-/* One unallocated cold span, not a heap. A future foreground owner must
- * partition it before use. NULL/zero until full qualification passes. */
+/* Qualified cold span; runtime allocations go through sdram_pool.h.
+ * NULL/zero until full qualification passes. */
 volatile unsigned long *cp100fx_sdram_cold_base(void);
 unsigned int cp100fx_sdram_cold_words(void);
 #endif
