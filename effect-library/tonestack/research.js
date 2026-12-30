@@ -125,8 +125,44 @@ function research() {
     for(const x of roots)if(x>0&&Number.isFinite(x))best=Math.max(best,mag(s,Math.sqrt(x)));
     return best;
   }
+  // Tighten the product bound using the full magnitude-squared ratio.
+  // x=w^2=t/(1-t), t in [0,1]. Multiplying by (1-t)^degree gives
+  // Bernstein coefficients p_i / choose(degree,i) and q_i / choose(degree,i).
+  // With positive q_i the rational Bernstein curve is a weighted average
+  // of p_i/q_i. Subdivision makes this bound tighter without root searches.
+  function cascadePeak(s){
+    function conv(a,b){const r=Array(a.length+b.length-1).fill(0);for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++)r[i+j]+=a[i]*b[j];return r}
+    const product=s.reduce((v,c)=>v*sectionPeak(c),1);
+    let P=[1],Q=[1];
+    for(const c of s){
+      const sq=a=>a.length===2?[a[0]**2,a[1]**2]:[a[0]**2,a[1]**2-2*a[0]*a[2],a[2]**2];
+      P=conv(P,sq(c.b));Q=conv(Q,sq(c.a));
+    }
+    const n=P.length-1;
+    let choose=1;for(let i=0;i<=n;i++){P[i]/=choose;Q[i]/=choose;choose=choose*(n-i)/(i+1)}
+    function split(a){
+      let row=a.slice(),left=[row[0]],right=[row[n]];
+      for(let j=0;j<n;j++){row=row.slice(0,-1).map((v,i)=>(v+row[i+1])*0.5);left.push(row[0]);right.unshift(row[row.length-1])}
+      return [left,right];
+    }
+    let lower=Math.max(P[0]/Q[0],P[n]/Q[n]),upper=lower,nodes=0;
+    const pending=[[P,Q,0]];
+    while(pending.length){
+      const [p,q,depth]=pending.pop();
+      if(++nodes>2048)return product;
+      const positive=q.every(v=>v>0);
+      const bound=positive?Math.max(...p.map((v,i)=>v/q[i])):Infinity;
+      lower=Math.max(lower,p[0]/q[0],p[n]/q[n]);
+      if(bound<=lower*1.00001){upper=Math.max(upper,bound);continue}
+      if(depth===40){if(!positive)return product;upper=Math.max(upper,bound);continue}
+      const [pl,pr]=split(p),[ql,qr]=split(q);
+      lower=Math.max(lower,pl[n]/ql[n]);
+      pending.push([pl,ql,depth+1],[pr,qr,depth+1]);
+    }
+    return Math.min(product,Math.sqrt(Math.max(upper,lower))*1.000001);
+  }
   function guard(s,limitDb){
-    const bound=s.reduce((v,c)=>v*sectionPeak(c),1);
+    const bound=cascadePeak(s);
     const limit=10**(limitDb/20);
     const alpha=bound>limit?(limit-1)/(bound-1):1;
     return {bound,alpha,limit};
@@ -140,7 +176,7 @@ function research() {
   let report={fs,grid:21**3,frequencyBins:freqs.length,models:{}};
   for(const [name,m] of Object.entries(models)){
     const ref=poly(m,[10,10,10]), min=ws.map(()=>Infinity),max=ws.map(()=>0), argmin=ws.map(()=>null),argmax=ws.map(()=>null);
-    let errSOS=0,errTPT=0,errFact=0,errNodal=0,peakCenter=-Infinity,worstCenter=null,over18=0,over24=0;
+    let errSOS=0,errTPT=0,errFact=0,errNodal=0,peakCenter=-Infinity,worstCenter=null,over18=0,over24=0,guardedCenter=0,centerFullBandBound=-Infinity;
     for(let b=0;b<=20;b++)for(let mid=0;mid<=20;mid++)for(let t=0;t<=20;t++){
       const p=[b,mid,t],v=poly(m,p), sec=sections(v,ref), S=sec.map(sos),T=sec.map(tpt);
       assert(v.b.every(x=>x>0&&Number.isFinite(x)), 'inverse not Hurwitz '+name+' '+p);
@@ -155,6 +191,7 @@ function research() {
         errSOS=Math.max(errSOS,Math.abs(db(S.reduce((x,s)=>x*sosMag(s,digital[i]),1)/ratio)));
         errTPT=Math.max(errTPT,Math.abs(db(T.reduce((x,s)=>x*tptMag(s,digital[i]),1)/ratio)));
       }
+      const gd=guard(sec,18);assert(10**(peak/20)<=gd.bound*(1+1e-8),'center peak bound '+name+' '+p);if(gd.alpha<1)guardedCenter++;centerFullBandBound=Math.max(centerFullBandBound,db(gd.bound));
       if(peak>peakCenter){peakCenter=peak;worstCenter=p}if(peak>18)over18++;if(peak>24)over24++;
       if([0,10,20].includes(b)&&[0,10,20].includes(mid)&&[0,10,20].includes(t))for(const w of [0.125,1,6.28,30,125])errNodal=Math.max(errNodal,Math.abs(db(absH(v,w)/nodal(m,p,w))));
     }
@@ -178,7 +215,7 @@ function research() {
       }
     }
     assert(errNodal<1e-5&&errFact<1e-5,'oracle mismatch '+name);
-    report.models[name]={errNodal,errFact,errSOS,errTPT,peakCenter,worstCenter,over18,over24,allReferencePeak:worst,atHz:freqs[idx],reference:argmin[idx],target:argmax[idx],sampleErrorSOS,sampleErrorTPT,peakOut,guardedPeakOut,guards};
+    report.models[name]={errNodal,errFact,errSOS,errTPT,peakCenter,worstCenter,over18,over24,guardedCenter,centerFullBandBound,allReferencePeak:worst,atHz:freqs[idx],reference:argmin[idx],target:argmax[idx],sampleErrorSOS,sampleErrorTPT,peakOut,guardedPeakOut,guards};
   }
   // Gain: candidates only; fixed clamp prevents extreme reference differences.
   report.gain=[1.2,1.8,2.4].map(dbPerUnit=>({dbPerUnit,centerRange:5*dbPerUnit,fullDifference:10*dbPerUnit,step:dbPerUnit/2,clampDb:12}));

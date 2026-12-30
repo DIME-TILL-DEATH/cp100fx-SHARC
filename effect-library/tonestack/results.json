@@ -16,6 +16,8 @@
       ],
       "over18": 0,
       "over24": 0,
+      "guardedCenter": 0,
+      "centerFullBandBound": 10.07141216223003,
       "allReferencePeak": 46.14154726749774,
       "atHz": 20000,
       "reference": [
@@ -44,9 +46,9 @@
             10,
             10
           ],
-          "boundDb": 14.46105120989337,
+          "boundDb": 10.07141216223003,
           "alpha": 1,
-          "guardedBoundDb": 14.46105120989337
+          "guardedBoundDb": 10.07141216223003
         },
         {
           "target": [
@@ -59,8 +61,8 @@
             0,
             0
           ],
-          "boundDb": 91.02672504013017,
-          "alpha": 0.00019509259108314208,
+          "boundDb": 88.21106389377053,
+          "alpha": 0.00026979165127464665,
           "guardedBoundDb": 18
         }
       ]
@@ -78,6 +80,8 @@
       ],
       "over18": 0,
       "over24": 0,
+      "guardedCenter": 0,
+      "centerFullBandBound": 15.54351490486636,
       "allReferencePeak": 92.83160566406917,
       "atHz": 20,
       "reference": [
@@ -93,7 +97,7 @@
       "sampleErrorSOS": 0.00018679979037537864,
       "sampleErrorTPT": 0.000001932724619720421,
       "peakOut": 427.6555480957031,
-      "guardedPeakOut": 0.024842356471610812,
+      "guardedPeakOut": 0.05834217369556427,
       "guards": [
         {
           "target": [
@@ -106,9 +110,9 @@
             10,
             10
           ],
-          "boundDb": 27.11656721316658,
-          "alpha": 0.320119177371091,
-          "guardedBoundDb": 18
+          "boundDb": 15.54351490486636,
+          "alpha": 1,
+          "guardedBoundDb": 15.54351490486636
         },
         {
           "target": [
@@ -121,8 +125,8 @@
             0,
             0
           ],
-          "boundDb": 183.7687727356902,
-          "alpha": 4.499105629619865e-9,
+          "boundDb": 98.58872560590089,
+          "alpha": 0.00008168337148895656,
           "guardedBoundDb": 18
         }
       ]
@@ -140,6 +144,8 @@
       ],
       "over18": 0,
       "over24": 0,
+      "guardedCenter": 0,
+      "centerFullBandBound": 13.042832759593107,
       "allReferencePeak": 92.92686853556972,
       "atHz": 20,
       "reference": [
@@ -155,7 +161,7 @@
       "sampleErrorSOS": 0.00020411346061177297,
       "sampleErrorTPT": 0.000005131125404079284,
       "peakOut": 430.895751953125,
-      "guardedPeakOut": 0.011157524413970069,
+      "guardedPeakOut": 0.04348466917872429,
       "guards": [
         {
           "target": [
@@ -168,9 +174,9 @@
             10,
             10
           ],
-          "boundDb": 46.10074944516363,
-          "alpha": 0.03456879396306633,
-          "guardedBoundDb": 18
+          "boundDb": 13.042811189718948,
+          "alpha": 1,
+          "guardedBoundDb": 13.042811189718948
         },
         {
           "target": [
@@ -183,8 +189,8 @@
             0,
             0
           ],
-          "boundDb": 183.76877227397955,
-          "alpha": 4.4991058687761406e-9,
+          "boundDb": 98.58872560590089,
+          "alpha": 0.00008168337148895656,
           "guardedBoundDb": 18
         }
       ]

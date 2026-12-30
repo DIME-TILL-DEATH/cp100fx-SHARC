@@ -6,7 +6,7 @@ Standalone host research only. Run `node research.js` (no dependencies). The num
 
 Sources:
 - https://www.pedalboard.org/images/archiv/vintage_amps/Marshall-JCM800-Lead-Mstvol-100W-2203_%28schematics%29.pdf (2203 STD, C10/11/12, VR3/4/5)
-- https://bench.swellamps.com/filters/fender-ab763/ (Blackface TMB)
+- https://schematicheaven.net/fenderamps/twin_reverb_ab763_schem.pdf and https://bench.swellamps.com/filters/fender-ab763/ (Blackface TMB; 120 pF is bright capacitor, not the 250 pF treble capacitor)
 - https://cdn.imagearchive.com/boogieforum/data/attach/6/6870-Mark-IIC-Schematic-FINAL-1-.pdf (community traced IIC+, C3/4/5, R5, 250k/250k/10k controls; switches fixed off)
 - https://faustlibraries.grame.fr/libs/tonestacks/ (prior art only, not copied)
 
@@ -20,7 +20,7 @@ Relative cascade uses three sections: target numerator/reference numerator; pair
 
 ## Experimental boost guard
 
-The product of exact per-section peak magnitudes provides a conservative continuous-frequency bound for the ideal cascade. For each section, the magnitude squared is a ratio of quadratics in squared frequency; evaluate DC, infinity and positive stationary points. Blend with unity: Hsafe = (1-alpha)+alpha*Hrelative, alpha = min(1,(10^(18/20)-1)/(bound-1)) when bound exceeds the limit. The triangle inequality bounds the ideal response by +18 dB; this is a conservative global mix, not frequency-selective regularization or an audio peak limiter. Large boosts can therefore reduce intended correction across all frequencies. Tested at center-worst and global-worst reference/target pairs only. Floating-point errors and internal headroom still need qualification. Scale the cascade input by alpha in production rather than amplifying first. At equal settings or None, use exact bypass. No dynamic transitions implemented.
+The product of exact per-section peak magnitudes provides a conservative continuous-frequency fallback for the ideal cascade. Tighten this bound on the full cascade: multiply the magnitude-squared polynomials, transform x=w^2=t/(1-t) to Bernstein coefficients, and use rational Bernstein coefficient ratios with positive denominator coefficients as upper bounds. Subdivide by de Casteljau until the bound is within 1e-5 relative of evaluated lower bound, or use the conservative fallback. A 1e-6 amplitude margin is added to the tight bound. This is a numerical ideal-model bound, not a formal interval-arithmetic proof. Blend with unity: Hsafe = (1-alpha)+alpha*Hrelative, alpha = min(1,(10^(18/20)-1)/(bound-1)) when bound exceeds the limit. The triangle inequality bounds the ideal response by +18 dB; this is a conservative global mix, not frequency-selective regularization or an audio peak limiter. Large boosts can therefore reduce intended correction across all frequencies. Tested bound against all center-reference frequency grids and applied to selected center-worst and global-worst reference/target pairs. GuardedCenter reports the number of center-reference targets affected, including DC and Nyquist. Floating-point errors and internal headroom still need qualification. Scale the cascade input by alpha in production rather than amplifying first. At equal settings or None, use exact bypass. No dynamic transitions implemented.
 
 ## Gain
 
