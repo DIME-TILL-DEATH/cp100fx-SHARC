@@ -11,7 +11,7 @@ Owner decision: one compile/run per optimization pass for all integrated algorit
 
 ## Scope / cases
 
-The suite calls the production `cp100fx_dsp_ops_t` operations, not the former standalone APIs. Only one effect instance at a time; compact FX use the production SRAM allocator. Gate/NAM/IR use the actual fixed framework contexts. No slot menu expansion; Master EQ and RF stereo rows are research/diagnostic.
+The suite calls the production `cp100fx_dsp_ops_t` operations, not the former standalone APIs. Only one effect is processed at a time; compact FX use the production SRAM allocator. Fixed NAM/IR backing arrays remain reserved as in the production MAP; state_words describes the typed context only, not those external backing arrays. Gate/NAM/IR use the actual fixed framework contexts. No slot menu expansion; Master EQ and RF stereo rows are research/diagnostic.
 
 | Module ID | Variants | Shapes |
 |---|---|---|
@@ -45,7 +45,7 @@ Every phase reports min/max, index of max, 64-bit total split into two words (me
 
 ## Report layout v1
 
-17 header words, 108 words per row: 12 row metadata words and 6 × 16 phase words. See `source/bench/dsp_bench.h`. Every field is 32 bits; peak_bits is IEEE float32 bit representation, other words unsigned. Header clock_kind=1 target EMUCLK, 0 host fake. Export only g_dsp_bench_words words, not the unused capacity. Decode with `python tools/decode_dsp_bench.py dump.txt --csv result.csv` (whitespace-separated hexadecimal 32-bit words, no address columns), or `--binary-le` for explicitly little-endian 32-bit binary. CSV contains one row per case/phase, including baseline comparison keys. A debugger dump with address/ASCII columns must first be converted to the documented word stream, not guessed by the decoder.
+17 header words, 108 words per row: 12 row metadata words and 6 × 16 phase words. See `source/bench/dsp_bench.h`. Every field is 32 bits; peak_bits is IEEE float32 bit representation, other words unsigned. Header clock_kind=1 target EMUCLK, 0 host fake. Export only g_dsp_bench_words words, not the unused capacity. Decode with `python tools/decode_dsp_bench.py dump.txt --csv result.csv` (whitespace-separated hexadecimal 32-bit words, no address columns), or `--binary-le` for explicitly little-endian 32-bit binary. CSV contains one row per case/phase, including baseline comparison keys. Save the first complete target report with `python tools/decode_dsp_bench.py baseline.txt --csv baseline.csv > baseline.json`. For later passes run `python tools/decode_dsp_bench.py pass1.txt --baseline baseline.json --delta-csv delta.csv > pass1.json`. The comparator rejects incomplete/flagged or fake-clock reports, different clock/MODE1/PMCTL, fixture or case/phase/block sets. It reports max/mean/size/setter deltas, hash and call changes, and percentage of the block budget. It does not certify numerical parity or impose an arbitrary tolerance; inspect all positive peak deltas and changed hashes alongside the actual regression tests and MAP. A debugger dump with address/ASCII columns must first be converted to the documented word stream, not guessed by the decoder.
 
 ## Verification and limitations
 

@@ -67,6 +67,7 @@ static unsigned int mode1(void) {return 0u;}
 static dsp_bench_report_t host_report;
 #else
 #include <Cdef21489.h>
+#include <def21489.h>
 #include <sysreg.h>
 #include "../memory/sdram_pool.h"
 #include "../modules/nam/nam.h"
@@ -219,12 +220,17 @@ static void record_sample(dsp_bench_phase_t *s,float x)
     if(a>1.f)++s->clips;
 }
 static const unsigned int phase_blocks[DSP_BENCH_PHASES]={256u,1024u,256u,32u,16u,128u};
+/* Match the production chain's even-word alignment for the paired NAM kernel. */
+#pragma align _LONG
+static float bench_left[FRAMES];
+#pragma align _LONG
+static float bench_right[FRAMES];
 
 static int run_phases(const bench_case_t *c,void *ctx,dsp_bench_row_t *row,unsigned int budget)
 {
     const cp100fx_dsp_ops_t *ops=c->ops;
     unsigned int p,n,i,seq=0u,prior=0u,have_prior=0u,begin,dt,before;
-    float left[FRAMES],right[FRAMES];
+    float *left=bench_left,*right=bench_right;
     cp100fx_dsp_block_t b={left,ops->channels==CP100FX_DSP_MONO?0:right,FRAMES};
     for(p=0u;p<DSP_BENCH_PHASES;++p){
         dsp_bench_phase_t *s=&row->phase[p];
@@ -299,13 +305,13 @@ static void run_case(const bench_case_t *c,void *fixed)
 {
     dsp_bench_row_t row={0};
     const cp100fx_dsp_ops_t *ops=c->ops;
-    unsigned int begin,before;
+    unsigned int begin,before=mode1();
     int ok;
     void *ctx=fixed?fixed:cp100fx_fx_pool_allocate(1u,ops->storage_size);
     row.module=c->module;row.channels=ops->channels;row.variant=c->variant;
     row.state_words=(unsigned int)((ops->storage_size+sizeof(float)-1u)/sizeof(float));
     if(!ctx){row.flags|=DSP_BENCH_ERR_SETUP;goto done;}
-    before=mode1();
+    /* Record any MODE1 change across all setup and processing paths. */
 #ifndef CP100FX_DSP_BENCH_HOST
     if(c->module==DSP_BENCH_NAM){
         begin=ticks();ok=prepare_nam(ctx,&row);row.init_ticks=ticks()-begin;
@@ -333,6 +339,7 @@ static void run_case(const bench_case_t *c,void *fixed)
     }
 #endif
 done:
+    if(mode1()!=before)row.flags|=DSP_BENCH_ERR_MODE1;
     /* MODE1 corruption is fatal to the run; do not touch/reuse context. */
     if(ctx&&!fixed&&!(row.flags&DSP_BENCH_ERR_MODE1))
         (void)cp100fx_fx_pool_release(1u);

@@ -14,6 +14,8 @@ on:
       - 'sharc-cces/.project'
       - 'sharc-cces/memory.ldf'
       - 'tools/check_memory.py'
+      - 'tools/decode_dsp_bench.py'
+      - 'tools/test_decode_dsp_bench.py'
       - 'sharc-cces/tests/**'
       - 'sharc-cces/source/control/**'
       - '.github/workflows/effect-library.yml'
@@ -25,6 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: python3 tools/test_decode_dsp_bench.py
       - run: make -C effect-library test
       - run: make -C effect-library sanitize
       - run: make -C sharc-cces/tests/fx test

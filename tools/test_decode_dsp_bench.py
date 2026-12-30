@@ -1,0 +1,42 @@
+import unittest
+from decode_dsp_bench import decode, compare, PHASES
+
+def fixture(ticks=10, clock=1, pmctl=16):
+    # one case, six phases; deliberately minimal synthetic decoder fixture
+    header = [0x44534231,1,2,17,108,96,1,1,400000000,262144,pmctl,0,32,48828,1,0,clock]
+    row = [1,1,0,64,0,1,1,1,1,0,0,0]
+    phase = [2,2,2,ticks,ticks,0,2*ticks,0,0,0,123,0x3f000000,0,0,0,0]
+    return header + row + phase * len(PHASES)
+
+class DecodeTests(unittest.TestCase):
+    def report(self, words):
+        h, r = decode(words)
+        return {"header": h, "rows": r}
+
+    def test_decode(self):
+        h, r = decode(fixture())
+        self.assertEqual(h["rows_written"], 1)
+        self.assertEqual(len(r), 6)
+        self.assertEqual(r[0]["mean_ticks"], 10)
+        self.assertEqual(r[0]["peak"], .5)
+
+    def test_word_count(self):
+        with self.assertRaises(ValueError):
+            decode(fixture()[:-1])
+
+    def test_comparison(self):
+        delta = compare(self.report(fixture()), self.report(fixture(8)))
+        self.assertEqual(len(delta), 6)
+        self.assertEqual(delta[0]["max_delta_ticks"], -2)
+        self.assertAlmostEqual(delta[0]["max_delta_pct"], -20)
+        self.assertFalse(delta[0]["hash_changed"])
+
+    def test_reject_incompatible(self):
+        for other in (fixture(clock=0), fixture(pmctl=17)):
+            with self.assertRaises(ValueError):
+                compare(self.report(fixture()), self.report(other))
+        with self.assertRaises(ValueError):
+            compare(self.report(fixture(clock=0)), self.report(fixture(clock=0)))
+
+if __name__ == "__main__":
+    unittest.main()
