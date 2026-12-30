@@ -9,3 +9,5 @@ CCES 2.12.1, project cp100fx_sharc, ADSP-21489. Import Existing Project в sharc
 Host regressions from root: `mingw32-make -C sharc-cces/tests/nam test`, `mingw32-make -C sharc-cces/tests/nam sanitize-ubsan` (GNU Make, sh, GCC, Python 3). Retain reference, converter/packer, memory, comparison and audio performance tests. [Sources](source/modules/nam/README.md), [GPL notices](../THIRD_PARTY_NOTICES.md). Host utilities: [tools/](../tools/README.md). Host tests do not validate target timing.
 
 **DSP TestBench:** choose the checked-in `TestBench` configuration, Clean/Build, load `TestBench/cp100fx_sharc_bench.dxe` standalone. No macro edits, no LDR output. Normal Debug/Release unchanged. See [run and report export](../docs/dsp-testbench.md). CLASSIC-only Preamp and Power Amp are native source modules but excluded from current target builds; do not optimize them.
+
+CCES source roots are strictly `source` and `system` in all configurations. A local `effect-library`, venv or other project-root directory is not a target source. If stale generated makefiles still mention it, remove only the generated build directory and rebuild; no Python include paths needed.

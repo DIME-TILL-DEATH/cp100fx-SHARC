@@ -4,8 +4,8 @@
 static void init_voice(fx_early_reflections_voice *v,unsigned mix,unsigned size,
                        unsigned enabled,unsigned tails,float dry)
 {
-    memset(v,0,sizeof *v);legacy_er_set_size(&v->dsp,(uint8_t)size);
-    v->wet=v->target_wet=legacy_early_wet((uint8_t)mix);v->target_dry=legacy_rv_dry(mix);
+    memset(v,0,sizeof *v);legacy_er_set_size(&v->dsp,(fx_u8)size);
+    v->wet=v->target_wet=legacy_early_wet((fx_u8)mix);v->target_dry=legacy_rv_dry(mix);
     fx_tail_init(&v->tail);v->tail.enabled=enabled;v->tail.tails=tails;v->tail.dry=dry;
 }
 void fx_early_reflections_reset(fx_early_reflections *s)
@@ -33,7 +33,7 @@ int fx_early_reflections_set(fx_early_reflections *s,unsigned p,unsigned value)
     }
     if(value>127)return 0;
     if(p==0){
-        s->mix=value;v->target_wet=legacy_early_wet((uint8_t)value);
+        s->mix=value;v->target_wet=legacy_early_wet((fx_u8)value);
         v->target_dry=legacy_rv_dry(value);return 1;
     }
     if(p==1){

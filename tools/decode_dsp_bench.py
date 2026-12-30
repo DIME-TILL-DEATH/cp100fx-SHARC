@@ -10,7 +10,7 @@ HEADER = "magic version status header_words row_words capacity rows_written expe
 ROW = "module channels variant state_words flags init_ticks reset_ticks enable_ticks disable_ticks fixture_crc jobs misses".split()
 PHASE = "blocks calls changed min_ticks max_ticks max_at sum_low sum_high over_budget setter_max_ticks hash peak_bits clips nonfinite mode1_failures late_pace".split()
 PHASES = ["warm", "dense", "silence", "change", "release", "off"]
-MODULES = ["", "EQ", "Master EQ", "Chorus", "Flanger", "Phaser", "Tremolo", "Resonance Filter", "Gate", "NAM", "IR", "Compressor"]
+MODULES = ["", "EQ", "Master EQ", "Chorus", "Flanger", "Phaser", "Tremolo", "Resonance Filter", "Gate", "NAM", "IR", "Compressor", "Early Reflections"]
 
 def decode(words):
     if len(words) < len(HEADER):

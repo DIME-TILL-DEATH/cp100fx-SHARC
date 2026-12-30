@@ -56,7 +56,7 @@ static void isolation(void)
     RESET(&b);RESET(&c);
     assert(PROCESS(&a,block(0,r,N))<0);
 }
-#if defined(FX_TEST_DELAY) || defined(FX_TEST_REVERB) || defined(FX_TEST_EARLY_REFLECTIONS)
+#if defined(FX_TEST_DELAY) || defined(FX_TEST_REVERB)
 static unsigned impulse(unsigned blocks)
 {
     unsigned hits=0;
@@ -89,10 +89,6 @@ static void tails(void)
     assert(SET(&a,1,2));assert(!SET(&a,3,100));
     assert(SET(&a,FX_TAILS,0));(void)impulse(4);
     assert(SET(&a,3,100));(void)impulse(4);
-#else
-    assert(SET(&a,1,100));assert(!SET(&a,1,90));
-    assert(SET(&a,FX_TAILS,0));(void)impulse(4);
-    assert(SET(&a,1,90));(void)impulse(4);
 #endif
     assert(SET(&a,FX_TAILS,0)&&SET(&a,FX_ENABLE,0));
     (void)impulse(4);
@@ -137,7 +133,7 @@ static void modes(void)
 int main(void)
 {
     isolation();
-#if defined(FX_TEST_DELAY) || defined(FX_TEST_REVERB) || defined(FX_TEST_EARLY_REFLECTIONS)
+#if defined(FX_TEST_DELAY) || defined(FX_TEST_REVERB)
     tails();
 #endif
 #ifdef FX_TEST_DELAY

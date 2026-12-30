@@ -13,6 +13,7 @@
 #include "../modules/resonance_filter/resonance_filter.h"
 #include "../modules/gate/gate.h"
 #include "../modules/compressor/compressor.h"
+#include "../modules/early_reflections/early_reflections.h"
 #include <float.h>
 #include <stddef.h>
 #include <string.h>
@@ -51,6 +52,9 @@ static const bench_case_t cases[] = {
     PAIR(DSP_BENCH_RF,resonance_filter,8),
     {DSP_BENCH_GATE,0,&cp100fx_gate},
     PAIR(DSP_BENCH_COMPRESSOR,compressor,0),
+    STEREO(DSP_BENCH_ER,early_reflections,0),
+    STEREO(DSP_BENCH_ER,early_reflections,1),
+    STEREO(DSP_BENCH_ER,early_reflections,2),
 };
 #undef PAIR
 #undef MONO
@@ -67,6 +71,7 @@ static unsigned int fake_clock;
 static unsigned int ticks(void) {return ++fake_clock;}
 static unsigned int mode1(void) {return 0u;}
 static dsp_bench_report_t host_report;
+static float host_er_rings[CP100FX_ER_EXTERNAL_WORDS];
 #else
 #include <Cdef21489.h>
 #include <def21489.h>
@@ -176,6 +181,9 @@ static int configure(const bench_case_t *c,void *ctx)
         return LOCAL(0u,64u)&&LOCAL(1u,v%3u)&&LOCAL(2u,v<7u?0u:v-6u)&&
             LOCAL(3u,96u)&&LOCAL(4u,32u)&&LOCAL(5u,32u)&&LOCAL(6u,32u)&&
             LOCAL(7u,32u)&&LOCAL(10u,32u)&&LOCAL(11u,64u)&&LOCAL(12u,v<7u?v:0u);
+    case DSP_BENCH_ER:
+        return LOCAL(0u,96u)&&LOCAL(1u,v==0u?0u:v==1u?48u:127u)&&
+            param(c,ctx,CP100FX_DSP_PARAM_FX_TAILS,v!=0u);
     case DSP_BENCH_COMPRESSOR:
         return LOCAL(0u,32u)&&LOCAL(1u,64u)&&LOCAL(2u,0u)&&LOCAL(3u,10u)&&LOCAL(4u,32u);
     case DSP_BENCH_GATE:
@@ -196,6 +204,9 @@ static int change(const bench_case_t *c,void *ctx,unsigned int n)
     case DSP_BENCH_PHASER:return LOCAL(2u,odd?64u:48u);
     case DSP_BENCH_TREMOLO:return LOCAL(2u,odd?64u:48u);
     case DSP_BENCH_RF:return LOCAL(6u,odd?32u:24u);
+    case DSP_BENCH_ER:
+        if(c->variant==1u&&n==0u)return LOCAL(1u,96u);
+        return LOCAL(0u,odd?96u:80u);
     case DSP_BENCH_COMPRESSOR:return LOCAL(1u,odd?64u:32u);
     case DSP_BENCH_GATE:return param(c,ctx,CP100FX_DSP_PARAM_DECAY,odd?8u:12u);
     case DSP_BENCH_NAM:return param(c,ctx,CP100FX_DSP_PARAM_MONITOR,odd?0u:1u);
@@ -240,13 +251,17 @@ static int run_phases(const bench_case_t *c,void *ctx,dsp_bench_row_t *row,unsig
     for(p=0u;p<DSP_BENCH_PHASES;++p){
         dsp_bench_phase_t *s=&row->phase[p];
         s->hash=2166136261u;
+        unsigned int blocks=(c->module==DSP_BENCH_ER&&c->variant==2u&&p==DSP_BENCH_RELEASE)?8192u:phase_blocks[p];
         if(p==DSP_BENCH_WARM||p==DSP_BENCH_RELEASE){
-            int ok;
-            begin=ticks();ok=param(c,ctx,CP100FX_DSP_PARAM_ENABLE,p==DSP_BENCH_WARM);dt=ticks()-begin;
+            int ok=1;
+            begin=ticks();
+            if(c->module==DSP_BENCH_ER&&c->variant==1u&&p==DSP_BENCH_RELEASE)
+                ok=param(c,ctx,CP100FX_DSP_PARAM_FX_TAILS,0u);
+            ok=ok&&param(c,ctx,CP100FX_DSP_PARAM_ENABLE,p==DSP_BENCH_WARM);dt=ticks()-begin;
             if(p==DSP_BENCH_WARM)row->enable_ticks=dt;else row->disable_ticks=dt;
             if(!ok){row->flags|=DSP_BENCH_ERR_PARAM;return 0;}
         }
-        for(n=0u;n<phase_blocks[p];++n,++seq){
+        for(n=0u;n<blocks;++n,++seq){
             int result=0,called=0;
             if(p==DSP_BENCH_CHANGE){
                 int ok;
@@ -255,9 +270,9 @@ static int run_phases(const bench_case_t *c,void *ctx,dsp_bench_row_t *row,unsig
                 if(!ok){row->flags|=DSP_BENCH_ERR_PARAM;return 0;}
             }
             for(i=0u;i<FRAMES;++i){
-                left[i]=p==DSP_BENCH_SILENCE?0.f:sample(seq*64u+i);
+                left[i]=(p==DSP_BENCH_SILENCE||(c->module==DSP_BENCH_ER&&p==DSP_BENCH_RELEASE))?0.f:sample(seq*64u+i);
                 right[i]=ops->channels==CP100FX_DSP_MONO_STEREO?left[i]:
-                    p==DSP_BENCH_SILENCE?0.f:sample(seq*64u+i+32u);
+                    (p==DSP_BENCH_SILENCE||(c->module==DSP_BENCH_ER&&p==DSP_BENCH_RELEASE))?0.f:sample(seq*64u+i+32u);
             }
 #ifndef CP100FX_DSP_BENCH_HOST
             /* Real FIRA is asynchronous. Let one nominal hardware period
@@ -316,6 +331,16 @@ static void run_case(const bench_case_t *c,void *fixed)
     row.module=c->module;row.channels=ops->channels;row.variant=c->variant;
     row.state_words=(unsigned int)((ops->storage_size+sizeof(float)-1u)/sizeof(float));
     if(!ctx){row.flags|=DSP_BENCH_ERR_SETUP;goto done;}
+    if(c->module==DSP_BENCH_ER){
+        float *rings;
+#ifdef CP100FX_DSP_BENCH_HOST
+        rings=host_er_rings;
+#else
+        rings=cp100fx_sdram_pool_allocate(0x4552424eu,CP100FX_ER_EXTERNAL_WORDS);
+#endif
+        if(!cp100fx_er_bind(ctx,rings,CP100FX_ER_EXTERNAL_WORDS)){row.flags|=DSP_BENCH_ERR_SETUP;goto done;}
+        row.state_words+=CP100FX_ER_EXTERNAL_WORDS;
+    }
     /* Record any MODE1 change across all setup and processing paths. */
 #ifndef CP100FX_DSP_BENCH_HOST
     if(c->module==DSP_BENCH_NAM){
@@ -346,8 +371,12 @@ static void run_case(const bench_case_t *c,void *fixed)
 done:
     if(mode1()!=before)row.flags|=DSP_BENCH_ERR_MODE1;
     /* MODE1 corruption is fatal to the run; do not touch/reuse context. */
-    if(ctx&&!fixed&&!(row.flags&DSP_BENCH_ERR_MODE1))
+    if(ctx&&!fixed&&!(row.flags&DSP_BENCH_ERR_MODE1)){
+#ifndef CP100FX_DSP_BENCH_HOST
+        if(c->module==DSP_BENCH_ER)(void)cp100fx_sdram_pool_release(0x4552424eu);
+#endif
         (void)cp100fx_fx_pool_release(1u);
+    }
     g_dsp_bench_report->rows[g_dsp_bench_report->rows_written]=row;
     if(row.flags)++g_dsp_bench_report->failed_rows;
     ++g_dsp_bench_report->rows_written; /* publish only a complete row */

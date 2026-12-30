@@ -10,8 +10,8 @@ MODULES := $(addprefix $(BUILD)/test_,$(NAMES))
 HEADERS := $(wildcard $(REF)/*.h $(REF)/kernels/*.h $(COMMON_DIR)/*.h $(SRC)/modules/*.h $(SRC)/modules/*/*.h $(SRC)/dsp/*.h $(SRC)/memory/*.h)
 COMMON := $(COMMON_DIR)/legacy_dsp_utils.c
 .PHONY: test word-test sanitize clean
-test: $(MODULES) $(BUILD)/test_chain $(BUILD)/test_pool $(BUILD)/test_pool_baked $(BUILD)/test_bench
-	@set -e; for t in $(MODULES) $(BUILD)/test_chain $(BUILD)/test_pool $(BUILD)/test_pool_baked $(BUILD)/test_bench; do $$t; done
+test: $(MODULES) $(BUILD)/test_chain $(BUILD)/test_pool $(BUILD)/test_pool_baked $(BUILD)/test_bench $(BUILD)/test_early_reflections
+	@set -e; for t in $(MODULES) $(BUILD)/test_chain $(BUILD)/test_pool $(BUILD)/test_pool_baked $(BUILD)/test_bench $(BUILD)/test_early_reflections; do $$t; done
 word-test:
 	$(MAKE) BUILD=build-word CFLAGS="$(CFLAGS) -DFX_WORD_ADDRESS=1" test
 sanitize:
@@ -30,7 +30,11 @@ FX_SOURCES := $(foreach name,$(filter-out preamp power_amp,$(NAMES)),$(SRC)/modu
 $(BUILD)/test_chain: test_chain.c $(SRC)/dsp/dsp_chain.c $(SRC)/audio/audio.c $(SRC)/memory/fx_pool.c $(FX_SOURCES) $(COMMON) $(HEADERS)
 	@mkdir -p $(@D)
 	$(CC) $(STRICT) $(CFLAGS) $(filter %.c,$^) -lm -o $@
-$(BUILD)/test_bench: test_bench.c $(SRC)/bench/dsp_bench.c $(SRC)/bench/dsp_bench.h $(SRC)/modules/gate/gate.c $(SRC)/memory/fx_pool.c $(FX_SOURCES) $(COMMON) $(HEADERS)
+ER_SOURCES := $(SRC)/modules/early_reflections/early_reflections.c $(SRC)/modules/early_reflections/er_kernel.c $(SRC)/modules/early_reflections/legacy_time_common.c
+$(BUILD)/test_early_reflections: test_early_reflections.c $(ER_SOURCES) $(REF)/fx_early_reflections.c $(REF)/kernels/legacy_early_reflections.c $(COMMON) $(HEADERS)
+	@mkdir -p $(@D)
+	$(CC) $(STRICT) $(CFLAGS) $(filter %.c,$^) -lm -o $@
+$(BUILD)/test_bench: test_bench.c $(SRC)/bench/dsp_bench.c $(SRC)/bench/dsp_bench.h $(SRC)/modules/gate/gate.c $(SRC)/memory/fx_pool.c $(FX_SOURCES) $(ER_SOURCES) $(COMMON) $(HEADERS)
 	@mkdir -p $(@D)
 	$(CC) $(STRICT) $(CFLAGS) -DCP100FX_DSP_BENCH=1 -DCP100FX_DSP_BENCH_HOST=1 $(filter %.c,$^) -lm -o $@
 $(BUILD)/test_pool: test_pool.c $(SRC)/memory/fx_pool.c $(SRC)/memory/fx_pool.h

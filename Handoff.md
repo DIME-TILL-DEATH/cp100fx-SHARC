@@ -1,7 +1,8 @@
 # Handoff — feature/native-dsp-effects
 
-Owner requested native effect migration, a ready-to-build unified target benchmark, and removal of Cabinet/Presence/Output. Base dev `094962c`.
+Owner requested native effect migration and ready-to-build multi-module target benchmark. Base dev `094962c`.
 
-- Native Compressor now joins the batch; Preamp and Power Amp moved to native CLASSIC-only modules, excluded from current CCES A2-Full/TestBench source entries and optimization, retained host parity/bank tests. No DSP3/menu changes. Only Delay/Early Reflections/Reverb remain in the independent library. Spring/Tone Stack branches unchanged.
-- Checked-in CCES configuration **TestBench** (Release-derived, separate DXE, no LDR), 62 target cases. See [DSP TestBench](docs/dsp-testbench.md). No manual macros or compiler settings.
-- Next: verify host CI, CCES Clean/Build TestBench and MAP, run and export flat report. No target build/timing claims. Save baseline before optimization; full combined ISR qualification pending.
+- Fixed CCES source roots (only source/system), because owner's first TestBench build picked up a local obsolete effect-library Python venv. No Python headers needed. TestBench stays Release-derived, separate DXE, no LDR.
+- Early Reflections native stereo, external two-ring owner and SRAM metadata, preserved dual-voice tails; added three benchmark cases and host reference test. Compressor in batch; Preamp/Power Amp CLASSIC-only, not optimized. Only Delay/Reverb remain standalone. No DSP3 or graph changes.
+- 65 target rows, full dump 7037 32-bit words. Use pointer value and actual g_dsp_bench_words; see [TestBench](docs/dsp-testbench.md).
+- Next: CI, owner CCES Clean/Build and MAP, run/export baseline; no target timing or successful build claim. Spring/Tone Stack branches untouched.

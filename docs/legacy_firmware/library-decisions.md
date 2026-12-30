@@ -9,4 +9,6 @@
 
 - Owner decision: retain technical findings in this directory and the maintained effect library only; delete obsolete research and rejected integration branches without archival tags. Historical source/test names are not dependencies. Current dev CI [CI dev run 51956459558](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/actions/runs/51956459558) (commit d261f4d) completed SUCCESS; host only.
 
-- Owner decision: Compressor, Preamp and Power Amp moved to native framework modules. Compressor joins batch performance optimization. Preamp and Power Amp are CLASSIC-only and require no performance optimization; preserve the reconstructed algorithms and all original Power Amp bank words. Host regression retained; no A2-Full admission or DSP3 mapping. Only Delay, Early Reflections and Reverb remain in the standalone library.
+- Owner decision: Compressor, Preamp and Power Amp moved to native framework modules. Compressor joins batch performance optimization. Preamp and Power Amp are CLASSIC-only and require no performance optimization; preserve the reconstructed algorithms and all original Power Amp bank words. Host regression retained; no A2-Full admission or DSP3 mapping. Only Delay and Reverb remain in the standalone library.
+
+- Early Reflections moved to native stereo spatial ops, preserving the dual-voice/tail algorithm. TestBench uses two externally allocated rings, SRAM metadata; no production graph or memory admission decision yet.

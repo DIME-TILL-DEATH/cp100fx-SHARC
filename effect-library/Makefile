@@ -3,7 +3,7 @@ AR ?= ar
 CFLAGS ?= -O2 -g
 STRICT := -std=c99 -Wall -Wextra -Werror -pedantic -ffp-contract=off -fno-fast-math
 BUILD ?= build
-MODULES := delay early_reflections reverb
+MODULES := delay reverb
 SRC := $(sort $(wildcard fx_*.c) $(wildcard kernels/*.c))
 OBJ := $(patsubst %.c,$(BUILD)/%.o,$(SRC))
 HEADERS := $(wildcard *.h kernels/*.h)
@@ -24,7 +24,5 @@ clean:
 	rm -rf build build-sanitize
 $(BUILD)/test_delay: tests/test_module.c $(BUILD)/fx_delay.o $(BUILD)/kernels/legacy_delay.o $(BUILD)/kernels/legacy_dsp_utils.o $(BUILD)/fx_delay_xfade.o $(BUILD)/kernels/legacy_time_common.o $(HEADERS)
 	$(CC) $(STRICT) $(CFLAGS) -I. -DFX_TEST_MODULE=delay -DFX_TEST_HEADER='"fx_delay.h"' -DFX_TEST_DELAY=1 $< $(BUILD)/fx_delay.o $(BUILD)/kernels/legacy_delay.o $(BUILD)/kernels/legacy_dsp_utils.o $(BUILD)/fx_delay_xfade.o $(BUILD)/kernels/legacy_time_common.o $(LDFLAGS) -lm -o $@
-$(BUILD)/test_early_reflections: tests/test_module.c $(BUILD)/fx_early_reflections.o $(BUILD)/kernels/legacy_early_reflections.o $(BUILD)/kernels/legacy_dsp_utils.o $(BUILD)/kernels/legacy_time_common.o $(HEADERS)
-	$(CC) $(STRICT) $(CFLAGS) -I. -DFX_TEST_MODULE=early_reflections -DFX_TEST_HEADER='"fx_early_reflections.h"' -DFX_TEST_EARLY_REFLECTIONS=1 $< $(BUILD)/fx_early_reflections.o $(BUILD)/kernels/legacy_early_reflections.o $(BUILD)/kernels/legacy_dsp_utils.o $(BUILD)/kernels/legacy_time_common.o $(LDFLAGS) -lm -o $@
 $(BUILD)/test_reverb: tests/test_module.c $(BUILD)/fx_reverb.o $(BUILD)/kernels/legacy_reverb.o $(BUILD)/kernels/legacy_dsp_utils.o $(BUILD)/kernels/legacy_time_common.o $(HEADERS)
 	$(CC) $(STRICT) $(CFLAGS) -I. -DFX_TEST_MODULE=reverb -DFX_TEST_HEADER='"fx_reverb.h"' -DFX_TEST_REVERB=1 $< $(BUILD)/fx_reverb.o $(BUILD)/kernels/legacy_reverb.o $(BUILD)/kernels/legacy_dsp_utils.o $(BUILD)/kernels/legacy_time_common.o $(LDFLAGS) -lm -o $@
