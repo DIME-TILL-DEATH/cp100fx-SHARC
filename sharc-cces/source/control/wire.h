@@ -60,10 +60,20 @@ static inline int wire_type_allowed(unsigned int slot, unsigned int type)
 #define WIRE_READ 0x80u
 #define WIRE_METER_BASE 0x20u
 /* DSP3: profile-local slots, U16 controls and semantic status. */
+enum {
+	CP100FX_SDRAM_OFF, CP100FX_SDRAM_CHECKING, CP100FX_SDRAM_READY,
+	CP100FX_SDRAM_LAYOUT_ERROR, CP100FX_SDRAM_CLOCK_ERROR,
+	CP100FX_SDRAM_BUSY, CP100FX_SDRAM_CONFIG_ERROR,
+	CP100FX_SDRAM_TIMEOUT, CP100FX_SDRAM_DATA_ERROR
+};
+/* SDRAM status, qualified/available counts in 32-bit words. */
+enum { MEMORY_STATUS = 0, MEMORY_TESTED = 4, MEMORY_AVAILABLE = 8,
+    MEMORY_CLOCK = 12, MEMORY_OFFSET = 16, MEMORY_EXPECTED = 20,
+    MEMORY_OBSERVED = 24, MEMORY_SDSTAT = 28, MEMORY_BYTES = 32 };
 enum { WIRE_MAX_READ_BODY = 32, WIRE_INFO_VALUE = 0x33505344u };
 enum WireSystemParameter {
     WIRE_INFO = 0, WIRE_PRESET_MODE = 1, WIRE_BUDGET = 0x10, WIRE_LOAD = 0x11,
-    WIRE_FAULTS = 0x12
+    WIRE_FAULTS = 0x12, WIRE_MEMORY = 0x13
 };
 enum WireMasterParameter { WIRE_LEVEL = 0, WIRE_EXPRESSION = 1, WIRE_PARAMS = 0x7f };
 enum { MASTER_MAX = 127, MASTER_LEVEL_OFFSET = 0, MASTER_EXPRESSION_OFFSET = 1, MASTER_BYTES = 2 };
@@ -183,6 +193,7 @@ static inline unsigned int wire_length(unsigned int address, unsigned int param)
         if (param == WIRE_PRESET_MODE) return MODE_STATUS_BYTES;
         if (param == WIRE_LOAD) return LOAD_BYTES;
         if (param == WIRE_FAULTS) return FAULT_BYTES;
+        if (param == WIRE_MEMORY) return MEMORY_BYTES;
         if (param >= WIRE_METER_BASE && param < WIRE_METER_BASE + TAP_COUNT)
             return METER_BYTES;
     }

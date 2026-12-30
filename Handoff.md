@@ -1,5 +1,5 @@
-# Handoff — dev
+# Handoff — feature/full-sdram
 
-Активной задачи в dev нет. A2-Full / DSP3 интегрирован с парным STM32 dev.
+Цель: квалификация всех 32 МиБ SDRAM и диагностика через STM32. Ветка от dev; парная STM32 feature/full-sdram. SDRAM config для DEV_BOARD, Debug/Release не изменены. См. [memory](docs/nam/production-memory.md) и [SPI](docs/spi-control.md).
 
-Постоянные решения: [документация](docs/README.md). Оставшаяся приёмка (CCES, MAP, CPU/IR/FIRA, DEV_BOARD/MONO) и следующие этапы: [ROADMAP.md](ROADMAP.md). Новую задачу начинать только по указанию владельца.
+Следующий шаг: host CI, CCES SDRAM build/MAP, маркировка D4, холодный JTAG и SPI boot, SYS.MEMORY и замер времени; MONO квалифицировать отдельно. Не включать production и не переносить горячий DSP в SDRAM до стенда.

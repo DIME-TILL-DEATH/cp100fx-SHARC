@@ -51,6 +51,8 @@ int main(int argc, char **argv)
 	unsigned int j;
 #endif
 	assert(!nam_pipeline_staging());
+	assert(!cp100fx_sdram_cold_words() && !cp100fx_sdram_cold_base());
+	assert(CP100FX_SDRAM_WORDS == 8388608u && CP100FX_SDRAM_NAM_RESERVED == 12800u);
 	assert(!sdclk_hz(0u) && !sdclk_hz(18u | PLL_BYPASS));
 	assert(!sdclk_hz(19u) && !sdclk_hz(18u | APPLY_DIVIDERS));
 	assert(sdclk_hz(8u) == 50000000u);
@@ -164,6 +166,8 @@ int main(int argc, char **argv)
 	p = nam_pipeline_staging();
 	assert(p == nam_workspace.data.image);
 	assert(sizeof(nam_workspace) / sizeof(*p) == 12789u);
+	assert(cp100fx_sdram_report.tested_words == 12789u);
+	assert(!cp100fx_sdram_cold_words() && !cp100fx_sdram_cold_base());
 	for (i = 0u; i < 12789u; ++i)
 		assert(nam_workspace.raw[i] == 0u);
 	assert(nam_pipeline_load(p, NAM_N2P1_WORDS) == 1);

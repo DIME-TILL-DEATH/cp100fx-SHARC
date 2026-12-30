@@ -18,5 +18,11 @@
 #error "Verify MS0 wiring, speed grade and timing before enabling production SDRAM"
 #endif
 #define CP100FX_STAGE_EXTERNAL (CP100FX_SDRAM_TEST || CP100FX_USE_EXTERNAL_SDRAM)
+#ifndef CP100FX_SDRAM_FULL_TEST
+#define CP100FX_SDRAM_FULL_TEST 0
+#endif
+#if CP100FX_SDRAM_FULL_TEST && !CP100FX_STAGE_EXTERNAL
+#error "Full SDRAM test requires an external SDRAM configuration"
+#endif
 
 #endif
