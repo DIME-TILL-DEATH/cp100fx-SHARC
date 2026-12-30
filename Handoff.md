@@ -1,5 +1,5 @@
 # Handoff — feature/tonestack-research
 
 - Isolated Tone Stack/Gain research; no NAM/CCES/SPI integration. Base dev `4b4910a`.
-- Circuit oracle and SOS/TPT fixed-parameter comparisons executed; experimental boost guard documented in [research notes](effect-library/tonestack/README.md).
-- Next: qualify guard and C kernels, parameter transitions, real capture validation and gain fit. No hardware claims.
+- Circuit oracle, fixed-parameter SOS/TPT comparisons, full-band experimental guard and C99 processing fixture verified; see [research notes](effect-library/tonestack/README.md).
+- Next: port circuit/guard preparation to C, qualify extreme references and transitions, obtain real NAM pairs and fit gain, then target cycles. No hardware claims.

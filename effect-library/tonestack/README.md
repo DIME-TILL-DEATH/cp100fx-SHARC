@@ -37,3 +37,18 @@ Use paired identical DI and calibration, same capture architecture and sample ra
 ## Results
 
 See results.json for the executed V8 host run. Values in dB except peakOut (amplitude), p positions are integers 0..20. allReferencePeak is the maximum across all min/max settings at each sampled frequency, not just center; this exposes the need for regularization. Next: continuous/denser verification of the guard, C mono kernels with prepared coefficients and transition tests; obtain matched captures and fit gain, then target measurement. No integration.
+
+## Portable C99 processing experiment
+
+`kernel.c` implements caller-owned mono SOS/TPT prepared snapshots and state, with no division, allocation, or transcendental functions in the audio loop. It accepts analog section coefficients and alpha from the JS design oracle; the circuit solver and guard are NOT yet ported to C. Gain law is independently configurable and prepared outside processing. Alpha=0 is exact dry bypass; caller must select it for None/equal settings and reset before re-enable. No smoothing, preset, concurrency or control parser.
+
+Verified locally with the exact source blob `f5ca4246f47594bd105edf20957560314aeffb2b`:
+
+```sh
+cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -ffp-contract=off -fno-fast-math -DTS_TEST kernel.c -lm -o test
+./test
+cc -std=c99 -O1 -g -Wall -Wextra -Werror -pedantic -ffp-contract=off -fno-fast-math -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie -DTS_TEST kernel.c -lm -o test-sanitize
+./test-sanitize
+```
+
+Both runs: SOS max sine error 0.000134526105 dB; TPT 8.26042241e-07 dB; exact partition invariance (1 vs 32 samples), exact dry bypass, finite sample outputs and gain sanity checks. Test fixture is Mark B/M/T 2/6/8 against capture 5/5/5, four sine frequencies. This does not qualify every C configuration or parameter transition. No target build or cycle measurement. The current kernel is intentionally unoptimized, including generic SOS first-order processing.
