@@ -15,7 +15,7 @@ void fx_preamp_init(fx_preamp *s)
 int fx_preamp_set(fx_preamp *s,unsigned p,unsigned v)
 {
     if(p==FX_ENABLE)return fx_switch_set(&s->sw,v);
-    return p!=2&&v<=127&&legacy_preamp_set(&s->c,p,(uint8_t)v);
+    return p!=2&&v<=127&&legacy_preamp_set(&s->c,p,(fx_u8)v);
 }
 int fx_preamp_process(fx_preamp *s,fx_block b)
 {

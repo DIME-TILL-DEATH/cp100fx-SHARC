@@ -32,6 +32,7 @@ static void input(unsigned block)
 static void set(unsigned p,unsigned v)
 {
     unsigned internal = p == FX_ENABLE ? CP100FX_DSP_PARAM_ENABLE :
+        p == FX_TYPE ? CP100FX_DSP_PARAM_FX_TYPE :
         p == FX_TIME_MS ? CP100FX_DSP_PARAM_FX_TIME_MS :
         p == FX_FREQUENCY_HZ ? CP100FX_DSP_PARAM_FX_FREQUENCY_HZ :
         CP100FX_DSP_PARAM_FX_BASE+p;
@@ -70,6 +71,7 @@ static float mono_input[32], oracle_l[32], oracle_r[32];
 static void mono_set(unsigned p,unsigned v)
 {
     unsigned internal=p==FX_ENABLE?CP100FX_DSP_PARAM_ENABLE:
+        p==FX_TYPE?CP100FX_DSP_PARAM_FX_TYPE:
         p==FX_TIME_MS?CP100FX_DSP_PARAM_FX_TIME_MS:
         p==FX_FREQUENCY_HZ?CP100FX_DSP_PARAM_FX_FREQUENCY_HZ:
         CP100FX_DSP_PARAM_FX_BASE+p;
@@ -95,7 +97,7 @@ static void test_mono(void)
 {
     assert(MONO_MODULE.channels==CP100FX_DSP_MONO);
     assert(MONO_MODULE.type==MODULE.type && MONO_MODULE.storage_size==sizeof(MONO_INSTANCE));
-    if (MODULE.type == CP100FX_FX_TYPE_CHORUS)
+    if (MODULE.type == CP100FX_FX_TYPE_CHORUS || MODULE.type == CP100FX_FX_TYPE_COMPRESSOR)
         assert(sizeof(MONO_INSTANCE)==sizeof(INSTANCE));
     else
         assert(sizeof(MONO_INSTANCE)<sizeof(INSTANCE));
@@ -145,6 +147,33 @@ static void test_mono(void)
            STR(FX_TEST_NAME),sizeof(MONO_INSTANCE),sizeof(INSTANCE));
 }
 
+#ifdef FX_TEST_POWER_AMP
+static void test_banks(void)
+{
+    /* Every original bank, including Flat and type2/3 scaling. */
+    for(unsigned type=0u;type<=22u;++type){
+        assert(MODULE.init(&primary)&&MODULE.reset(&primary));
+        API(_init)(&reference);
+        set(FX_TYPE,type);
+        assert(!MODULE.set_parameter(&primary,CP100FX_DSP_PARAM_FX_TYPE,23u));
+        set(FX_ENABLE,1u);
+        set(FX_TYPE,(type+1u)%23u); /* both reject while active */
+        for(unsigned j=0u;j<40u;++j)tick(j);
+        set(FX_ENABLE,0u);
+        for(unsigned j=0u;j<4u;++j)tick(40u+j);
+        assert(!MODULE.needs_process(&primary));
+        set(FX_TYPE,(type+1u)%23u);
+        set(FX_ENABLE,1u);
+        tick(45u);
+        assert(MONO_MODULE.init(&mono)&&MONO_MODULE.reset(&mono));
+        API(_init)(&mono_oracle);
+        mono_set(FX_TYPE,type);
+        mono_set(FX_ENABLE,1u);
+        for(unsigned j=0u;j<40u;++j)mono_tick(j,32u);
+    }
+    puts("Power Amp: all 23 bank selectors, off-only replacement and mono/stereo parity PASS");
+}
+#endif
 int main(void)
 {
     assert(!MODULE.set_parameter(&primary,CP100FX_DSP_PARAM_ENABLE,1u));
@@ -212,5 +241,8 @@ int main(void)
     printf("%s: state=%zu control=%zu host octets; native module parity/independent contexts/bypass/fault PASS\n",
            STR(FX_TEST_NAME),sizeof(TYPE),sizeof(API(_controls)));
     test_mono();
+#ifdef FX_TEST_POWER_AMP
+    test_banks();
+#endif
     return 0;
 }

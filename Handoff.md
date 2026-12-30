@@ -1,7 +1,7 @@
 # Handoff — feature/native-dsp-effects
 
-Owner requested native module migration, removal of standalone Cabinet/Presence/Output and one-run target DSP benchmark. Base dev `094962c`.
+Owner requested native effect migration, a ready-to-build unified target benchmark, and removal of Cabinet/Presence/Output. Base dev `094962c`.
 
-- Seven native mono/stereo FX types and native Gate; six remaining independent effects. DSP3/routing unchanged. Spring/Tone Stack branches not touched.
-- Opt-in DSP Bench uses real module callbacks before audio/SPI DMA, SRAM pool and SDRAM report; fixed synthetic NAM and paced FIRA included. See [DSP TestBench](docs/dsp-testbench.md). No algorithm optimizations in this commit.
-- Next: check host CI, build CCES normal Release plus benchmark with MAP, collect first target report and freeze baseline. No target cycles, MAP or listening claims yet. Separate full ISR/combined-chain admission remains pending.
+- Native Compressor now joins the batch; Preamp and Power Amp moved to native CLASSIC-only modules, excluded from current CCES A2-Full/TestBench source entries and optimization, retained host parity/bank tests. No DSP3/menu changes. Only Delay/Early Reflections/Reverb remain in the independent library. Spring/Tone Stack branches unchanged.
+- Checked-in CCES configuration **TestBench** (Release-derived, separate DXE, no LDR), 62 target cases. See [DSP TestBench](docs/dsp-testbench.md). No manual macros or compiler settings.
+- Next: verify host CI, CCES Clean/Build TestBench and MAP, run and export flat report. No target build/timing claims. Save baseline before optimization; full combined ISR qualification pending.

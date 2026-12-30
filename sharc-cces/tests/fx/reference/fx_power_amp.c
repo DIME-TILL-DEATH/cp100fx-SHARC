@@ -18,7 +18,7 @@ int fx_power_amp_set(fx_power_amp *s,unsigned p,unsigned v)
     if(p==FX_TYPE){if(fx_switch_active(&s->sw)||v>22)return 0;
         if(!legacy_amp_select_builtin(s->taps,v,&s->c.flat))return 0;
         fx_power_amp_reset(s);return 1;}
-    return v<=127&&legacy_amp_set(&s->c,p,(uint8_t)v);
+    return v<=127&&legacy_amp_set(&s->c,p,(fx_u8)v);
 }
 int fx_power_amp_process(fx_power_amp *s,fx_block b)
 {

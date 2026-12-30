@@ -8,4 +8,5 @@ void fx_preamp_reset(fx_preamp *s);
 int fx_preamp_set(fx_preamp *s,unsigned parameter,unsigned value);
 int fx_preamp_process(fx_preamp *s,fx_block b);
 
+typedef legacy_preamp_controls fx_preamp_controls;
 #endif

@@ -2,7 +2,7 @@
  * header-only reconstruction; see matching header and evidence docs. */
 #include "legacy_power_amp.h"
 #include <string.h>
-#include "legacy_dsp_utils.h"
+#include "../common/legacy_dsp_utils.h"
 
 float legacy_amp_clip(float x)
 {
@@ -12,7 +12,7 @@ float legacy_amp_clip(float x)
     return copysignf(a,x);
 }
 
-int legacy_amp_set(legacy_amp_controls *c,unsigned pos,uint8_t v)
+int legacy_amp_set(legacy_amp_controls *c,unsigned pos,fx_u8 v)
 {
     if(v>127)return 0;
     if(pos==0){c->master=legacy_amp_master(v);c->compensation=legacy_amp_master_compensation(v);return 1;}
@@ -32,8 +32,8 @@ int legacy_amp_select_bank(float active[1024],const float *banks,unsigned type,i
     return 1;
 }
 
-float legacy_amp_master(uint8_t v) { return 0.23287685215473175f+3.0f*legacy_ctrl_volume(v); }
+float legacy_amp_master(fx_u8 v) { return 0.23287685215473175f+3.0f*legacy_ctrl_volume(v); }
 
-float legacy_amp_level(uint8_t v) { return 0.2f+0.8f*legacy_ctrl_n(v); }
+float legacy_amp_level(fx_u8 v) { return 0.2f+0.8f*legacy_ctrl_n(v); }
 
-float legacy_amp_master_compensation(uint8_t v) { return 0.3f+0.7f*legacy_ctrl_square((127.0f-v)/127.0f); }
+float legacy_amp_master_compensation(fx_u8 v) { return 0.3f+0.7f*legacy_ctrl_square((127.0f-v)/127.0f); }

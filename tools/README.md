@@ -11,3 +11,5 @@ Utilities run on the development computer, never in the SHARC firmware. From the
 Generated fixtures are written to sharc-cces/source/modules/nam/fixtures and ignored by Git. Never publish third-party model weights. On Windows use the installed Python and mingw32-make. See [NAM module](../sharc-cces/source/modules/nam/README.md), [N2P1](../docs/nam/a2-full-n2p1-format.md) and [memory](../docs/nam/production-memory.md).
 
 Regenerate local fixtures or move existing ignored headers from the old pipeline directory into fixtures. Refresh and Clean the CCES project before Build.
+
+- `decode_dsp_bench.py`: decode the unified DSP TestBench flat SDRAM report, export CSV/JSON and compare compatible target baselines. See [DSP TestBench](../docs/dsp-testbench.md).

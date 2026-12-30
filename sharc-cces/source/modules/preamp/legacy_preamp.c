@@ -4,7 +4,7 @@
 #include <string.h>
 
 
-void legacy_preamp_tone(uint8_t low,uint8_t mid,uint8_t high,legacy_tone_args a[6])
+void legacy_preamp_tone(fx_u8 low,fx_u8 mid,fx_u8 high,legacy_tone_args a[6])
 {
     float l=low,m=mid,h=high;
     a[0]=(legacy_tone_args){l<64?l*(19.0f/63.0f)-12.0f:7.0f+(l-63.0f)*(2.0f/64.0f),78.0f,0.39f};
@@ -26,8 +26,8 @@ void legacy_preamp_recalc(legacy_preamp_controls *c,unsigned pos)
     }
 }
 
-int legacy_preamp_init(legacy_preamp_controls *c,uint8_t gain,uint8_t volume,
-    uint8_t low,uint8_t mid,uint8_t high)
+int legacy_preamp_init(legacy_preamp_controls *c,fx_u8 gain,fx_u8 volume,
+    fx_u8 low,fx_u8 mid,fx_u8 high)
 {
     if(gain>127||volume>127||low>127||mid>127||high>127)return 0;
     *c=(legacy_preamp_controls){0};c->gain=legacy_preamp_gain(gain);
@@ -35,7 +35,7 @@ int legacy_preamp_init(legacy_preamp_controls *c,uint8_t gain,uint8_t volume,
     legacy_preamp_recalc(c,0);return 1;
 }
 
-int legacy_preamp_set(legacy_preamp_controls *c,unsigned pos,uint8_t v)
+int legacy_preamp_set(legacy_preamp_controls *c,unsigned pos,fx_u8 v)
 {
     if(v>127)return 0;
     switch(pos){
@@ -71,4 +71,4 @@ float legacy_preamp_process(legacy_preamp_state *s,const legacy_preamp_controls 
     return s->monitor;
 }
 
-float legacy_preamp_gain(uint8_t v) { return 1.0f+5.0f*legacy_ctrl_n(v); }
+float legacy_preamp_gain(fx_u8 v) { return 1.0f+5.0f*legacy_ctrl_n(v); }

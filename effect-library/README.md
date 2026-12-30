@@ -1,17 +1,17 @@
 # Standalone CP100FX effect library
 
-**Canonical scope:** algorithms not yet integrated into the production DSP framework. This root directory has no CCES, Audio ISR, SPORT/DMA, NAM, SPI, preset or framework dependency. Integrated EQ, Master EQ, Chorus, Flanger, Phaser, Tremolo, Resonance Filter and Noise Gate now live only as native production modules (with frozen host-only references). Do not develop their production implementation here. See [production FX modules](../docs/fx-modules.md).
+**Canonical scope:** algorithms not yet integrated into the production DSP framework. This root directory has no CCES, Audio ISR, SPORT/DMA, NAM, SPI, preset or framework dependency. Integrated EQ, Master EQ, Chorus, Flanger, Phaser, Tremolo, Resonance Filter, Noise Gate, Compressor, Preamp and Power Amp now live only as native production modules (with frozen host-only references). Do not develop their production implementation here. See [production FX modules](../docs/fx-modules.md).
 
 ## Module interface and ownership
 
 Each effect has its own `fx_<name>.h/.c`, typed instance and independent `init/reset/set/process` API. Example:
 
 ```c
-#include "fx_compressor.h"
-static fx_compressor comp;
-fx_compressor_init(&comp);
-fx_compressor_set(&comp, FX_ENABLE, 1);
-fx_compressor_process(&comp, (fx_block){left, right, frames});
+#include "fx_delay.h"
+static fx_delay delay;
+fx_delay_init(&delay);
+fx_delay_set(&delay, FX_ENABLE, 1);
+fx_delay_process(&delay, (fx_block){left, right, frames});
 ```
 
 All calculation is nominal **48 kHz**, half-rate spatial cores 24 kHz. No board configuration is imported. DEV_BOARD actually runs 48828.125 Hz; stricter actual ISR deadline and telemetry belong to the separate hardware project.
@@ -19,16 +19,13 @@ All calculation is nominal **48 kHz**, half-rate spatial cores 24 kHz. No board 
 - State, histories, parameters, LFO phase, cursors, bypass and transitions are **owned by the supplied instance**. No singleton, heap allocation, mutable global table, module IDs, dispatch registry, peer calls, shared resource bank or retained audio pointer. Each module links independently with only its private kernels and optional common stateless math/filter helpers and immutable tables.
 - `fx_block` is just two distinct nonoverlapping normalized float32 planes and a frame count. No 32-frame restriction. In-place processing; input must be finite. Return 1 processed, 0 fully idle/dry, -1 invalid block. No graph-level fault fallback or concurrency mechanism here.
 - `init` establishes defaults and bypass. `reset` clears history while preserving controls and requested enable. `set` returns 1 accepted or 0 invalid/unavailable. Caller serializes init/reset/set/process for one instance; large reset/preparation and coefficient design outside realtime process. Separate instances can run independently. No claim that set is lock-free concurrent with process.
-- Ordinary bypass ramp 128 frames; parameter changes for compact effects apply when the caller sets them (no global preset transaction or universal coefficient smoothing). No automatic slot or chain order. Mono-fed spatial wet uses (L+R)/2 while dry remains stereo; Compressor uses a linked stereo detector.
+- Ordinary bypass ramp 128 frames; parameter changes for compact effects apply when the caller sets them (no global preset transaction or universal coefficient smoothing). No automatic slot or chain order. Mono-fed spatial wet uses (L+R)/2 while dry remains stereo.
 - Shared code limited to pure math, per-instance operations and read-only tables. `kernels/` contains implementation details, not a second API to use in new code. Historical route latches, pre/post flags, time mailbox and diagnostic old-overwrite Delay entry removed.
 
-## Remaining six independent effects and controls
+## Remaining three independent effects and controls
 
 | Module | Local parameter positions / special control |
 |---|---|
-| Compressor | 0..4 |
-| Preamp | 0,1,3..5 |
-| Power Amp | 0 master,2 level, FX_TYPE 0..22 (8 Flat); bank selection while off |
 | Delay | 0..10, FX_TIME_MS 1..2730, FX_TAILS |
 | Early Reflections | 0 mix,1 size, FX_TAILS |
 | Reverb | 0..9, type1 value0..6, FX_TAILS |
@@ -41,14 +38,12 @@ Delay: fixed 65536-word forward ring; time/second tap offset change uses 480-hal
 
 Each time effect has two **local** voices for structural changes, not a shared spatial slot or global memory union. Prepare new voice in serialized setter; old voice drains (or ramps out), new voice fades in. Third simultaneous structural request returns 0 until previous tail frees, caller may retry. Tails default on: input fades down, dry returns to unity, tail retained until -90 dBFS quiet for 3s DL/ER or 9s RV; no hard time cap. Explicit Tails Off releases old voice. Re-enable during tail preserves history; from idle resets it outside process. Memory may be reduced later after per-effect target qualification; no target allocation decided here.
 
-Power Amp retains its own FIR state and original immutable bank data.
-
 ## Build and verification
 
-`make -C effect-library test` builds an archive and **6 separate executables**; each links exactly one effect and its own kernels/common utilities, not the other effects or firmware. Tests interleave three distinct instances, compare different block partitioning exactly, check finite output and bypass; special tests cover time tails and geometry transitions, fixed Delay head crossfade, Reverb modes and packed geometry. Ordinary objects audited with nm for writable static data. `make ... sanitize` repeats with ASan/UBSan. CI status must be checked before claiming successful result.
+`make -C effect-library test` builds an archive and **3 separate executables**; each links exactly one effect and its own kernels/common utilities, not the other effects or firmware. Tests interleave three distinct instances, compare different block partitioning exactly, check finite output and bypass; special tests cover time tails and geometry transitions, fixed Delay head crossfade, Reverb modes and packed geometry. Ordinary objects audited with nm for writable static data. `make ... sanitize` repeats with ASan/UBSan. CI status must be checked before claiming successful result.
 
-Not qualified yet: CCES, target memory and realtime cycles, FIRA/IIRA, audio listening, full control corner coverage. The six remaining algorithms need explicit owner authorization for integration. Owner decision: remove standalone Cabinet (use the native IR4096/FIRA module instead), Presence and Output (future project-specific logic). No replacement algorithm is introduced here.
+Not qualified yet: CCES, target memory and realtime cycles, FIRA/IIRA, audio listening, full control corner coverage. The three remaining algorithms need explicit owner authorization for integration. Owner decision: remove standalone Cabinet (use the native IR4096/FIRA module instead), Presence and Output (future project-specific logic). No replacement algorithm is introduced here.
 
 ## Verified independent build
 
-Verified host result: commit `163a2fc`, [CI run 51950842064](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/actions/runs/51950842064), job 160622162974. All 17 effects independently linked and passed instance isolation, exact block partition invariance, bypass and specialized regressions in both normal and ASan/UBSan builds. Ordinary object nm audit found no writable static data. No target build or listening qualification. That result refers to the previous 17-effect library, not the current six-effect set. Current production module tests are under `sharc-cces/tests/fx` and `sharc-cces/tests/run_control.sh`.
+Verified host result: commit `163a2fc`, [CI run 51950842064](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/actions/runs/51950842064), job 160622162974. All 17 effects independently linked and passed instance isolation, exact block partition invariance, bypass and specialized regressions in both normal and ASan/UBSan builds. Ordinary object nm audit found no writable static data. No target build or listening qualification. That result refers to the previous 17-effect library, not the current three-effect set. Current production module tests are under `sharc-cces/tests/fx` and `sharc-cces/tests/run_control.sh`.

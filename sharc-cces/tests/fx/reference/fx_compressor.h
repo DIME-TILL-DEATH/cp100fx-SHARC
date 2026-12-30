@@ -8,4 +8,5 @@ void fx_compressor_reset(fx_compressor *s);
 int fx_compressor_set(fx_compressor *s,unsigned parameter,unsigned value);
 int fx_compressor_process(fx_compressor *s,fx_block b);
 
+typedef legacy_compressor_controls fx_compressor_controls;
 #endif

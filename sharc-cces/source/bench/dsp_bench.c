@@ -12,6 +12,7 @@
 #include "../modules/tremolo/tremolo.h"
 #include "../modules/resonance_filter/resonance_filter.h"
 #include "../modules/gate/gate.h"
+#include "../modules/compressor/compressor.h"
 #include <float.h>
 #include <stddef.h>
 #include <string.h>
@@ -49,6 +50,7 @@ static const bench_case_t cases[] = {
     PAIR(DSP_BENCH_RF,resonance_filter,6), PAIR(DSP_BENCH_RF,resonance_filter,7),
     PAIR(DSP_BENCH_RF,resonance_filter,8),
     {DSP_BENCH_GATE,0,&cp100fx_gate},
+    PAIR(DSP_BENCH_COMPRESSOR,compressor,0),
 };
 #undef PAIR
 #undef MONO
@@ -174,6 +176,8 @@ static int configure(const bench_case_t *c,void *ctx)
         return LOCAL(0u,64u)&&LOCAL(1u,v%3u)&&LOCAL(2u,v<7u?0u:v-6u)&&
             LOCAL(3u,96u)&&LOCAL(4u,32u)&&LOCAL(5u,32u)&&LOCAL(6u,32u)&&
             LOCAL(7u,32u)&&LOCAL(10u,32u)&&LOCAL(11u,64u)&&LOCAL(12u,v<7u?v:0u);
+    case DSP_BENCH_COMPRESSOR:
+        return LOCAL(0u,32u)&&LOCAL(1u,64u)&&LOCAL(2u,0u)&&LOCAL(3u,10u)&&LOCAL(4u,32u);
     case DSP_BENCH_GATE:
         return param(c,ctx,CP100FX_DSP_PARAM_THRESHOLD,64u)&&
             param(c,ctx,CP100FX_DSP_PARAM_ATTACK,0u)&&param(c,ctx,CP100FX_DSP_PARAM_DECAY,8u);
@@ -192,6 +196,7 @@ static int change(const bench_case_t *c,void *ctx,unsigned int n)
     case DSP_BENCH_PHASER:return LOCAL(2u,odd?64u:48u);
     case DSP_BENCH_TREMOLO:return LOCAL(2u,odd?64u:48u);
     case DSP_BENCH_RF:return LOCAL(6u,odd?32u:24u);
+    case DSP_BENCH_COMPRESSOR:return LOCAL(1u,odd?64u:32u);
     case DSP_BENCH_GATE:return param(c,ctx,CP100FX_DSP_PARAM_DECAY,odd?8u:12u);
     case DSP_BENCH_NAM:return param(c,ctx,CP100FX_DSP_PARAM_MONITOR,odd?0u:1u);
     case DSP_BENCH_IR:return param(c,ctx,CP100FX_DSP_PARAM_PAN,odd?63u:32u);

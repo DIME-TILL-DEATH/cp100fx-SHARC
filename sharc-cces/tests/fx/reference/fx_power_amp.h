@@ -9,4 +9,5 @@ void fx_power_amp_reset(fx_power_amp *s);
 int fx_power_amp_set(fx_power_amp *s,unsigned parameter,unsigned value);
 int fx_power_amp_process(fx_power_amp *s,fx_block b);
 
+typedef legacy_amp_controls fx_power_amp_controls;
 #endif

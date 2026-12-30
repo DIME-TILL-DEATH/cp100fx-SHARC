@@ -77,6 +77,8 @@ static const cp100fx_dsp_ops_t mono_ops={99u,1u,sizeof(state_t),init,reset,needs
 static const cp100fx_dsp_ops_t stereo_ops={99u,2u,sizeof(state_t),init,reset,needs,stereo,set,0};
 static int fail_init(void *p){(void)p;return 0;}
 static const cp100fx_dsp_ops_t bad_ops={100u,2u,sizeof(state_t),fail_init,reset,needs,stereo,set,0};
+static const cp100fx_dsp_ops_t classic_preamp={CP100FX_FX_TYPE_PREAMP,1u,sizeof(state_t),init,reset,needs,mono,set,0};
+static const cp100fx_dsp_ops_t classic_amp={CP100FX_FX_TYPE_POWER_AMP,2u,sizeof(state_t),init,reset,needs,stereo,set,0};
 static const cp100fx_dsp_ops_t huge_ops={101u,2u,9000u*sizeof(float),init,reset,needs,stereo,set,0};
 
 static void finish(unsigned id)
@@ -104,6 +106,8 @@ int main(void)
     assert(!cp100fx_dsp_context(CP100FX_DSP_MODULE_EQ2));
     assert(!cp100fx_dsp_context(CP100FX_DSP_MODULE_RV));
     assert(cp100fx_dsp_assign(CP100FX_DSP_MODULE_RV,&cp100fx_chorus_stereo)==CP100FX_ASSIGN_INVALID);
+    assert(cp100fx_dsp_assign(CP100FX_DSP_MODULE_FX1,&classic_preamp)==CP100FX_ASSIGN_INVALID);
+    assert(cp100fx_dsp_assign(CP100FX_DSP_MODULE_FX2,&classic_amp)==CP100FX_ASSIGN_INVALID);
     assert(cp100fx_dsp_assign(CP100FX_DSP_MODULE_EQ1,&cp100fx_chorus_mono)==CP100FX_ASSIGN_INVALID);
     assert(cp100fx_dsp_assign(CP100FX_DSP_MODULE_EQ2,&cp100fx_eq_mono)==CP100FX_ASSIGN_INVALID);
     assert(cp100fx_dsp_assign(CP100FX_DSP_MODULE_FX2,&cp100fx_resonance_filter_stereo)==CP100FX_ASSIGN_INVALID);

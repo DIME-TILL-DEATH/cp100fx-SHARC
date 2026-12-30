@@ -1,9 +1,9 @@
 #ifndef LEGACY_POWER_AMP_H
 #define LEGACY_POWER_AMP_H
 
-/* Research-only reconstructed MONO module. See docs/legacy_firmware.
- * No production inclusion; explicit caller-owned state. */
-#include <stdint.h>
+/* Reconstructed MONO algorithm; see docs/legacy_firmware.
+ * Explicit caller-owned state. */
+#include "../common/fx_types.h"
 #include <math.h>
 
 typedef struct {float master,level,compensation;int enabled,flat;} legacy_amp_controls;
@@ -11,7 +11,7 @@ typedef struct {float master,level,compensation;int enabled,flat;} legacy_amp_co
 /* 1261D8..126203 / 126724..12673A; isolated static transfer only. */
 float legacy_amp_clip(float x);
 
-int legacy_amp_set(legacy_amp_controls *c,unsigned pos,uint8_t v);
+int legacy_amp_set(legacy_amp_controls *c,unsigned pos,fx_u8 v);
 
 
 /* Original ID23 type selection. Caller supplies 22 chronological 1024-word
@@ -20,9 +20,9 @@ int legacy_amp_set(legacy_amp_controls *c,unsigned pos,uint8_t v);
  * the complete Power Amp route remain outside this loader. */
 int legacy_amp_select_bank(float active[1024],const float *banks,unsigned type,int *flat);
 
-float legacy_amp_master(uint8_t v);
+float legacy_amp_master(fx_u8 v);
 
-float legacy_amp_level(uint8_t v);
+float legacy_amp_level(fx_u8 v);
 
-float legacy_amp_master_compensation(uint8_t v);
+float legacy_amp_master_compensation(fx_u8 v);
 #endif

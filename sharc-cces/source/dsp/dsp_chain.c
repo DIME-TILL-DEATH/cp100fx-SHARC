@@ -104,6 +104,9 @@ int cp100fx_dsp_assign(unsigned int id, const cp100fx_dsp_ops_t *ops)
      * Internal IDs stay distinct from the upcoming zero-based wire slots. */
     if (ops && (id == CP100FX_DSP_MODULE_EQ1 || id == CP100FX_DSP_MODULE_EQ2) &&
         ops->type != CP100FX_FX_TYPE_EQ) return CP100FX_ASSIGN_INVALID;
+    /* CLASSIC-only modules must not enter the current A2-Full graph. */
+    if (ops && (ops->type == CP100FX_FX_TYPE_PREAMP ||
+                ops->type == CP100FX_FX_TYPE_POWER_AMP)) return CP100FX_ASSIGN_INVALID;
     if (ops && ops->type == CP100FX_FX_TYPE_RESONANCE_FILTER &&
         id != CP100FX_DSP_MODULE_FX1) return CP100FX_ASSIGN_INVALID;
 

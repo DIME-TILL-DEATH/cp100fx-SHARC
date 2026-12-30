@@ -2,7 +2,7 @@
  * header-only reconstruction; see matching header and evidence docs. */
 #include "legacy_compressor.h"
 #include <string.h>
-#include "legacy_dsp_utils.h"
+#include "../common/legacy_dsp_utils.h"
 
 float legacy_compressor_makeup(float threshold_db,float ratio_makeup,float output_db)
 {
@@ -24,7 +24,7 @@ float legacy_compressor_sample(legacy_compressor_state *s,float x,
     return x*(expf(reduction*0.115129254f)*output_gain);
 }
 
-int legacy_compressor_set(legacy_compressor_controls *c,unsigned pos,uint8_t v)
+int legacy_compressor_set(legacy_compressor_controls *c,unsigned pos,fx_u8 v)
 {
     if(v>127)return 0;
     switch(pos){
@@ -39,7 +39,7 @@ int legacy_compressor_set(legacy_compressor_controls *c,unsigned pos,uint8_t v)
     return 1;
 }
 
-int legacy_compressor_init(legacy_compressor_controls *c,const uint8_t wire[5])
+int legacy_compressor_init(legacy_compressor_controls *c,const fx_u8 wire[5])
 {
     for(unsigned i=0;i<5;i++)if(wire[i]>127)return 0;
     *c=(legacy_compressor_controls){0};
@@ -53,25 +53,25 @@ float legacy_compressor_process(legacy_compressor_state *s,const legacy_compress
     return legacy_compressor_sample(s,x,c->threshold_db,c->slope,c->attack,c->release,c->output_gain);
 }
 
-float legacy_comp_makeup_ratio(uint8_t v)
+float legacy_comp_makeup_ratio(fx_u8 v)
 {
     return 7.0f + (120.0f/127.0f)*(float)v;
 }
 
-float legacy_comp_slope(uint8_t v)
+float legacy_comp_slope(fx_u8 v)
 {
     return (127.0f-(float)v)/127.0f;
 }
 
-float legacy_comp_attack_coeff(uint8_t v)
+float legacy_comp_attack_coeff(fx_u8 v)
 {
     return expf(-1000.0f/(48000.0f*(0.5f+(17.0f/127.0f)*(float)v)));
 }
 
-float legacy_comp_release_coeff(uint8_t v)
+float legacy_comp_release_coeff(fx_u8 v)
 {
     return expf(-1000.0f/(48000.0f*(100.0f+(1000.0f/127.0f)*(float)v)));
 }
 
-float legacy_comp_threshold_argument(uint8_t v) { return -(24.0f+36.0f*sqrtf(legacy_ctrl_n(v))); }
+float legacy_comp_threshold_argument(fx_u8 v) { return -(24.0f+36.0f*sqrtf(legacy_ctrl_n(v))); }
 

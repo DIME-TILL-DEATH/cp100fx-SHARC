@@ -3,7 +3,7 @@
 
 /* Research-only reconstructed MONO module. See docs/legacy_firmware.
  * No production inclusion; explicit caller-owned state. */
-#include <stdint.h>
+#include "fx_types.h"
 #include <math.h>
 
 
@@ -24,11 +24,11 @@ float legacy_compressor_sample(legacy_compressor_state *s,float x,
     float threshold_db,float slope,float attack,float release,float output_gain);
 
 /* Call with initialized controls; all setters recalculate makeup in MONO. */
-int legacy_compressor_set(legacy_compressor_controls *c,unsigned pos,uint8_t v);
+int legacy_compressor_set(legacy_compressor_controls *c,unsigned pos,fx_u8 v);
 
 /* Reference initialization from explicit wire preset, not a reconstruction
  * of all startup calls. No division by uninitialized ratio. */
-int legacy_compressor_init(legacy_compressor_controls *c,const uint8_t wire[5]);
+int legacy_compressor_init(legacy_compressor_controls *c,const fx_u8 wire[5]);
 
 float legacy_compressor_process(legacy_compressor_state *s,const legacy_compressor_controls *c,float x,int enabled);
 
@@ -36,13 +36,13 @@ float legacy_compressor_process(legacy_compressor_state *s,const legacy_compress
  * Position 4 named KNEE by CP100FX MCU produces a release coefficient.
  * Host expf is an algebraic substitute for the legacy exp helper.
  */
-float legacy_comp_makeup_ratio(uint8_t v);
+float legacy_comp_makeup_ratio(fx_u8 v);
 
-float legacy_comp_slope(uint8_t v);
+float legacy_comp_slope(fx_u8 v);
 
-float legacy_comp_attack_coeff(uint8_t v);
+float legacy_comp_attack_coeff(fx_u8 v);
 
-float legacy_comp_release_coeff(uint8_t v);
+float legacy_comp_release_coeff(fx_u8 v);
 
-float legacy_comp_threshold_argument(uint8_t v);
+float legacy_comp_threshold_argument(fx_u8 v);
 #endif

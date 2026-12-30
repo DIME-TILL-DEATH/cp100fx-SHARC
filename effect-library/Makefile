@@ -3,7 +3,7 @@ AR ?= ar
 CFLAGS ?= -O2 -g
 STRICT := -std=c99 -Wall -Wextra -Werror -pedantic -ffp-contract=off -fno-fast-math
 BUILD ?= build
-MODULES := compressor preamp power_amp delay early_reflections reverb
+MODULES := delay early_reflections reverb
 SRC := $(sort $(wildcard fx_*.c) $(wildcard kernels/*.c))
 OBJ := $(patsubst %.c,$(BUILD)/%.o,$(SRC))
 HEADERS := $(wildcard *.h kernels/*.h)
@@ -22,12 +22,6 @@ sanitize:
 	$(MAKE) BUILD=build-sanitize CFLAGS="-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie" LDFLAGS="-fsanitize=address,undefined -no-pie" test
 clean:
 	rm -rf build build-sanitize
-$(BUILD)/test_compressor: tests/test_module.c $(BUILD)/fx_compressor.o $(BUILD)/kernels/legacy_compressor.o $(BUILD)/kernels/legacy_dsp_utils.o $(HEADERS)
-	$(CC) $(STRICT) $(CFLAGS) -I. -DFX_TEST_MODULE=compressor -DFX_TEST_HEADER='"fx_compressor.h"' -DFX_TEST_COMPRESSOR=1 $< $(BUILD)/fx_compressor.o $(BUILD)/kernels/legacy_compressor.o $(BUILD)/kernels/legacy_dsp_utils.o $(LDFLAGS) -lm -o $@
-$(BUILD)/test_preamp: tests/test_module.c $(BUILD)/fx_preamp.o $(BUILD)/kernels/legacy_preamp.o $(BUILD)/kernels/legacy_dsp_utils.o $(HEADERS)
-	$(CC) $(STRICT) $(CFLAGS) -I. -DFX_TEST_MODULE=preamp -DFX_TEST_HEADER='"fx_preamp.h"' -DFX_TEST_PREAMP=1 $< $(BUILD)/fx_preamp.o $(BUILD)/kernels/legacy_preamp.o $(BUILD)/kernels/legacy_dsp_utils.o $(LDFLAGS) -lm -o $@
-$(BUILD)/test_power_amp: tests/test_module.c $(BUILD)/fx_power_amp.o $(BUILD)/kernels/legacy_power_amp.o $(BUILD)/kernels/legacy_dsp_utils.o $(BUILD)/kernels/legacy_amp_banks.o $(HEADERS)
-	$(CC) $(STRICT) $(CFLAGS) -I. -DFX_TEST_MODULE=power_amp -DFX_TEST_HEADER='"fx_power_amp.h"' -DFX_TEST_POWER_AMP=1 $< $(BUILD)/fx_power_amp.o $(BUILD)/kernels/legacy_power_amp.o $(BUILD)/kernels/legacy_dsp_utils.o $(BUILD)/kernels/legacy_amp_banks.o $(LDFLAGS) -lm -o $@
 $(BUILD)/test_delay: tests/test_module.c $(BUILD)/fx_delay.o $(BUILD)/kernels/legacy_delay.o $(BUILD)/kernels/legacy_dsp_utils.o $(BUILD)/fx_delay_xfade.o $(BUILD)/kernels/legacy_time_common.o $(HEADERS)
 	$(CC) $(STRICT) $(CFLAGS) -I. -DFX_TEST_MODULE=delay -DFX_TEST_HEADER='"fx_delay.h"' -DFX_TEST_DELAY=1 $< $(BUILD)/fx_delay.o $(BUILD)/kernels/legacy_delay.o $(BUILD)/kernels/legacy_dsp_utils.o $(BUILD)/fx_delay_xfade.o $(BUILD)/kernels/legacy_time_common.o $(LDFLAGS) -lm -o $@
 $(BUILD)/test_early_reflections: tests/test_module.c $(BUILD)/fx_early_reflections.o $(BUILD)/kernels/legacy_early_reflections.o $(BUILD)/kernels/legacy_dsp_utils.o $(BUILD)/kernels/legacy_time_common.o $(HEADERS)

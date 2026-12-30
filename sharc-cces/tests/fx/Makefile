@@ -5,7 +5,7 @@ BUILD ?= build
 COMMON_DIR = $(SRC)/modules/common
 REF := reference
 SRC := ../../source
-NAMES := eq master_eq chorus flanger phaser tremolo resonance_filter
+NAMES := eq master_eq chorus flanger phaser tremolo resonance_filter compressor preamp power_amp
 MODULES := $(addprefix $(BUILD)/test_,$(NAMES))
 HEADERS := $(wildcard $(REF)/*.h $(REF)/kernels/*.h $(COMMON_DIR)/*.h $(SRC)/modules/*.h $(SRC)/modules/*/*.h $(SRC)/dsp/*.h $(SRC)/memory/*.h)
 COMMON := $(COMMON_DIR)/legacy_dsp_utils.c
@@ -20,13 +20,13 @@ sanitize:
 # Each native module is linked independently with its frozen pre-migration
 # wrapper reference and the production low-level kernel.
 define fx_rule
-$(BUILD)/test_$(1): test_fx.c $(SRC)/modules/$(1)/$(1).c $(REF)/fx_$(1).c $(SRC)/modules/$(1)/legacy_$(2).c $(COMMON) $(HEADERS)
-	@mkdir -p $$(@D)
-	$(CC) $(STRICT) $(CFLAGS) -DFX_TEST_NAME=$(1) -DFX_TEST_HEADER='"fx_$(1).h"' -DFX_TEST_MODULE_HEADER='"$(1)/$(1).h"' -I$(REF) -I$(SRC)/modules $$(filter %.c,$$^) -lm -o $$@
+$(BUILD)/test_$(1): test_fx.c $(SRC)/modules/$(1)/$(1).c $(REF)/fx_$(1).c $(SRC)/modules/$(1)/legacy_$(2).c $(COMMON) $(if $(filter power_amp,$(1)),$(SRC)/modules/power_amp/legacy_amp_banks.c) $(HEADERS)
+	@mkdir -p $(@D)
+	$(CC) $(STRICT) $(CFLAGS) -DFX_TEST_NAME=$(1) $(if $(filter power_amp,$(1)),-DFX_TEST_POWER_AMP=1) -DFX_TEST_HEADER='"fx_$(1).h"' -DFX_TEST_MODULE_HEADER='"$(1)/$(1).h"' -I$(REF) -I$(SRC)/modules $$(filter %.c,$$^) -lm -o $$@
 endef
 $(foreach name,$(NAMES),$(eval $(call fx_rule,$(name),$(name))))
 
-FX_SOURCES := $(foreach name,$(NAMES),$(SRC)/modules/$(name)/$(name).c $(SRC)/modules/$(name)/legacy_$(name).c)
+FX_SOURCES := $(foreach name,$(filter-out preamp power_amp,$(NAMES)),$(SRC)/modules/$(name)/$(name).c $(SRC)/modules/$(name)/legacy_$(name).c)
 $(BUILD)/test_chain: test_chain.c $(SRC)/dsp/dsp_chain.c $(SRC)/audio/audio.c $(SRC)/memory/fx_pool.c $(FX_SOURCES) $(COMMON) $(HEADERS)
 	@mkdir -p $(@D)
 	$(CC) $(STRICT) $(CFLAGS) $(filter %.c,$^) -lm -o $@

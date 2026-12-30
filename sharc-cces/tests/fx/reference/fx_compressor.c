@@ -9,13 +9,13 @@ void fx_compressor_reset(fx_compressor *s)
 void fx_compressor_init(fx_compressor *s)
 {
     memset(s,0,sizeof *s);
-    const uint8_t defaults[5]={32,32,0,10,32};(void)legacy_compressor_init(&s->c,defaults);
+    const fx_u8 defaults[5]={32,32,0,10,32};(void)legacy_compressor_init(&s->c,defaults);
     fx_compressor_reset(s);
 }
 int fx_compressor_set(fx_compressor *s,unsigned p,unsigned v)
 {
     if(p==FX_ENABLE)return fx_switch_set(&s->sw,v);
-    return v<=127&&legacy_compressor_set(&s->c,p,(uint8_t)v);
+    return v<=127&&legacy_compressor_set(&s->c,p,(fx_u8)v);
 }
 int fx_compressor_process(fx_compressor *s,fx_block b)
 {

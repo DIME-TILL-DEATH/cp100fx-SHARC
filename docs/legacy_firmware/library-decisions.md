@@ -8,3 +8,5 @@
 - Library tests 17 isolated effects normal and ASan/UBSan PASS in source branch CI 51950842064; no CCES/board/audio qualification. No prior experiment test is a qualification of dev.
 
 - Owner decision: retain technical findings in this directory and the maintained effect library only; delete obsolete research and rejected integration branches without archival tags. Historical source/test names are not dependencies. Current dev CI [CI dev run 51956459558](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/actions/runs/51956459558) (commit d261f4d) completed SUCCESS; host only.
+
+- Owner decision: Compressor, Preamp and Power Amp moved to native framework modules. Compressor joins batch performance optimization. Preamp and Power Amp are CLASSIC-only and require no performance optimization; preserve the reconstructed algorithms and all original Power Amp bank words. Host regression retained; no A2-Full admission or DSP3 mapping. Only Delay, Early Reflections and Reverb remain in the standalone library.

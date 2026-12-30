@@ -5,6 +5,7 @@
 sharc-cces/Debug/
 sharc-cces/Release/
 sharc-cces/SDRAM/
+sharc-cces/TestBench/
 .metadata/
 .tmp-*/
 
