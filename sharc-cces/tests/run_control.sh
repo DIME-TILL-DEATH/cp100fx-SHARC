@@ -36,3 +36,7 @@ fx_sources="$fx_sources ../../effect-library/kernels/legacy_dsp_utils.c"
 # The profiling entry still bypasses audio and control. Stub only CCES syntax.
 "${CC:-cc}" $flags -Wno-unknown-pragmas -Ddm= -DCP100FX_NAM_PROFILE=1 \
     -include mock/sysreg.h -fsyntax-only ../source/cp100fx_app.c
+
+# Full 32 MiB logical qualification, guards and last-word fault injection.
+"${CC:-cc}" $flags test_sdram_full.c -o "$dir/test"
+"$dir/test"

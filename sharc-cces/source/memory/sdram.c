@@ -104,6 +104,7 @@ static unsigned int configure(volatile unsigned long *base, unsigned int words)
 	cp100fx_sdram_report.sdrrc_before = *pSDRRC;
 	cp100fx_sdram_report.epctl_before = *pEPCTL;
 	cp100fx_sdram_report.sdstat_before = CP100FX_SDSTAT0;
+	cp100fx_sdram_report.sdstat = cp100fx_sdram_report.sdstat_before;
 	if (cp100fx_sdram_report.sdstat_before & SD_BUSY_MASK)
 		return CP100FX_SDRAM_BUSY;
 	if (cp100fx_sdram_report.epctl_before & 15u)
@@ -169,6 +170,7 @@ int cp100fx_sdram_init(volatile unsigned long *base, unsigned int words)
 
 	cp100fx_sdram_report.status = CP100FX_SDRAM_CHECKING;
 	cp100fx_sdram_report.tested_words = 0u;
+	cp100fx_sdram_report.sdstat = 0u;
 	cp100fx_sdram_report.offset = cp100fx_sdram_report.expected = cp100fx_sdram_report.observed = 0u;
 	status = configure(base, words);
 	if (status == CP100FX_SDRAM_READY)
@@ -196,6 +198,10 @@ unsigned int cp100fx_sdram_cold_words(void)
 
 volatile unsigned long *cp100fx_sdram_cold_base(void)
 {
+	#if CP100FX_SDRAM_FULL_TEST
 	return cp100fx_sdram_cold_words() ? CP100FX_MS0_BASE + CP100FX_SDRAM_NAM_RESERVED : 0;
+#else
+	return 0;
+#endif
 }
 #endif
