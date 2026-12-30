@@ -124,3 +124,30 @@ After `nam_pipeline_memory_init()` and before DMA, `cp100fx_sdram_pool_init()` p
 Host verification for b578ad8: the exact committed `sdram_pool.c/.h`, `sdram.c/.h`, `memory_guard.h` and `test_sdram_full.c` were reproduced locally and matched by Git blob SHA. GCC C99 -O2 with -Wall -Wextra -Werror -pedantic and UBSan passed both the diagnostic and normal DEV_BOARD full-driver/pool mock tests. Additional isolated pool tests using a mock qualified span passed DEV_BOARD default, diagnostic, MONO, STEREO, explicit internal fallback and plain host. Minimal config/wire/hardware stubs were used because container GitHub DNS was unavailable; this is not a full repository regression, CCES build or new board result.
 
 MAP XML checker additionally rejects any static allocation or altered bounds in the `mem_sdram_free` region when emitted by CCES. This complements the runtime qualification and preserves exclusive pool ownership.
+
+### DEV_BOARD: normal SDRAM and pool startup, 2026-12-31
+
+After the manager implementation, owner reported both CCES diagnostic structures on the target. Exact DXE SHA, configuration, reset procedure, elapsed time and MAP XML were not supplied. Full startup SDRAM test and empty-pool initialization passed; this is not yet a target allocation/release workload test.
+
+| Report field | Observed |
+| --- | --- |
+| status | 2 (READY) |
+| pmctl | 0x00D20010 |
+| sdclk_hz | 100000000 (calculated) |
+| refresh | 378 |
+| control | 0x2C071483 (738661507) |
+| sdstat | 0 |
+| offset / expected / observed | 0 / 0 / 0 |
+| tested_words | 8388608 |
+| epctl_before | 0xF1 |
+| sdstat_before | 8 |
+| sdctl_before | 0x2B051373 |
+| sdrrc_before | 0x000304D8 |
+| pool.capacity_words | 8375808 |
+| pool.used_words | 0 |
+| pool.free_words | 8375808 |
+| pool.largest_free_words | 8375808 |
+| pool.allocations | 0 |
+| pool.peak_used_words | 0 |
+
+Both observed PMCTL presets now have successful full-test reports; neither establishes safe warm restart. The entire cold pool is initially contiguous, with no live allocations. The owner deferred separate SPI boot/telemetry testing; integrated audio/NAM, timing, actual allocation consumers, MAP, D4 marking and MONO qualification remain open.
