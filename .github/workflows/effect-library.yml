@@ -5,6 +5,8 @@ on:
     paths:
       - 'effect-library/**'
       - 'sharc-cces/source/modules/**'
+      - 'sharc-cces/source/bench/**'
+      - 'sharc-cces/source/config.h'
       - 'sharc-cces/source/dsp/**'
       - 'sharc-cces/source/memory/**'
       - 'sharc-cces/source/cp100fx_app.c'

@@ -1,0 +1,52 @@
+# DSP TestBench — repeatable batch profiling
+
+Owner decision: one compile/run per optimization pass for all integrated algorithms, not individual benchmark DXEs. The independent library is for not-yet-integrated effects. The target benchmark is opt-in and does not change production DSP3, slots, routing, algorithms or normal startup.
+
+## Build and run (DEV_BOARD)
+
+1. Use the same normal CCES Release project and MAP each iteration, full SDRAM qualification enabled. Add **CP100FX_DSP_BENCH=1** in C preprocessor settings only. Do not enable CP100FX_NAM_PROFILE or CP100FX_NAM_AUDIO_TEST. Refresh/Clean/Build; inspect MAP (including the existing SRAM FX pool, cp_ir and NAM sections). No extra per-effect build flags.
+2. Run standalone from reset. Platform clocks, SDRAM qualification and memory pools initialize as usual. READY stays inactive; no SPORT/audio/SPI DMA startup. FIRA itself is used only by the IR case. After completion the program stays in a foreground loop. Do not halt or inspect changing state during measurements.
+3. Inspect `g_dsp_bench_status`: 1 running, 2 complete without flagged errors, 3 completed/aborted with errors, 4 setup failure (clock or qualified SDRAM). `g_dsp_bench_report` points to a single flat SDRAM report; `g_dsp_bench_words` is the published length in 32-bit words. Export that many 32-bit data words starting at the pointer after completion, with MAP and commit/CCES flags. In Expressions, the report also has named fields and a rows array.
+4. Save the raw dump and decoded CSV/JSON together with the exact source SHA, target, toolchain, flags and MAP. First successful run is the baseline. Compare the same module/channel/variant/phase keys, reject regressions in maximum cost or errors even when mean improves. Rebuild once after a batch of optimizations; rerun all cases.
+
+## Scope / cases
+
+The suite calls the production `cp100fx_dsp_ops_t` operations, not the former standalone APIs. Only one effect instance at a time; compact FX use the production SRAM allocator. Gate/NAM/IR use the actual fixed framework contexts. No slot menu expansion; Master EQ and RF stereo rows are research/diagnostic.
+
+| Module ID | Variants | Shapes |
+|---|---|---|
+| 1 EQ | 0: all five nonzero bands, HP/LP | mono/stereo |
+| 2 Master EQ | 0: three nonzero bands | mono/stereo |
+| 3 Chorus | 0..5: six legacy types | mono/stereo |
+| 4 Flanger | 0/1: triangle/sine | mono/stereo |
+| 5 Phaser | 0..4: stages selectors | mono/stereo |
+| 6 Tremolo | 0..2: three waveforms linked; 3..5 stereo modulation | mono/stereo for 0..2, stereo only for 3..5 |
+| 7 Resonance Filter | 0..6: LFO selectors, 7: envelope, 8: external; filter=v%3 | mono/stereo |
+| 8 Gate | 0: raw L detector | mono |
+| 9 NAM A2-Full | 0: synthetic N2P1 fixed existing comparison image; folded normal kernel | mono |
+| 10 IR | 0: 4096 taps, sparse deterministic h[0],h[127],h[4095], real FIRA | mono-to-stereo |
+
+58 compact cases plus NAM and IR = 60 target rows. This is representative branch coverage, not exhaustive parameter cross-product. NAM synthetic fixture does not establish trained model numerical parity or full-chain cost. IR sparse coefficients still submit 4096 taps; no concurrent FIRA users. Calls to IR are paced with one hardware period between starts; the wait is outside measured CPU interval. The report records late pace and IR jobs/misses; no assertion of accelerator occupancy. IR hot swap, trained NAM, full ISR and combined effects with SPI traffic are separate future tests.
+
+## Measured phases (32 frames each)
+
+| Phase index | Blocks | Description |
+|---|---:|---|
+| 0 warm | 256 | enable, initial fade/warmup |
+| 1 dense | 1024 | seeded non-identical L/R dyadic input, amplitude <=0.0625 |
+| 2 silence | 256 | exact zeros, state decay |
+| 3 change | 32 | alternating valid parameter updates before each block |
+| 4 release | 16 | disable and fade-out |
+| 5 off | 128 | needs_process check only; no callback should run |
+
+Each block's raw EMUCLK interval includes needs_process, optional sidechain and process (including snapshot publication, bypass and transactional scratch). Input generation, setter, sample validation/hash, report writes and IR pacing excluded. Setter max ticks and init/reset/enable/disable ticks recorded separately. NAM init ticks include image construction/load/reset; IR stage preparation is not included in init ticks. Empty timer interval reported, never subtracted. CPU and asynchronous FIRA time are not interchangeable. CCLK/budget derived from PMCTL and board clock, not independently measured.
+
+Every phase reports min/max, index of max, 64-bit total split into two words (mean=total/blocks), over-budget count, changed/called blocks, peak bits, sample-bit FNV hash, clips/nonfinite, MODE1 mismatch and late pacing. Clip counts are diagnostics, not automatically a failure. The hash is a reproducibility signal, not a numerical equivalence proof; preserve independent host oracle and target listening/regression tests. Report flags: 1 setup, 2 parameter, 4 callback fault, 8 MODE1, 16 nonfinite, 32 not idle, 64 over budget, 128 late IR pacing, 256 unexpected state. MODE1 mismatch stops further cases. Zero flags do not establish WCET.
+
+## Report layout v1
+
+17 header words, 108 words per row: 12 row metadata words and 6 × 16 phase words. See `source/bench/dsp_bench.h`. Every field is 32 bits; peak_bits is IEEE float32 bit representation, other words unsigned. Header clock_kind=1 target EMUCLK, 0 host fake. Export only g_dsp_bench_words words, not the unused capacity. Decode with `python tools/decode_dsp_bench.py dump.txt --csv result.csv` (whitespace-separated hexadecimal 32-bit words, no address columns), or `--binary-le` for explicitly little-endian 32-bit binary. CSV contains one row per case/phase, including baseline comparison keys. A debugger dump with address/ASCII columns must first be converted to the documented word stream, not guessed by the decoder.
+
+## Verification and limitations
+
+Host `make -C sharc-cces/tests/fx test`, word-test and sanitize include the compact benchmark with a fake monotonic clock. These validate case scheduling, parameters, calls, report geometry and retirement only. NAM/IR are not emulated by this harness. Actual CCES build, MAP, target clock and FIRA pacing, target report and combined ISR acceptance pending. Do not infer measured speedups from host runs.

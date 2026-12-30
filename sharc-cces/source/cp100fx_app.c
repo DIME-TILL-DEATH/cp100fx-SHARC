@@ -15,6 +15,12 @@ static const struct {
 #include "modules/nam/pipeline/nam_profile_mode.h"
 #include "memory/memory_guard.h"
 #include "memory/sdram_pool.h"
+#if CP100FX_DSP_BENCH
+#if !defined(DEV_BOARD) || CP100FX_NAM_PROFILE || CP100FX_NAM_AUDIO_TEST || !CP100FX_SDRAM_FULL_TEST
+#error DSP Bench requires normal DEV_BOARD with qualified full SDRAM, not NAM test profiles
+#endif
+#include "bench/dsp_bench.h"
+#endif
 #if CP100FX_NAM_TRAINED && !CP100FX_SDRAM_TEST
 #error Trained profile requires the SDRAM configuration
 #endif
@@ -34,7 +40,10 @@ int main(void)
 
 	nam_pipeline_memory_init();
 	cp100fx_sdram_pool_init(); /* Only the fully qualified cold span. */
-#if CP100FX_NAM_PROFILE
+#if CP100FX_DSP_BENCH
+    cp100fx_dsp_bench_run();
+    for (;;) { /* Standalone benchmark: READY inactive, no audio/SPI DMA. */ }
+#elif CP100FX_NAM_PROFILE
 	nam_profile_run();
 	for (;;) { /* Keep READY inactive and results available to CCES. */ }
 #else

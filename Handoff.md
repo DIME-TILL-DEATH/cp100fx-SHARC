@@ -1,7 +1,7 @@
 # Handoff — feature/native-dsp-effects
 
-Owner requested native module migration and removal of standalone Cabinet, Presence and Output. Base dev `094962c`.
+Owner requested native module migration, removal of standalone Cabinet/Presence/Output and one-run target DSP benchmark. Base dev `094962c`.
 
-- Seven native mono/stereo modules plus existing native Gate; frozen host-only references. Six remaining independent effects. Cabinet uses native IR/FIRA; Presence and Output will use project-specific logic.
-- Preserve DSP3, routing, control publication, bypass and unchanged-block fault contract. No unrelated Spring/Tone Stack changes.
-- Check branch host CI, then CCES clean Release/Debug and MAP. Owner also requested one-run multi-module target benchmark; see follow-up task.
+- Seven native mono/stereo FX types and native Gate; six remaining independent effects. DSP3/routing unchanged. Spring/Tone Stack branches not touched.
+- Opt-in DSP Bench uses real module callbacks before audio/SPI DMA, SRAM pool and SDRAM report; fixed synthetic NAM and paced FIRA included. See [DSP TestBench](docs/dsp-testbench.md). No algorithm optimizations in this commit.
+- Next: check host CI, build CCES normal Release plus benchmark with MAP, collect first target report and freeze baseline. No target cycles, MAP or listening claims yet. Separate full ISR/combined-chain admission remains pending.

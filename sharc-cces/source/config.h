@@ -110,6 +110,11 @@
 #define CP100FX_NAM_AUDIO_TEST 0
 #endif
 
+/* Opt-in one-run DSP benchmark, no normal audio/SPI startup. */
+#ifndef CP100FX_DSP_BENCH
+#define CP100FX_DSP_BENCH 0
+#endif
+
 /* Stereo frames (L+R pairs) per DMA half-buffer. */
 #ifndef CP100FX_AUDIO_BLOCK_FRAMES
 #define CP100FX_AUDIO_BLOCK_FRAMES 32u

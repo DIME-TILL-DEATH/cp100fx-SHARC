@@ -1,0 +1,29 @@
+#include "../../source/bench/dsp_bench.h"
+#include <assert.h>
+#include <stdio.h>
+int main(void)
+{
+    unsigned int i,p,seen=0;
+    const volatile dsp_bench_report_t *r;
+    cp100fx_dsp_bench_run();
+    r=g_dsp_bench_report;
+    assert(r&&g_dsp_bench_status==DSP_BENCH_DONE&&r->status==DSP_BENCH_DONE);
+    assert(r->magic==DSP_BENCH_MAGIC&&r->clock_kind==0u&&r->rows_written==r->expected_rows);
+    assert(r->rows_written==58u&&g_dsp_bench_words==17u+108u*r->rows_written);
+    for(i=0;i<r->rows_written;++i){
+        const volatile dsp_bench_row_t *row=&r->rows[i];
+        assert(!row->flags&&row->state_words);
+        seen|=1u<<(row->module-1u);
+        for(p=0;p<DSP_BENCH_PHASES;++p){
+            const volatile dsp_bench_phase_t *s=&row->phase[p];
+            assert(s->blocks&&s->min_ticks==1u&&s->max_ticks==1u&&s->sum_low==s->blocks&&!s->sum_high);
+            assert(!s->nonfinite&&!s->mode1_failures&&!s->over_budget);
+        }
+        assert(row->phase[DSP_BENCH_DENSE].calls==1024u);
+        assert(row->phase[DSP_BENCH_OFF].calls==0u);
+        assert(row->phase[DSP_BENCH_CHANGE].setter_max_ticks==1u);
+    }
+    assert(seen==255u);
+    puts("DSP Bench: 58 compact-module cases, all phases and report layout PASS (fake clock, not target timing)");
+    return 0;
+}
