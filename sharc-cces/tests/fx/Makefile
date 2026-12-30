@@ -2,12 +2,13 @@ CC ?= cc
 CFLAGS ?= -O2 -g
 STRICT := -std=c99 -Wall -Wextra -Werror -pedantic -Wno-unknown-pragmas -Ddm= -ffp-contract=off -fno-fast-math
 BUILD ?= build
-LIB := ../../../effect-library
+COMMON_DIR = $(SRC)/modules/common
+REF := reference
 SRC := ../../source
 NAMES := eq master_eq chorus flanger phaser tremolo resonance_filter
 MODULES := $(addprefix $(BUILD)/test_,$(NAMES))
-HEADERS := $(wildcard $(LIB)/*.h $(LIB)/kernels/*.h $(SRC)/modules/*.h $(SRC)/modules/*/*.h $(SRC)/dsp/*.h $(SRC)/memory/*.h)
-COMMON := $(LIB)/kernels/legacy_dsp_utils.c
+HEADERS := $(wildcard $(REF)/*.h $(REF)/kernels/*.h $(COMMON_DIR)/*.h $(SRC)/modules/*.h $(SRC)/modules/*/*.h $(SRC)/dsp/*.h $(SRC)/memory/*.h)
+COMMON := $(COMMON_DIR)/legacy_dsp_utils.c
 .PHONY: test word-test sanitize clean
 test: $(MODULES) $(BUILD)/test_chain $(BUILD)/test_pool $(BUILD)/test_pool_baked
 	@set -e; for t in $(MODULES) $(BUILD)/test_chain $(BUILD)/test_pool $(BUILD)/test_pool_baked; do $$t; done
@@ -16,16 +17,16 @@ word-test:
 sanitize:
 	$(MAKE) BUILD=build-sanitize CFLAGS="-O1 -g -fsanitize=undefined -fno-sanitize-recover=all" test
 
-# Each adapter is linked independently, using exactly the library algorithm
-# and kernel used by the target project. The explicit rules keep one effect per binary.
+# Each native module is linked independently with its frozen pre-migration
+# wrapper reference and the production low-level kernel.
 define fx_rule
-$(BUILD)/test_$(1): test_fx.c $(SRC)/modules/$(1)/$(1).c $(LIB)/fx_$(1).c $(LIB)/kernels/legacy_$(2).c $(COMMON) $(HEADERS)
+$(BUILD)/test_$(1): test_fx.c $(SRC)/modules/$(1)/$(1).c $(REF)/fx_$(1).c $(SRC)/modules/$(1)/legacy_$(2).c $(COMMON) $(HEADERS)
 	@mkdir -p $$(@D)
-	$(CC) $(STRICT) $(CFLAGS) -DFX_TEST_NAME=$(1) -DFX_TEST_HEADER='"fx_$(1).h"' -DFX_TEST_ADAPTER_HEADER='"$(1)/$(1).h"' -I$(LIB) -I$(SRC)/modules $$(filter %.c,$$^) -lm -o $$@
+	$(CC) $(STRICT) $(CFLAGS) -DFX_TEST_NAME=$(1) -DFX_TEST_HEADER='"fx_$(1).h"' -DFX_TEST_MODULE_HEADER='"$(1)/$(1).h"' -I$(REF) -I$(SRC)/modules $$(filter %.c,$$^) -lm -o $$@
 endef
 $(foreach name,$(NAMES),$(eval $(call fx_rule,$(name),$(name))))
 
-FX_SOURCES := $(foreach name,$(NAMES),$(SRC)/modules/$(name)/$(name).c $(LIB)/fx_$(name).c $(LIB)/kernels/legacy_$(name).c)
+FX_SOURCES := $(foreach name,$(NAMES),$(SRC)/modules/$(name)/$(name).c $(SRC)/modules/$(name)/legacy_$(name).c)
 $(BUILD)/test_chain: test_chain.c $(SRC)/dsp/dsp_chain.c $(SRC)/audio/audio.c $(SRC)/memory/fx_pool.c $(FX_SOURCES) $(COMMON) $(HEADERS)
 	@mkdir -p $(@D)
 	$(CC) $(STRICT) $(CFLAGS) $(filter %.c,$^) -lm -o $@

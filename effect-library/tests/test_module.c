@@ -171,16 +171,6 @@ static void ir(void)
     assert(fx_cabinet_stage(&a,taps,1));
 }
 #endif
-#ifdef FX_TEST_CHORUS
-static void modes(void)
-{
-    for(unsigned type=0;type<6;type++){
-        INIT(&a);assert(SET(&a,4,type)&&SET(&a,FX_ENABLE,1));
-        for(unsigned j=0;j<80;j++){input(j);memcpy(l,x,sizeof l);memcpy(r,y,sizeof r);
-            PROCESS(&a,block(l,r,N));for(unsigned i=0;i<N;i++)assert(isfinite(l[i])&&isfinite(r[i]));}
-    }
-}
-#endif
 int main(void)
 {
     isolation();
@@ -190,7 +180,7 @@ int main(void)
 #ifdef FX_TEST_DELAY
     fixed_heads();
 #endif
-#if defined(FX_TEST_REVERB) || defined(FX_TEST_CHORUS)
+#ifdef FX_TEST_REVERB
     modes();
 #endif
 #ifdef FX_TEST_CABINET

@@ -1,6 +1,6 @@
 # Current decisions after reverse engineering
 
-- Recreate characteristic sound, not bit parity. Independent caller-owned modules; immutable shared constants and pure helpers only. Owner-authorized EQ/modulation adapters are integrated via the common A2-Full framework; remaining effects require separate authorization.
+- Recreate characteristic sound, not bit parity. Independent caller-owned modules; immutable shared constants and pure helpers only. Owner-authorized EQ/modulation modules and Gate are native in the common A2-Full framework; integrated algorithms no longer live in the independent library. Remaining effects require separate authorization.
 - Nominal 48000 Hz / 24000 Hz for algorithm calculations. DEV_BOARD actual 48828.125 Hz is a stricter realtime deadline; report actual DSP telemetry unchanged.
 - Delay time changes via fixed-head crossfade, no pitch sweep; tails for Delay and Reverb. Host implementations exist; target memory and timing not qualified.
 - Preset configuration commits at audio block boundary; full NAM/IR resource transaction still future work. Early estimates are historical; see the [STM32 persistent-storage design](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/docs/preset-persistent-storage-design.md) for the current 99-position bank proposal. Physical 32 MiB SDRAM capacity not equivalent to qualified allocator.

@@ -2,7 +2,7 @@
  * header-only reconstruction; see matching header and evidence docs. */
 #include "legacy_resonance_filter.h"
 #include <string.h>
-#include "legacy_dsp_utils.h"
+#include "../common/legacy_dsp_utils.h"
 
 float legacy_rf_step(fx_u8 v) { return 0.000001f+0.0003f*legacy_ctrl_volume(v); }
 

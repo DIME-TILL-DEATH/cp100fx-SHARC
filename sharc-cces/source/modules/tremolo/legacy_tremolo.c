@@ -1,7 +1,7 @@
 /* Research-only MONO reference. Function bodies preserved from the pinned
  * header-only reconstruction; see matching header and evidence docs. */
 #include "legacy_tremolo.h"
-#include "legacy_dsp_utils.h"
+#include "../common/legacy_dsp_utils.h"
 #include <string.h>
 
 

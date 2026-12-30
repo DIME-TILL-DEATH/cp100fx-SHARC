@@ -165,7 +165,7 @@ int main(void)
     assert(cp100fx_dsp_set_parameter(CP100FX_DSP_MODULE_FX1,CP100FX_DSP_PARAM_ENABLE,1u));
     assert(cp100fx_dsp_set_parameter(CP100FX_DSP_MODULE_FX2,CP100FX_DSP_PARAM_ENABLE,1u));
     for(unsigned i=0;i<4u;++i)cp100fx_dsp_chain_process(l,r,a,b,32u);
-    assert(chorus->instance.sw.mix==1.f);
+    assert(chorus->sw.mix==1.f);
 
     /* Live real Chorus -> real Flanger. No overlap, free only after fade.
      * The other slot continues processing and is never moved. */
@@ -179,7 +179,7 @@ int main(void)
         assert(stats().used==old_used);
     }
     cp100fx_dsp_service();
-    assert(stats().used==old_used && chorus->instance.sw.mix==0.f);
+    assert(stats().used==old_used && chorus->sw.mix==0.f);
     cp100fx_dsp_chain_process(l,r,a,b,32u); /* acknowledges fully idle */
     finish(CP100FX_DSP_MODULE_FX2);
     assert(stats().used>old_used && stats().allocations==2u);
@@ -215,13 +215,13 @@ int main(void)
     assert(cp100fx_dsp_set_parameter(CP100FX_DSP_MODULE_FX1,CP100FX_DSP_PARAM_ENABLE,1u));
     assert(cp100fx_dsp_set_parameter(CP100FX_DSP_MODULE_FX2,CP100FX_DSP_PARAM_ENABLE,1u));
     for(unsigned i=0u;i<160u;++i)cp100fx_dsp_chain_process(l,r,a,b,32u);
-    assert(mc->instance.c.type==2u && sc->instance.c.type==5u);
-    assert(mc->instance.sw.mix==1.f && sc->instance.sw.mix==1.f);
+    assert(mc->c.type==2u && sc->c.type==5u);
+    assert(mc->sw.mix==1.f && sc->sw.mix==1.f);
     assert(cp100fx_dsp_assign(CP100FX_DSP_MODULE_FX1,&cp100fx_flanger_mono)==CP100FX_ASSIGN_PENDING);
     for(unsigned i=0u;i<5u;++i)cp100fx_dsp_chain_process(l,r,a,b,32u);
     finish(CP100FX_DSP_MODULE_FX1);
     assert(cp100fx_dsp_context(CP100FX_DSP_MODULE_FX2)==sc);
-    assert(sc->instance.c.type==5u && sc->instance.sw.mix==1.f);
+    assert(sc->c.type==5u && sc->sw.mix==1.f);
     assert(stats().allocations==2u);
     /* All supported real shape pairs with both dedicated EQs resident.
      * This is host admission, not target placement or CPU admission. */

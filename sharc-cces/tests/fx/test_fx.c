@@ -1,5 +1,5 @@
 #include FX_TEST_HEADER
-#include FX_TEST_ADAPTER_HEADER
+#include FX_TEST_MODULE_HEADER
 #include "../../source/dsp/dsp_chain.h"
 #include "../../source/config.h"
 #include <assert.h>
@@ -174,7 +174,7 @@ int main(void)
     }
 
     /* Exercise every local position with valid and invalid boundaries.
-     * The same library validates them; invalid writes cannot publish. */
+     * The frozen reference validates them; invalid writes cannot publish. */
     for(unsigned p=0;p<17u;++p) {
         /* Use small values; avoid extreme resonance/feedback combinations. */
         set(p,0u); set(p,1u); tick(180u+p);
@@ -209,7 +209,7 @@ int main(void)
     assert(!memcmp(l,expected_l,sizeof l)&&!memcmp(r,expected_r,sizeof r));
     assert(!MODULE.needs_process(&primary));
 
-    printf("%s: state=%zu control=%zu host octets; adapter parity/independent contexts/bypass/fault PASS\n",
+    printf("%s: state=%zu control=%zu host octets; native module parity/independent contexts/bypass/fault PASS\n",
            STR(FX_TEST_NAME),sizeof(TYPE),sizeof(API(_controls)));
     test_mono();
     return 0;

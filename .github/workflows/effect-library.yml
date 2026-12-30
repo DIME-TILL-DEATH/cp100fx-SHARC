@@ -1,7 +1,7 @@
-name: Standalone effect library
+name: DSP modules and standalone effect library
 on:
   push:
-    branches: [dev, feature/ir-fira, feature/full-sdram]
+    branches: [dev, feature/ir-fira, feature/full-sdram, feature/native-dsp-effects]
     paths:
       - 'effect-library/**'
       - 'sharc-cces/source/modules/**'
@@ -9,6 +9,7 @@ on:
       - 'sharc-cces/source/memory/**'
       - 'sharc-cces/source/cp100fx_app.c'
       - 'sharc-cces/.cproject'
+      - 'sharc-cces/.project'
       - 'sharc-cces/memory.ldf'
       - 'tools/check_memory.py'
       - 'sharc-cces/tests/**'

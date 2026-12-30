@@ -2,25 +2,29 @@
 #define CP100FX_MODULE_TREMOLO_H
 
 #include "../fx_slot.h"
-#include "../../../../effect-library/fx_tremolo.h"
+#include "../common/fx.h"
+#include "legacy_tremolo.h"
 
-/* Caller-owned stereo context; no global history or compile-time flag. */
+/* Native DSP context: algorithm state and foreground/ISR publication. */
 typedef struct {
-    fx_tremolo instance;
-    volatile fx_tremolo_controls snapshots[2];
+    float step, depth;
+    legacy_tremolo_modulation mod;
+    fx_u16 time_ms;
+    unsigned type, rate;
+    int stereo;
+} cp100fx_tremolo_controls_t;
+typedef struct {fx_switch sw;legacy_tremolo_state state;unsigned rate;
+    volatile cp100fx_tremolo_controls_t snapshots[2];
     volatile unsigned int generation, enabled, initialized, fault;
     unsigned int applied;
 } cp100fx_tremolo_instance_t;
-
-extern const cp100fx_dsp_ops_t cp100fx_tremolo_stereo;
-
-typedef struct {
-    fx_tremolo_mono instance;
-    volatile fx_tremolo_controls snapshots[2];
+typedef struct {fx_switch sw; float phase, gain; cp100fx_tremolo_controls_t c;
+    volatile cp100fx_tremolo_controls_t snapshots[2];
     volatile unsigned int generation, enabled, initialized, fault;
     unsigned int applied;
 } cp100fx_tremolo_mono_instance_t;
 
+extern const cp100fx_dsp_ops_t cp100fx_tremolo_stereo;
 extern const cp100fx_dsp_ops_t cp100fx_tremolo_mono;
 
 #endif

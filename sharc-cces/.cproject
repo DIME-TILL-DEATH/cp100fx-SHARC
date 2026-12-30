@@ -94,9 +94,8 @@
 						</toolChain>
 					</folderInfo>
 					<sourceEntries>
-						<entry excluding="system|source|tests|experiments|effect-library" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
+						<entry excluding="system|source|tests|experiments" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
 						<entry excluding="modules/nam/reference" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="source"/>
-						<entry excluding="tests|build|build-sanitize|fx_cabinet.c|fx_compressor.c|fx_delay.c|fx_delay_xfade.c|fx_early_reflections.c|fx_noise_gate.c|fx_output.c|fx_power_amp.c|fx_preamp.c|fx_presence.c|fx_reverb.c|kernels/legacy_amp_banks.c|kernels/legacy_cabinet.c|kernels/legacy_compressor.c|kernels/legacy_delay.c|kernels/legacy_early_reflections.c|kernels/legacy_output.c|kernels/legacy_power_amp.c|kernels/legacy_preamp.c|kernels/legacy_presence.c|kernels/legacy_reverb.c|kernels/legacy_time_common.c" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="effect-library"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="system"/>
 					</sourceEntries>
 				</configuration>
@@ -200,9 +199,8 @@
 						</toolChain>
 					</folderInfo>
 					<sourceEntries>
-						<entry excluding="system|source|tests|experiments|effect-library" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
+						<entry excluding="system|source|tests|experiments" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
 						<entry excluding="modules/nam/reference" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="source"/>
-						<entry excluding="tests|build|build-sanitize|fx_cabinet.c|fx_compressor.c|fx_delay.c|fx_delay_xfade.c|fx_early_reflections.c|fx_noise_gate.c|fx_output.c|fx_power_amp.c|fx_preamp.c|fx_presence.c|fx_reverb.c|kernels/legacy_amp_banks.c|kernels/legacy_cabinet.c|kernels/legacy_compressor.c|kernels/legacy_delay.c|kernels/legacy_early_reflections.c|kernels/legacy_output.c|kernels/legacy_power_amp.c|kernels/legacy_preamp.c|kernels/legacy_presence.c|kernels/legacy_reverb.c|kernels/legacy_time_common.c" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="effect-library"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="system"/>
 					</sourceEntries>
 				</configuration>
@@ -305,9 +303,8 @@
 						</toolChain>
 					</folderInfo>
 					<sourceEntries>
-						<entry excluding="system|source|tests|experiments|effect-library" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
+						<entry excluding="system|source|tests|experiments" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name=""/>
 						<entry excluding="modules/nam/reference" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="source"/>
-						<entry excluding="tests|build|build-sanitize|fx_cabinet.c|fx_compressor.c|fx_delay.c|fx_delay_xfade.c|fx_early_reflections.c|fx_noise_gate.c|fx_output.c|fx_power_amp.c|fx_preamp.c|fx_presence.c|fx_reverb.c|kernels/legacy_amp_banks.c|kernels/legacy_cabinet.c|kernels/legacy_compressor.c|kernels/legacy_delay.c|kernels/legacy_early_reflections.c|kernels/legacy_output.c|kernels/legacy_power_amp.c|kernels/legacy_preamp.c|kernels/legacy_presence.c|kernels/legacy_reverb.c|kernels/legacy_time_common.c" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="effect-library"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="system"/>
 					</sourceEntries>
 				</configuration>

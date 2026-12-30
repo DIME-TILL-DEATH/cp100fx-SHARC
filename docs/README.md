@@ -47,7 +47,7 @@
 - [MONO firmware research results](legacy_firmware/README.md) — technical findings, original LDR evidence and historical estimates; no dependency on research branches.
 - [Current library decisions](legacy_firmware/library-decisions.md) — agreed boundaries and outstanding qualification.
 - [Future design notes](design/README.md) — not production architecture.
-- [Independent effect library](../effect-library/README.md) — maintained algorithms and isolated tests.
+- [Independent effect library](../effect-library/README.md) — unintegrated algorithms and isolated tests.
 
 - [Моно IR 4096 и FIRA](ir-fira.md) — устройство модуля, загрузка, ресурсы и приёмочные проверки.
 
