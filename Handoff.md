@@ -1,7 +1,5 @@
 # Handoff — feature/full-sdram
 
-Цель: квалификация всех 32 МиБ SDRAM и диагностика через STM32. Ветка от dev; парная STM32 feature/full-sdram. SDRAM config для DEV_BOARD, Debug/Release не изменены.
+DEV_BOARD full-range SDRAM test passed in CCES (owner report 31.12.2026). Owner deferred separate STM32 SPI boot test. Normal CCES Debug/Release now enable full startup qualification only on DEV_BOARD, with internal fallback flag. Cold pool implemented; NAM reservation and existing SRAM FX pool unchanged. See [memory](docs/nam/production-memory.md).
 
-31.12.2026 владелец подтвердил полный тест через CCES на DEV_BOARD: status=2, tested_words=8388608, SDCLK расчётные 100 MHz. Полный отчёт: [memory](docs/nam/production-memory.md#dev_board-full-range-cces-test-2026-12-31).
-
-Следующий шаг: холодный SPI boot нового LDR и SYS.MEMORY через STM32, замер времени; маркировка D4, MAP, host CI, аудио/NAM и reset paths. MONO отдельно. Не включать production и не переносить горячий DSP в SDRAM до стенда.
+Next: CCES Clean Build/MAP and verify report/pool stats, then integrate future effect consumers separately with ISR retirement and measured external-memory CPU cost. Integrated boot/telemetry, D4 marking, duration, audio/NAM and MONO qualification still pending. No new SPI protocol; paired STM32 branch already has startup report and extended DEV_BOARD timeout.

@@ -71,7 +71,7 @@ static int test_region(volatile unsigned long *base, unsigned int words)
 			base[i] = mask ^ (i * 0x10001u);
 #if CP100FX_SDRAM_TEST || CP100FX_SDRAM_FULL_TEST
 		/* Cover at least one 64 ms retention interval even at 450 MHz.
-		 * Only qualification builds incur this delay. */
+		 * Full startup qualification includes this delay. */
 		if (mask == 0x55aa55aau)
 			for (i = 0; i < 3600000u; ++i)
 				WAIT_SDC();
@@ -109,8 +109,8 @@ static unsigned int configure(volatile unsigned long *base, unsigned int words)
 		return CP100FX_SDRAM_BUSY;
 	if (cp100fx_sdram_report.epctl_before & 15u)
 	{
-#if CP100FX_SDRAM_TEST
-		/* Destructive DEV_BOARD test only, after cold reset.
+#if CP100FX_SDRAM_TEST || (CP100FX_DEV_SDRAM_ENABLED && CP100FX_USE_EXTERNAL_SDRAM)
+		/* Qualified DEV_BOARD cold startup only, including CCES.
 		 * Accept the observed preset with EPCKR either /2 or already
 		 * /4 (trained-profile JTAG report). All other bits and SDC
 		 * registers must match; SDRS alone cannot establish idleness.
@@ -198,7 +198,8 @@ unsigned int cp100fx_sdram_cold_words(void)
 
 volatile unsigned long *cp100fx_sdram_cold_base(void)
 {
-	#if CP100FX_SDRAM_FULL_TEST
+
+#if CP100FX_SDRAM_FULL_TEST
 	return cp100fx_sdram_cold_words() ? CP100FX_MS0_BASE + CP100FX_SDRAM_NAM_RESERVED : 0;
 #else
 	return 0;

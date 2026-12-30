@@ -40,3 +40,12 @@ fx_sources="$fx_sources ../../effect-library/kernels/legacy_dsp_utils.c"
 # Full 32 MiB logical qualification, guards and last-word fault injection.
 "${CC:-cc}" $flags test_sdram_full.c -o "$dir/test"
 "$dir/test"
+
+# Same driver and pool through the new normal DEV_BOARD configuration.
+"${CC:-cc}" $flags -DCP100FX_DEV_SDRAM_DEFAULT=1 test_sdram_full.c -o "$dir/test"
+"$dir/test"
+# Other boards and explicit internal fallback must never expose the pool.
+for cfg in "-DCP100FX_DEV_SDRAM_DEFAULT=1 -DMONO_MODEL" "-DCP100FX_DEV_SDRAM_DEFAULT=1 -DSTEREO_MODEL" "-DCP100FX_DEV_SDRAM_DEFAULT=1 -DCP100FX_USE_EXTERNAL_SDRAM=0"; do
+    "${CC:-cc}" $flags $cfg test_sdram_off.c -o "$dir/test"
+    "$dir/test"
+done

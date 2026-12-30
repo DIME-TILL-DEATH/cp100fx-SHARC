@@ -14,6 +14,7 @@ static const struct {
 /* Only A2-Full is implemented; no runtime switch until another profile exists. */
 #include "modules/nam/pipeline/nam_profile_mode.h"
 #include "memory/memory_guard.h"
+#include "memory/sdram_pool.h"
 #if CP100FX_NAM_TRAINED && !CP100FX_SDRAM_TEST
 #error Trained profile requires the SDRAM configuration
 #endif
@@ -32,6 +33,7 @@ int main(void)
 		return 1;
 
 	nam_pipeline_memory_init();
+	cp100fx_sdram_pool_init(); /* Only the fully qualified cold span. */
 #if CP100FX_NAM_PROFILE
 	nam_profile_run();
 	for (;;) { /* Keep READY inactive and results available to CCES. */ }
