@@ -89,3 +89,24 @@ DEV_BOARD CCES configuration SDRAM enables CP100FX_SDRAM_TEST=1 and CP100FX_SDRA
 Before audio DMA, initialize the SDC using the existing conservative timing and exact cold-start preset guards, then walk data bits, fill/verify the entire range with two complementary address patterns (including retention delay), and clear it. A failure returns zero available words and prevents NAM external staging. READY is transport readiness, not a memory pass; if the bus itself stalls, software cannot guarantee a report. SYS.MEMORY (80 13) reports the latched result even on failure when transport survives. See [SPI](../spi-control.md). No destructive retest while running. The test can take seconds; paired STM32 startup diagnostic allows 15 s, not a measured duration.
 
 Bench: identify installed D4 speed grade, cold reset, close SDRAM Memory View; build SDRAM, run JTAG and then cold SPI LDR with paired STM32. Expected status=2, tested=8388608, available=8375808, DEV_BOARD SDCLK near 100 MHz if PLL matches; record the actual report and elapsed time. Check NAM loading, MAP, audio timing, and restart paths. MONO uses the same memory part but different CLKIN and unqualified SDC startup; do not enable its production flags until separately verified. STEREO retains legacy. Warm CCES reload is not proof of cold or warm SDRAM safety. Target build and bench checks are pending.
+
+### DEV_BOARD: full-range CCES test, 2026-12-31
+
+Owner reported a successful run after loading the correct SDRAM DXE in CCES; execution reached `control_poll()`. Exact built SHA, reset procedure and elapsed time were not reported. This confirms the full-range CPU read/write startup test on the tested board, not SPI LDR boot, DMA, warm restart or real-time external-memory use.
+
+| Report field | Observed |
+| --- | --- |
+| status | 2 (READY) |
+| pmctl | 0x00C20010 |
+| sdclk_hz | 100000000 (calculated by firmware, not a new clock measurement) |
+| refresh | 378 |
+| control | 0x2C071483 (738661507) |
+| sdstat | 0 |
+| offset / expected / observed | 0 / 0 / 0 |
+| tested_words | 8388608 (32 MiB) |
+| epctl_before | 0xF1 |
+| sdstat_before | 8 |
+| sdctl_before | 0x2B051373 |
+| sdrrc_before | 0x000304D8 |
+
+Calculated remaining cold span: 8375808 words after the NAM reservation. Next acceptance step: cold SPI LDR boot with paired STM32 and read SYS.MEMORY (80 13); measure startup duration, verify board D4 marking, MAP, audio/NAM behavior and reset paths. MONO remains unqualified. Production flags remain disabled.
