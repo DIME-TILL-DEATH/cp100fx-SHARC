@@ -18,8 +18,12 @@ const float legacy_time_fir_coeff[LEGACY_TIME_FIR_WORDS]={
 float legacy_time_fir_tick(legacy_time_fir *s,float x)
 {
     s->ring[s->cursor]=x;s->cursor=(s->cursor+1u)&63u;
-    float a=0;
-    for(unsigned i=0;i<64;i++)a+=legacy_time_fir_coeff[i]*s->ring[(s->cursor+i)&63u];
+    float a=0.f;
+    unsigned first=64u-s->cursor;
+    const float *p=s->ring+s->cursor;
+    /* Two contiguous spans, same oldest-to-newest additions. */
+    for(unsigned i=0u;i<first;++i)a+=legacy_time_fir_coeff[i]*p[i];
+    for(unsigned i=first;i<64u;++i)a+=legacy_time_fir_coeff[i]*s->ring[i-first];
     return a;
 }
 

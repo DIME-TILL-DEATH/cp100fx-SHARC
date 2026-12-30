@@ -56,6 +56,18 @@ static int stereo_state_process(cp100fx_phaser_instance_t *s,fx_block b)
 {
     if(!fx_valid_block(b))return -1;
     if(!fx_switch_active(&s->sw))return 0;
+    /* The callback latches enable once per block. A settled unity
+     * ramp cannot change until the next block; keep the exact mix expression. */
+    if (s->sw.enabled && s->sw.mix == 1.f) {
+        for(unsigned i=0;i<b.frames;i++){
+            float l=b.left[i],r=b.right[i],a=l,z=r,g;
+            a=legacy_phaser_port_tick(&s->channel[0],l);
+            z=legacy_phaser_port_tick(&s->channel[1],r);
+            g = 1.f;
+            b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
+        }
+        return 1;
+    }
     for(unsigned i=0;i<b.frames;i++){
         float l=b.left[i],r=b.right[i],a=l,z=r,g;
         if(!fx_switch_active(&s->sw))break;
@@ -96,6 +108,17 @@ static int mono_state_process(cp100fx_phaser_mono_instance_t *s, float *left, un
 {
     if (!left || !frames) return -1;
     if (!fx_switch_active(&s->sw)) return 0;
+    /* The callback latches enable once per block. A settled unity
+     * ramp cannot change until the next block; keep the exact mix expression. */
+    if (s->sw.enabled && s->sw.mix == 1.f) {
+        for (unsigned i=0u;i<frames;++i) {
+            float l=left[i], wet, g;
+            wet = legacy_phaser_port_tick(&s->channel,l);
+            g = 1.f;
+            left[i] = fx_mix(l,wet,g);
+        }
+        return 1;
+    }
     for (unsigned i=0u;i<frames;++i) {
         float l=left[i], wet, g;
         if (!fx_switch_active(&s->sw)) break;

@@ -37,27 +37,39 @@ void cp100fx_er_write(cp100fx_er_state *s,unsigned offset,float x)
 cp100fx_er_pair cp100fx_er_core(cp100fx_er_state *s,float x)
 {
     static const unsigned r[3]={16240,16320,16370}, w[3]={16137,16241,16321};
+    /* Same float ratios as the reference; evaluate once at translation,
+     * not inside the tap loop. No change to summation order. */
+    static const float weights[2][15]={
+        {17.f/127.f,14.f/127.f,7.f/127.f,11.f/127.f,11.f/127.f,6.f/127.f,5.f/127.f,8.f/127.f,4.f/127.f,4.f/127.f,7.f/127.f,4.f/127.f,4.f/127.f,3.f/127.f,3.f/127.f},
+        {15.f/127.f,13.f/127.f,12.f/127.f,6.f/127.f,10.f/127.f,6.f/127.f,8.f/127.f,5.f/127.f,5.f/127.f,4.f/127.f,4.f/127.f,4.f/127.f,4.f/127.f,6.f/127.f,3.f/127.f}
+    };
     const float g=89.0f/127.0f;
-    for (unsigned i=0;i<3;i++) {
-        x-=g*cp100fx_er_read(s,r[i]);
-        cp100fx_er_write(s,w[i],x);
-        x=x*g+cp100fx_er_read(s,r[i]);
-    }
-    cp100fx_er_write(s,2,x);
+    float *ring=s->ring;
+    unsigned cursor=s->cursor;
     float out[2];
-    for (unsigned ch=0;ch<2;ch++) {
-        float a=0;
-        for (unsigned i=0;i<15;i++) a+=cp100fx_er_read(s,s->taps[15*ch+i])*(cp100fx_er_weights[ch][i]/127.0f);
-        cp100fx_er_write(s,16377,a);
-        a=a*(39.0f/127.0f)+cp100fx_er_read(s,ch?16375u:16372u)*(98.0f/127.0f);
-        cp100fx_er_write(s,ch?16374u:16371u,a);
+    for(unsigned i=0u;i<3u;++i){
+        /* r[i] and w[i] differ: second read is identical without a bus access. */
+        const float delayed=ring[(cursor+r[i])&16383u];
+        x-=g*delayed;
+        ring[(cursor+w[i])&16383u]=x;
+        x=x*g+delayed;
+    }
+    ring[(cursor+2u)&16383u]=x;
+    for(unsigned ch=0u;ch<2u;++ch){
+        float a=0.f;
+        const fx_u16 *tap=s->taps+15u*ch;
+        const float *weight=weights[ch];
+        for(unsigned i=0u;i<15u;++i)
+            a+=ring[(cursor+tap[i])&16383u]*weight[i];
+        ring[(cursor+16377u)&16383u]=a;
+        a=a*(39.0f/127.0f)+ring[(cursor+(ch?16375u:16372u))&16383u]*(98.0f/127.0f);
+        ring[(cursor+(ch?16374u:16371u))&16383u]=a;
         a+=a;
-        cp100fx_er_write(s,16377,a);
+        ring[(cursor+16377u)&16383u]=a;
         out[ch]=a+a*(64.0f/127.0f);
     }
-    s->cursor=(s->cursor-1u)&16383u;
-    cp100fx_er_pair y={out[0],out[1]};
-    return y;
+    s->cursor=(cursor-1u)&16383u;
+    return (cp100fx_er_pair){out[0],out[1]};
 }
 
 cp100fx_er_pair cp100fx_er_tick(cp100fx_er_state *s,float x,float wet,int enabled)

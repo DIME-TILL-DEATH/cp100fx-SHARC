@@ -1,7 +1,15 @@
 #include "master_eq.h"
+#include "../common/fx_filter_hot.h"
 #include "../../config.h"
 #include <float.h>
 #include <string.h>
+
+static inline float master_hot(legacy_master_state *s,const legacy_master_controls *c,float x)
+{
+    if(!c->enabled)return x;
+    for(unsigned i=0u;i<3u;++i)x=cp100fx_df2_hot(&s->band[i],&c->band[i],x);
+    return x;
+}
 
 static void stereo_state_get_controls(const cp100fx_master_eq_instance_t *s, cp100fx_master_eq_controls_t *c);
 static int prepare_controls(cp100fx_master_eq_controls_t *c, unsigned parameter, unsigned value);
@@ -52,10 +60,21 @@ static int stereo_state_process(cp100fx_master_eq_instance_t *s,fx_block b)
 {
     if(!fx_valid_block(b))return -1;
     if(!fx_switch_active(&s->sw))return 0;
+    /* The callback latches enable once per block. A settled unity
+     * ramp cannot change until the next block; keep the exact mix expression. */
+    if (s->sw.enabled && s->sw.mix == 1.f) {
+        for(unsigned i=0;i<b.frames;i++){
+            float l=b.left[i],r=b.right[i],a=l,z=r,g;
+            a=master_hot(&s->state[0],&s->c,l);z=master_hot(&s->state[1],&s->c,r);
+            g = 1.f;
+            b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
+        }
+        return 1;
+    }
     for(unsigned i=0;i<b.frames;i++){
         float l=b.left[i],r=b.right[i],a=l,z=r,g;
         if(!fx_switch_active(&s->sw))break;
-        a=legacy_master_process(&s->state[0],&s->c,l);z=legacy_master_process(&s->state[1],&s->c,r);
+        a=master_hot(&s->state[0],&s->c,l);z=master_hot(&s->state[1],&s->c,r);
         g=fx_switch_tick(&s->sw);
         b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
     }
@@ -91,10 +110,21 @@ static int mono_state_process(cp100fx_master_eq_mono_instance_t *s, float *left,
 {
     if (!left || !frames) return -1;
     if (!fx_switch_active(&s->sw)) return 0;
+    /* The callback latches enable once per block. A settled unity
+     * ramp cannot change until the next block; keep the exact mix expression. */
+    if (s->sw.enabled && s->sw.mix == 1.f) {
+        for (unsigned i=0u;i<frames;++i) {
+            float l=left[i], wet, g;
+            wet = master_hot(&s->state,&s->c,l);
+            g = 1.f;
+            left[i] = fx_mix(l,wet,g);
+        }
+        return 1;
+    }
     for (unsigned i=0u;i<frames;++i) {
         float l=left[i], wet, g;
         if (!fx_switch_active(&s->sw)) break;
-        wet = legacy_master_process(&s->state,&s->c,l);
+        wet = master_hot(&s->state,&s->c,l);
         g = fx_switch_tick(&s->sw);
         left[i] = fx_mix(l,wet,g);
     }

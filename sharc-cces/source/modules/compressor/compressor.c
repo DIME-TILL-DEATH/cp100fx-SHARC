@@ -19,6 +19,19 @@ static int stereo_state_process(cp100fx_compressor_instance_t *s,fx_block b)
 {
     if(!fx_valid_block(b))return -1;
     if(!fx_switch_active(&s->sw))return 0;
+    /* The callback latches enable once per block. A settled unity
+     * ramp cannot change until the next block; keep the exact mix expression. */
+    if (s->sw.enabled && s->sw.mix == 1.f) {
+        for(unsigned i=0;i<b.frames;i++){
+            float l=b.left[i],r=b.right[i],a=l,z=r,g;
+            float peak=fmaxf(fabsf(l),fabsf(r));
+            float y=legacy_compressor_process(&s->state,&s->c,peak,1);
+            float gain=peak>1.e-20f?y/peak:0.f;a=l*gain;z=r*gain;
+            g = 1.f;
+            b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
+        }
+        return 1;
+    }
     for(unsigned i=0;i<b.frames;i++){
         float l=b.left[i],r=b.right[i],a=l,z=r,g;
         if(!fx_switch_active(&s->sw))break;
@@ -43,6 +56,19 @@ static int mono_state_process(cp100fx_compressor_mono_instance_t *s,float *left,
 {
     if(!left||!frames)return -1;
     if(!fx_switch_active(&s->sw))return 0;
+    /* The callback latches enable once per block. A settled unity
+     * ramp cannot change until the next block; keep the exact mix expression. */
+    if (s->sw.enabled && s->sw.mix == 1.f) {
+        for(unsigned i=0u;i<frames;++i){
+            float l=left[i],peak,y,gain,g;
+            peak=fabsf(l);
+            y=legacy_compressor_process(&s->state,&s->c,peak,1);
+            gain=peak>1.e-20f?y/peak:0.f;
+            g = 1.f;
+            left[i]=fx_mix(l,l*gain,g);
+        }
+        return 1;
+    }
     for(unsigned i=0u;i<frames;++i){
         float l=left[i],peak,y,gain,g;
         if(!fx_switch_active(&s->sw))break;

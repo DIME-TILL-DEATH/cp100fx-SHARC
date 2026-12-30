@@ -1,6 +1,15 @@
 #include "fx_early_reflections.h"
 #include <string.h>
 #define NONE 2u
+/* Freeze the original per-tap wrap independently of the native FIR. */
+static float reference_fir(legacy_time_fir *s,float x)
+{
+    s->ring[s->cursor]=x;s->cursor=(s->cursor+1u)&63u;
+    float a=0;
+    for(unsigned i=0;i<64;i++)a+=legacy_time_fir_coeff[i]*s->ring[(s->cursor+i)&63u];
+    return a;
+}
+
 static void init_voice(fx_early_reflections_voice *v,unsigned mix,unsigned size,
                        unsigned enabled,unsigned tails,float dry)
 {
@@ -55,8 +64,8 @@ static legacy_er_pair tick(fx_early_reflections_voice *v,float mono)
     fx_tail_tick(&v->tail,v->target_dry);mono*=v->tail.send;
     if(!v->parity){v->wet=fx_approach(v->wet,v->target_wet);v->held=legacy_er_core(&v->dsp,mono);}
     v->parity^=1u;
-    y.a=legacy_time_fir_tick(&v->fir[0],v->held.a*v->wet);
-    y.b=legacy_time_fir_tick(&v->fir[1],v->held.b*v->wet);
+    y.a=reference_fir(&v->fir[0],v->held.a*v->wet);
+    y.b=reference_fir(&v->fir[1],v->held.b*v->wet);
     fx_tail_observe(&v->tail,mono,y.a,y.b,3u*FX_SAMPLE_RATE);
     return (legacy_er_pair){y.a*v->tail.wet,y.b*v->tail.wet};
 }

@@ -56,3 +56,7 @@ After status is 2 or 3, suspend the DSP, open Expressions and read `g_dsp_bench_
 ## Verification and limitations
 
 Host `make -C sharc-cces/tests/fx test`, word-test and sanitize include the compact and ER benchmark with a fake monotonic clock. These validate case scheduling, parameters, calls, report geometry and retirement only. NAM/IR are not emulated by this harness. Actual CCES build, MAP, target clock and FIRA pacing, target report and combined ISR acceptance pending. Do not infer measured speedups from host runs.
+
+## Measured baseline and optimization iterations
+
+[Baseline 0 and Pass 1 candidate](dsp-testbench-baseline0.md) record the first successful owner hardware run and exact optimization scope. Keep the report version, 65 cases and 7037 words unchanged for comparison. Compare phase hashes as well as mean/peak timing; any changed hash needs a numerical investigation before acceptance. No combined ISR claim.

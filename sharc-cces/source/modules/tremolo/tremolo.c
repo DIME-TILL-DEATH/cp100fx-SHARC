@@ -99,6 +99,17 @@ static int stereo_state_process(cp100fx_tremolo_instance_t *s,fx_block b)
 {
     if(!fx_valid_block(b))return -1;
     if(!fx_switch_active(&s->sw))return 0;
+    /* The callback latches enable once per block. A settled unity
+     * ramp cannot change until the next block; keep the exact mix expression. */
+    if (s->sw.enabled && s->sw.mix == 1.f) {
+        for(unsigned i=0;i<b.frames;i++){
+            float l=b.left[i],r=b.right[i],a=l,z=r,g;
+            legacy_tremolo_pair y=legacy_tremolo_process(&s->state,(legacy_tremolo_pair){l,r},0);a=y.a;z=y.b;
+            g = 1.f;
+            b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
+        }
+        return 1;
+    }
     for(unsigned i=0;i<b.frames;i++){
         float l=b.left[i],r=b.right[i],a=l,z=r,g;
         if(!fx_switch_active(&s->sw))break;
@@ -138,6 +149,17 @@ static int mono_state_process(cp100fx_tremolo_mono_instance_t *s, float *left, u
 {
     if (!left || !frames) return -1;
     if (!fx_switch_active(&s->sw)) return 0;
+    /* The callback latches enable once per block. A settled unity
+     * ramp cannot change until the next block; keep the exact mix expression. */
+    if (s->sw.enabled && s->sw.mix == 1.f) {
+        for (unsigned i=0u;i<frames;++i) {
+            float l=left[i], wet, g;
+            wet = legacy_tremolo_tick_mono(&s->phase,&s->gain,s->c.step,s->c.depth,s->c.mod,s->c.type,l,0);
+            g = 1.f;
+            left[i] = fx_mix(l,wet,g);
+        }
+        return 1;
+    }
     for (unsigned i=0u;i<frames;++i) {
         float l=left[i], wet, g;
         if (!fx_switch_active(&s->sw)) break;
