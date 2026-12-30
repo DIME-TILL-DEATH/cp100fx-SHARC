@@ -1,7 +1,46 @@
 #include "phaser.h"
+#include "../common/fx_filter_hot.h"
 #include "../../config.h"
 #include <float.h>
 #include <string.h>
+
+/* Native per-sample helpers. Keep original arithmetic and ramp rules;
+ * no change to control preparation or reference kernels. */
+static inline float hot_phase(float phase,float step)
+{
+    phase+=step;
+    return phase>1.f?0.f:phase;
+}
+static inline float hot_triangle(float phase)
+{
+    float t=2.f*phase;
+    return t<1.f?t:2.f-t;
+}
+static inline float hot_ramp(float g,int enabled)
+{
+    if(enabled){if(g<1.f)g+=.01f;}
+    else{if(g>0.f)g-=.01f;if(g<0.f)g=0.f;}
+    return g;
+}
+static inline float phaser_hot(legacy_phaser_port *p,float x)
+{
+    legacy_phaser_state *s=&p->dsp;
+    const legacy_phaser_controls *c=&p->c;
+    float in=cp100fx_first_order_hot(&s->hpf,&c->hp,x);
+    s->phase=hot_phase(s->phase,c->step);
+    float t=.99f*(hot_triangle(s->phase)*c->width);
+    float a=fmaxf(0.f,fminf(.99f,c->center-t*t));
+    float u=in+s->feedback_sample*c->feedback;
+    for(unsigned i=0u;i<c->stages;++i){
+        float y=s->stage[i]-a*u;
+        s->stage[i]=u+a*y;
+        u=y;
+    }
+    s->feedback_sample=u;
+    float y=c->enabled?x*c->dry+u*c->wet*s->ramp:x;
+    s->ramp=hot_ramp(s->ramp,c->enabled);
+    return y;
+}
 
 static void stereo_state_get_controls(const cp100fx_phaser_instance_t *s, cp100fx_phaser_controls_t *c);
 static int prepare_controls(cp100fx_phaser_controls_t *c, unsigned parameter, unsigned value);
@@ -61,8 +100,8 @@ static int stereo_state_process(cp100fx_phaser_instance_t *s,fx_block b)
     if (s->sw.enabled && s->sw.mix == 1.f) {
         for(unsigned i=0;i<b.frames;i++){
             float l=b.left[i],r=b.right[i],a=l,z=r,g;
-            a=legacy_phaser_port_tick(&s->channel[0],l);
-            z=legacy_phaser_port_tick(&s->channel[1],r);
+            a=phaser_hot(&s->channel[0],l);
+            z=phaser_hot(&s->channel[1],r);
             g = 1.f;
             b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
         }
@@ -71,8 +110,8 @@ static int stereo_state_process(cp100fx_phaser_instance_t *s,fx_block b)
     for(unsigned i=0;i<b.frames;i++){
         float l=b.left[i],r=b.right[i],a=l,z=r,g;
         if(!fx_switch_active(&s->sw))break;
-        a=legacy_phaser_port_tick(&s->channel[0],l);
-        z=legacy_phaser_port_tick(&s->channel[1],r);
+        a=phaser_hot(&s->channel[0],l);
+        z=phaser_hot(&s->channel[1],r);
         g=fx_switch_tick(&s->sw);
         b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
     }
@@ -113,7 +152,7 @@ static int mono_state_process(cp100fx_phaser_mono_instance_t *s, float *left, un
     if (s->sw.enabled && s->sw.mix == 1.f) {
         for (unsigned i=0u;i<frames;++i) {
             float l=left[i], wet, g;
-            wet = legacy_phaser_port_tick(&s->channel,l);
+            wet = phaser_hot(&s->channel,l);
             g = 1.f;
             left[i] = fx_mix(l,wet,g);
         }
@@ -122,7 +161,7 @@ static int mono_state_process(cp100fx_phaser_mono_instance_t *s, float *left, un
     for (unsigned i=0u;i<frames;++i) {
         float l=left[i], wet, g;
         if (!fx_switch_active(&s->sw)) break;
-        wet = legacy_phaser_port_tick(&s->channel,l);
+        wet = phaser_hot(&s->channel,l);
         g = fx_switch_tick(&s->sw);
         left[i] = fx_mix(l,wet,g);
     }

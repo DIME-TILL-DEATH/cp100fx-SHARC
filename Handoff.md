@@ -3,6 +3,6 @@
 Owner requested native effect migration and ready-to-build multi-module target benchmark. Base dev `094962c`.
 
 - Native Compressor/ER added; Preamp/Power Amp CLASSIC-only, no optimization. Delay/Reverb remain standalone; owner approved long spatial buffers in qualified SDRAM. No graph/DSP3 changes. CCES source roots source/system only.
-- Owner delivered full hardware TestBench Baseline 0 (65/65, zero flags) and MAP. See [measured baseline](docs/dsp-testbench-baseline0.md). Exact build SHA not embedded. Full ISR/CPU admission still pending.
-- Pass 1 candidate: settled-unity loops for all eight compact effects, exact fixed-length EQ/Master EQ filter helpers, ER tap/SDRAM/FIR64 hot path, independent frozen FIR reference. No numerical approximation, no NAM/Gate/IR or CLASSIC changes. Host CI and new hardware results pending.
-- Next: Clean/Build same TestBench, run/export 7037 words and MAP. Compare per-case/phase hashes, peak and mean against owner baseline; no speedup or parity claims until measured. Spring/Tone Stack branches untouched.
+- Hardware [Baseline 0](docs/dsp-testbench-baseline0.md) and [Pass 1](docs/dsp-testbench-pass1.md) complete: 65/65 cases, 390/390 phase hashes equal, no faults. EQ and Master EQ substantially faster, other compact steady paths modestly faster; ER peak 162537→149887. MAP only SW16 +1785 words. Full ISR/CPU admission still pending.
+- Pass 2 candidate: native inline FL/PH/RF hot kernels and paired ER FIR64. Original kernels and original wrap FIR reference unchanged; added paired FIR equal/unequal cursor tests. No approximation or buffer relocation. Host CI and target run pending.
+- Next: Clean/Build same TestBench, export 7037 words and MAP. Compare per-case/phase hashes, peak and mean against Pass 1 and Baseline 0. Spring/Tone Stack branches untouched.

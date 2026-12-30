@@ -3,6 +3,60 @@
 #include <float.h>
 #include <string.h>
 
+/* Native hot path uses the original deterministic provider directly.
+ * Generic injected-provider legacy kernel remains unchanged for tests. */
+static inline int rf_modulate_hot(legacy_rf_state *s,const legacy_rf_controls *c,float x,float *mod)
+{
+    if(c->mode==1u){
+        float a=s->envelope>=x?c->release:c->attack;
+        s->envelope=s->envelope*a+x*(1.0f-a);
+        float m=s->envelope*c->threshold;
+        *mod=m>.5f?.5f:m;
+    }else if(c->mode==2u)*mod=c->external;
+    else{
+        float p=s->phase+c->step;if(p>1)p=0;
+        if(c->lfo==0u){s->phase=p;*mod=p>.5f?1-p:p;return 1;}
+        static const float periods[7]={0,1,.5f,1.0f/3.0f,.25f,1.0f/6.0f,.125f};
+        int trigger=c->lfo==1u?p==0:s->random_phase>periods[c->lfo];
+        s->phase=p;
+        if(trigger){
+            s->seed=legacy_rf_original_random(s->seed,0);
+            s->target=(float)(int32_t)s->seed*0x1p-32f;
+            if(c->lfo!=1u)s->random_phase=0;
+        }
+        if(s->held<s->target)s->held+=.001f;
+        else if(s->held>s->target){s->held-=.001f;if(s->held<0)s->held=0;}
+        s->random_phase+=c->step;*mod=s->held;
+    }
+    return 1;
+}
+
+static inline float rf_core_hot(legacy_rf_state *s,const legacy_rf_controls *c,float x,float mod)
+{
+    float f=(mod*mod)*(4.0f*c->hi)+c->lo,r=1.0f-f,rounded=1.0f-r;
+    float q=((5.6f*r)*r+rounded)*(.5f*r);
+    float feedback=c->resonance*(1.0f+q);
+    float g=(.8f*rounded)*r+f,pole=(g+g)-1.0f;
+    float v=x-s->stage[3]*feedback;
+    float y1=g*(v+s->previous_input)-s->stage[0]*pole;
+    float y2=g*(s->stage[0]+y1)-s->stage[1]*pole;
+    float y3=g*(s->stage[1]+y2)-s->stage[2]*pole;
+    float y4=g*(s->stage[2]+y3)-s->stage[3]*pole;
+    y4-=y4*(y4*y4)*0x1.555582p-3f;
+    s->previous_input=v;s->stage[0]=y1;s->stage[1]=y2;s->stage[2]=y3;s->stage[3]=y4;
+    float wet=c->filter==0u?y4:c->filter==1u?v-y4:3.0f*(y3-y4);
+    return (wet*c->wet-.5f*(x*c->dry))*c->volume;
+}
+
+static inline int rf_hot(legacy_rf_state *s,const legacy_rf_controls *c,float x,float *out)
+{
+    if(!c->enabled){*out=x;return 1;}
+    if(c->mode>2u||c->filter>2u||c->lfo>6u)return 0;
+    float mod;
+    if(!rf_modulate_hot(s,c,x,&mod))return 0;
+    *out=rf_core_hot(s,c,x,mod);return 1;
+}
+
 static void stereo_state_get_controls(const cp100fx_resonance_filter_instance_t *s, cp100fx_resonance_filter_controls_t *c);
 static int prepare_controls(cp100fx_resonance_filter_controls_t *c, unsigned parameter, unsigned value);
 static void stereo_state_apply(cp100fx_resonance_filter_instance_t *s, const cp100fx_resonance_filter_controls_t *c);
@@ -74,8 +128,8 @@ static int stereo_state_process(cp100fx_resonance_filter_instance_t *s,fx_block 
     if (s->sw.enabled && s->sw.mix == 1.f) {
         for(unsigned i=0;i<b.frames;i++){
             float l=b.left[i],r=b.right[i],a=l,z=r,g;
-            (void)legacy_rf_process_original(&s->state[0],&s->c,l,&a);
-            (void)legacy_rf_process_original(&s->state[1],&s->c,r,&z);
+            (void)rf_hot(&s->state[0],&s->c,l,&a);
+            (void)rf_hot(&s->state[1],&s->c,r,&z);
             g = 1.f;
             b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
         }
@@ -84,8 +138,8 @@ static int stereo_state_process(cp100fx_resonance_filter_instance_t *s,fx_block 
     for(unsigned i=0;i<b.frames;i++){
         float l=b.left[i],r=b.right[i],a=l,z=r,g;
         if(!fx_switch_active(&s->sw))break;
-        (void)legacy_rf_process_original(&s->state[0],&s->c,l,&a);
-        (void)legacy_rf_process_original(&s->state[1],&s->c,r,&z);
+        (void)rf_hot(&s->state[0],&s->c,l,&a);
+        (void)rf_hot(&s->state[1],&s->c,r,&z);
         g=fx_switch_tick(&s->sw);
         b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
     }
@@ -130,7 +184,7 @@ static int mono_state_process(cp100fx_resonance_filter_mono_instance_t *s, float
     if (s->sw.enabled && s->sw.mix == 1.f) {
         for (unsigned i=0u;i<frames;++i) {
             float l=left[i], wet=l, g;
-            (void)legacy_rf_process_original(&s->state,&s->c,l,&wet);
+            (void)rf_hot(&s->state,&s->c,l,&wet);
             g = 1.f;
             left[i] = fx_mix(l,wet,g);
         }
@@ -139,7 +193,7 @@ static int mono_state_process(cp100fx_resonance_filter_mono_instance_t *s, float
     for (unsigned i=0u;i<frames;++i) {
         float l=left[i], wet=l, g;
         if (!fx_switch_active(&s->sw)) break;
-        (void)legacy_rf_process_original(&s->state,&s->c,l,&wet);
+        (void)rf_hot(&s->state,&s->c,l,&wet);
         g = fx_switch_tick(&s->sw);
         left[i] = fx_mix(l,wet,g);
     }

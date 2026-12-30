@@ -25,6 +25,8 @@ extern const float legacy_time_fir_coeff[LEGACY_TIME_FIR_WORDS];
 
 /* SW12542A: replace oldest, advance, accumulate oldest-to-newest. */
 float legacy_time_fir_tick(legacy_time_fir *s,float x);
+/* Same-order dual-channel FIR, one coefficient traversal. */
+legacy_rv_pair cp100fx_er_fir_pair(legacy_time_fir *l,legacy_time_fir *r,float x,float y);
 
 float legacy_time_return_one(legacy_time_return_channel *s,const legacy_time_return *c,float x);
 

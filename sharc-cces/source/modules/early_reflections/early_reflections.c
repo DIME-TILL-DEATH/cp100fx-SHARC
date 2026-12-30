@@ -125,8 +125,10 @@ static cp100fx_er_pair tick(cp100fx_er_voice_t *v,float mono)
     fx_tail_tick(&v->tail,v->target_dry);mono*=v->tail.send;
     if(!v->parity){v->wet=fx_approach(v->wet,v->target_wet);v->held=cp100fx_er_core(&v->dsp,mono);}
     v->parity^=1u;
-    y.a=legacy_time_fir_tick(&v->fir[0],v->held.a*v->wet);
-    y.b=legacy_time_fir_tick(&v->fir[1],v->held.b*v->wet);
+    {
+        legacy_rv_pair pair=cp100fx_er_fir_pair(&v->fir[0],&v->fir[1],v->held.a*v->wet,v->held.b*v->wet);
+        y.a=pair.a;y.b=pair.b;
+    }
     fx_tail_observe(&v->tail,mono,y.a,y.b,3u*FX_SAMPLE_RATE);
     return (cp100fx_er_pair){y.a*v->tail.wet,y.b*v->tail.wet};
 }

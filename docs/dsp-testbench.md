@@ -59,4 +59,4 @@ Host `make -C sharc-cces/tests/fx test`, word-test and sanitize include the comp
 
 ## Measured baseline and optimization iterations
 
-[Baseline 0 and Pass 1 candidate](dsp-testbench-baseline0.md) record the first successful owner hardware run and exact optimization scope. Keep the report version, 65 cases and 7037 words unchanged for comparison. Compare phase hashes as well as mean/peak timing; any changed hash needs a numerical investigation before acceptance. No combined ISR claim.
+[Baseline 0](dsp-testbench-baseline0.md) and [Pass 1 hardware results / Pass 2 candidate](dsp-testbench-pass1.md) record the first two successful owner hardware runs and optimization scope. Keep the report version, 65 cases and 7037 words unchanged for comparison. Compare phase hashes as well as mean/peak timing; any changed hash needs a numerical investigation before acceptance. No combined ISR claim.

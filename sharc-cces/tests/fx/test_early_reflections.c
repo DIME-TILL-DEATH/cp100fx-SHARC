@@ -1,5 +1,5 @@
-#include "reference/fx_early_reflections.h"
 #include "../../source/modules/early_reflections/early_reflections.h"
+#include "reference/fx_early_reflections.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -31,8 +31,42 @@ static void tick(unsigned n,unsigned frames,int silent)
         assert(l[i]==rl[i]&&r[i]==rr[i]);
     }
 }
+/* Independent original wrap loop: verify all cursor positions, including
+ * unequal L/R cursors, and compare the entire state after every tick. */
+static float original_fir(legacy_time_fir *s,float x)
+{
+    s->ring[s->cursor]=x;s->cursor=(s->cursor+1u)&63u;
+    float a=0.f;
+    for(unsigned i=0u;i<64u;++i)a+=legacy_time_fir_coeff[i]*s->ring[(s->cursor+i)&63u];
+    return a;
+}
+static void paired_fir_test(void)
+{
+    for(unsigned unequal=0u;unequal<2u;++unequal){
+        for(unsigned cursor=0u;cursor<64u;++cursor){
+            legacy_time_fir l={0},r={0},a,b;
+            l.cursor=cursor;r.cursor=(cursor+unequal)&63u;
+            for(unsigned i=0u;i<64u;++i){
+                l.ring[i]=(float)((int)i-32)*.001f;
+                r.ring[i]=(float)(31-(int)i)*.002f;
+            }
+            a=l;b=r;
+            for(unsigned n=0u;n<130u;++n){
+                float x=(float)((int)(n%17u)-8)*.03125f;
+                float y=(float)((int)(n%23u)-11)*.015625f;
+                float al=original_fir(&a,x),br=original_fir(&b,y);
+                legacy_rv_pair v=cp100fx_er_fir_pair(&l,&r,x,y);
+                assert(v.a==al&&v.b==br);
+                assert(l.cursor==a.cursor&&r.cursor==b.cursor);
+                assert(!memcmp(l.ring,a.ring,sizeof l.ring));
+                assert(!memcmp(r.ring,b.ring,sizeof r.ring));
+            }
+        }
+    }
+}
 int main(void)
 {
+    paired_fir_test();
     assert(!OPS.init(&a));
     assert(!cp100fx_er_bind(&a,rings_a,CP100FX_ER_EXTERNAL_WORDS-1u));
     assert(cp100fx_er_bind(&a,rings_a,CP100FX_ER_EXTERNAL_WORDS));

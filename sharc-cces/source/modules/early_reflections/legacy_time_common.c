@@ -27,6 +27,35 @@ float legacy_time_fir_tick(legacy_time_fir *s,float x)
     return a;
 }
 
+/* Voice FIRs normally have identical cursor after reset and each tick.
+ * Preserve independent per-channel accumulation order and handle any
+ * unequal cursor without changing the existing scalar semantics. */
+legacy_rv_pair cp100fx_er_fir_pair(legacy_time_fir *l,legacy_time_fir *r,float x,float y)
+{
+    legacy_rv_pair out={0.f,0.f};
+    unsigned cursor=l->cursor;
+    if(cursor!=r->cursor){
+        out.a=legacy_time_fir_tick(l,x);
+        out.b=legacy_time_fir_tick(r,y);
+        return out;
+    }
+    l->ring[cursor]=x;r->ring[cursor]=y;
+    cursor=(cursor+1u)&63u;
+    l->cursor=r->cursor=cursor;
+    unsigned first=64u-cursor;
+    const float *lp=l->ring+cursor,*rp=r->ring+cursor;
+    float a=0.f,b=0.f;
+    for(unsigned i=0u;i<first;++i){
+        float k=legacy_time_fir_coeff[i];
+        a+=k*lp[i];b+=k*rp[i];
+    }
+    for(unsigned i=first;i<64u;++i){
+        float k=legacy_time_fir_coeff[i];
+        a+=k*l->ring[i-first];b+=k*r->ring[i-first];
+    }
+    out.a=a;out.b=b;return out;
+}
+
 float legacy_time_return_one(legacy_time_return_channel *s,const legacy_time_return *c,float x)
 {
     x=legacy_first_order_tick(&s->hp,c->hp,x);

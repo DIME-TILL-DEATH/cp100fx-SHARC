@@ -1,7 +1,46 @@
 #include "flanger.h"
+#include "../common/fx_filter_hot.h"
 #include "../../config.h"
 #include <float.h>
 #include <string.h>
+
+/* Native per-sample helpers. Keep original arithmetic and ramp rules;
+ * no change to control preparation or reference kernels. */
+static inline float hot_phase(float phase,float step)
+{
+    phase+=step;
+    return phase>1.f?0.f:phase;
+}
+static inline float hot_triangle(float phase)
+{
+    float t=2.f*phase;
+    return t<1.f?t:2.f-t;
+}
+static inline float hot_ramp(float g,int enabled)
+{
+    if(enabled){if(g<1.f)g+=.01f;}
+    else{if(g>0.f)g-=.01f;if(g<0.f)g=0.f;}
+    return g;
+}
+static inline float flanger_hot(legacy_flanger_port *p,float x,const float *table)
+{
+    legacy_flanger_state *s=&p->dsp;
+    const legacy_flanger_controls *c=&p->c;
+    float in=cp100fx_first_order_hot(&s->hpf,&c->hp,x);
+    s->phase=hot_phase(s->phase,c->step);
+    s->ring[s->cursor]=in+s->feedback_sample*c->feedback;
+    unsigned index=(unsigned)(65535.f*s->phase);
+    float lfo=c->sine?(table?table[index]:legacy_lfo_normalized(index)):hot_triangle(s->phase);
+    float offset=lfo*c->width;
+    unsigned n=(unsigned)offset;
+    float frac=offset-(float)n;
+    unsigned i=(s->cursor+n+c->delay)&2047u;
+    s->feedback_sample=s->ring[i]*(1.f-frac)+s->ring[(i+1u)&2047u]*frac;
+    s->cursor=(s->cursor-1u)&2047u;
+    float y=c->enabled?x*c->dry+s->feedback_sample*c->wet*s->ramp:x;
+    s->ramp=hot_ramp(s->ramp,c->enabled);
+    return y;
+}
 
 static void stereo_state_get_controls(const cp100fx_flanger_instance_t *s, cp100fx_flanger_controls_t *c);
 static int prepare_controls(cp100fx_flanger_controls_t *c, unsigned parameter, unsigned value);
@@ -61,8 +100,8 @@ static int stereo_state_process(cp100fx_flanger_instance_t *s,fx_block b)
     if (s->sw.enabled && s->sw.mix == 1.f) {
         for(unsigned i=0;i<b.frames;i++){
             float l=b.left[i],r=b.right[i],a=l,z=r,g;
-            a=legacy_flanger_port_tick(&s->channel[0],l,0);
-            z=legacy_flanger_port_tick(&s->channel[1],r,0);
+            a=flanger_hot(&s->channel[0],l,0);
+            z=flanger_hot(&s->channel[1],r,0);
             g = 1.f;
             b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
         }
@@ -71,8 +110,8 @@ static int stereo_state_process(cp100fx_flanger_instance_t *s,fx_block b)
     for(unsigned i=0;i<b.frames;i++){
         float l=b.left[i],r=b.right[i],a=l,z=r,g;
         if(!fx_switch_active(&s->sw))break;
-        a=legacy_flanger_port_tick(&s->channel[0],l,0);
-        z=legacy_flanger_port_tick(&s->channel[1],r,0);
+        a=flanger_hot(&s->channel[0],l,0);
+        z=flanger_hot(&s->channel[1],r,0);
         g=fx_switch_tick(&s->sw);
         b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
     }
@@ -113,7 +152,7 @@ static int mono_state_process(cp100fx_flanger_mono_instance_t *s, float *left, u
     if (s->sw.enabled && s->sw.mix == 1.f) {
         for (unsigned i=0u;i<frames;++i) {
             float l=left[i], wet, g;
-            wet = legacy_flanger_port_tick(&s->channel,l,0);
+            wet = flanger_hot(&s->channel,l,0);
             g = 1.f;
             left[i] = fx_mix(l,wet,g);
         }
@@ -122,7 +161,7 @@ static int mono_state_process(cp100fx_flanger_mono_instance_t *s, float *left, u
     for (unsigned i=0u;i<frames;++i) {
         float l=left[i], wet, g;
         if (!fx_switch_active(&s->sw)) break;
-        wet = legacy_flanger_port_tick(&s->channel,l,0);
+        wet = flanger_hot(&s->channel,l,0);
         g = fx_switch_tick(&s->sw);
         left[i] = fx_mix(l,wet,g);
     }
