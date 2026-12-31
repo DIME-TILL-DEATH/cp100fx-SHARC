@@ -1,0 +1,42 @@
+name: CP100FX VST3 listening builds
+on:
+  push:
+    branches: [feature/pitch-adt]
+    paths: ['effect-library/pitch/**', '.github/workflows/pitch-vst3.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows-x64:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: steinbergmedia/vst3sdk
+          ref: 3cdf9ca5d1f5b1b21e0a86832aa4abe55607bd96
+          submodules: recursive
+          path: vst3sdk
+      - name: Configure
+        shell: pwsh
+        run: cmake -S effect-library/pitch/vst3 -B build-vst3 -G "Visual Studio 17 2022" -A x64 "-Dvst3sdk_SOURCE_DIR=$pwd/vst3sdk"
+      - name: Build four VST3s
+        run: cmake --build build-vst3 --config Release --parallel 2 --target CP100FX_ClassicPitch CP100FX_PolyPitch CP100FX_PolyOctaver CP100FX_ADT
+      - name: Package complete bundles
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          foreach ($n in @("CP100FX_ClassicPitch","CP100FX_PolyPitch","CP100FX_PolyOctaver","CP100FX_ADT")) {
+            $bundle = Get-ChildItem build-vst3 -Directory -Recurse -Filter "$n.vst3" | Where-Object { Test-Path "$($_.FullName)/Contents/x86_64-win/$n.vst3" } | Select-Object -First 1
+            if (!$bundle) { throw "Missing x64 bundle $n" }
+            Copy-Item $bundle.FullName dist -Recurse
+          }
+          Copy-Item effect-library/pitch/vst3/README.md dist/README.md
+          Copy-Item effect-library/pitch/LICENSE.terrarium dist/
+          Copy-Item vst3sdk/LICENSE.txt dist/LICENSE.vst3sdk.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cp100fx-vst3-windows-x64
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30

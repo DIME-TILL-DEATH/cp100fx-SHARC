@@ -30,5 +30,8 @@ Reference C port preserves the 80-band 8 kHz bank, 3×2 decimation and 2×3 inte
 ## ADT
 Mono L in, L/R out; no stereo input or second NAM. Single delayed voice on R blended against dry; adjustable tightness (base delay 10–26 ms, drift amount 0.5–2.5 ms) and wet level; L remains direct. Delay velocity limited to ~0.008 samples/sample (~14 cents). Aperiodic targets, no periodic LFO. No claim of Mimiq parity; evaluate mono fold-down, attack/tone variation with exactly one additional voice in every version. Ring 2048 floats. Initial history is zero-filled; wet fade starts only after the maximum possible tap age is populated. Explicit reset outside processing, disabled state returns direct dual mono. Input and output planes must be distinct; finite input as in fx.h.
 
+## Listening VST3
+See [vst3/README.md](vst3/README.md). Four Windows x64 generic-UI VST3 targets compile these exact C cores. CI packaging, DAW audition and SHARC qualification are separate. At 48 kHz only, compare modes and pedal automation with a DI. No PDC intentionally. ADT exactly one additional guitar; octave only ±1.
+
 ## Verification
 `make -C effect-library/pitch test` and `make -C effect-library/pitch sanitize`. Host smoke/regression tests only: separate instances, block partition, sine frequency selectivity, bounded output, expression changes and bypass; ADT mono/stereo and determinism. No guitar DI audio or target timings yet. CCES qualification and optimized assembly are subsequent stages; no firmware build flags or adapters. Next: host CI, DI listening fixtures, anti-alias and window experiments, octave quality/optimization, cycle benchmark harness. Keep new state within actual allocator and PM budget before integration.

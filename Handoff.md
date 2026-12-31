@@ -1,7 +1,6 @@
 # Handoff — feature/pitch-adt
 
-- Цель: четыре независимых эффекта — Classic Pitch Shift, Poly Pitch Shift, Poly Octaver, ADT. Whammy — режим управления pitch, не пятый эффект. ADT mono L → stereo после NAM/IR; никакого второго NAM.
-- Исследование, ограничения и команды: [effect-library/pitch/README.md](effect-library/pitch/README.md). Начальные C-прототипы Classic/ADT/Poly Octaver и host-тесты в этой папке; не интегрированы.
-- Ближайшее: проверить host CI; сравнить 4/5 ms окна Classic на DI (100% wet), улучшить anti-alias и склейку; проверить C-порт Terrarium ±1 октава, замерить и оптимизировать банк, затем BACF/альтернативы для Poly.
-- Критерии: pitch ≤5 ms дополнительной задержки (также отдельно измерить полный тракт), Poly Octaver ≤5% реального block budget при обоих голосах; измерять пик, PM/DM и совместимость с A2-Full. Если качество не достигается, не маскировать компромисс.
-- CCES/MAP/target ещё не проверены. Изменения DSP3/STM32/apps/Audio ISR не разрешены на этом этапе.
+- Цель: Classic Pitch, Poly Pitch, Poly Octaver, ADT. Whammy — режим Pitch; Fast/Medium/Slow согласованы, Fast ориентирован на ~5 ms, остальные качество/задержка. Poly Octaver только ±1, Dry, ≤5% пикового block budget. ADT ровно одна дополнительная гитара после NAM/IR, mono L → stereo.
+- Все четыре C-прототипа в [effect-library/pitch](effect-library/pitch/README.md); Classic/ADT улучшены, Poly — простой STFT reference, Terrarium C port. Изолированные тесты и санитайзеры. [VST3](effect-library/pitch/vst3/README.md) для прослушивания, Windows x64 сборка через pitch-vst3.yml, проверить CI/артефакты и DAW.
+- Ближайшее: сравнительное прослушивание DI (Fast/Medium/Slow, 100% wet, аккорды, низкие ноты, EXP), quality regression; сравнить Poly с BACF/SOLA, фазовая привязка/транзиенты. Октавер: целевые замеры 80/64/48/32 полос и оптимизация sqrt/SIMD с проверкой качества.
+- CCES/MAP/SHARC benchmark не проведены. Нужны пик, PM/DM, задержка и полный тракт с A2-Full. Не интегрировать в Audio ISR, DSP3, STM32, Apps до принятия алгоритмов.
