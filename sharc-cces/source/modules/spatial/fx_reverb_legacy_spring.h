@@ -21,7 +21,10 @@ typedef struct {
     fx_reverb_legacy_spring_voice voice[2];
     unsigned raw[10],active,retiring,enabled,tails;
 } fx_reverb_legacy_spring;
-void fx_reverb_legacy_spring_init(fx_reverb_legacy_spring *s);
+/* One caller-owned ring extent per voice; spare is optional. No allocations
+ * or history clearing from process. Init/reset/set are serialized foreground. */
+#define fx_reverb_legacy_spring_voice_words (LEGACY_RV_SPRING_RING+LEGACY_RV_PRE_WORDS)
+int fx_reverb_legacy_spring_init(fx_reverb_legacy_spring *s,float *primary,float *spare,unsigned words_per_voice);
 void fx_reverb_legacy_spring_reset(fx_reverb_legacy_spring *s);
 int fx_reverb_legacy_spring_set(fx_reverb_legacy_spring *s,unsigned parameter,unsigned value);
 int fx_reverb_legacy_spring_process(fx_reverb_legacy_spring *s,fx_block b);

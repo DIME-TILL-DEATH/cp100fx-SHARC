@@ -9,22 +9,22 @@ float legacy_delay_square(float x)
     return x * x;
 }
 
-float legacy_delay_wet1(uint8_t v)
+float legacy_delay_wet1(fx_u8 v)
 {
     return v > 63u ? 1.0f : legacy_delay_square((float)v / 63.0f);
 }
 
-float legacy_delay_feedback(uint8_t v)
+float legacy_delay_feedback(fx_u8 v)
 {
     return (float)v * 0.007874015718698502f;
 }
 
-float legacy_delay_wet2(uint8_t v)
+float legacy_delay_wet2(fx_u8 v)
 {
     return legacy_delay_feedback(v);
 }
 
-legacy_delay_pan_t legacy_delay_pan(uint8_t v)
+legacy_delay_pan_t legacy_delay_pan(fx_u8 v)
 {
     const float k = 0.01587301678955555f;
     legacy_delay_pan_t p = {
@@ -34,26 +34,26 @@ legacy_delay_pan_t legacy_delay_pan(uint8_t v)
     return p;
 }
 
-float legacy_delay_lpf_argument(uint8_t v){return legacy_time_lpf_argument(v);}
+float legacy_delay_lpf_argument(fx_u8 v){return legacy_time_lpf_argument(v);}
 
-float legacy_delay_hpf_argument(uint8_t v){return legacy_time_hpf_argument(v);}
+float legacy_delay_hpf_argument(fx_u8 v){return legacy_time_hpf_argument(v);}
 
-float legacy_delay_modulation_amount(uint8_t v)
+float legacy_delay_modulation_amount(fx_u8 v)
 {
     return 510.0f * legacy_delay_square((float)v / 127.0f);
 }
 
-float legacy_delay_modulation_step(uint8_t v)
+float legacy_delay_modulation_step(fx_u8 v)
 {
     return 0.00001f + 0.0002f * legacy_delay_square((float)v / 127.0f);
 }
 
-uint32_t legacy_delay_time_ticks(uint16_t ms)
+uint32_t legacy_delay_time_ticks(fx_u16 ms)
 {
     return 24u * (uint32_t)ms;
 }
 
-uint32_t legacy_delay_tap_reload(uint16_t ms)
+uint32_t legacy_delay_tap_reload(fx_u16 ms)
 {
     return 2u * legacy_delay_time_ticks(ms);
 }

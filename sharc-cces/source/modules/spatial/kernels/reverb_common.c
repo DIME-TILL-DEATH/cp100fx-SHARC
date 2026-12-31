@@ -1,13 +1,13 @@
 /* Split from dev aab5389 legacy_reverb.c; arithmetic order retained. */
 #include "reverb_common.h"
 #include "legacy_dsp_utils.h"
-float legacy_reverb_wet(uint8_t v) { return 0.1f*(v > 63u ? 1.0f : legacy_ctrl_square((float)v/63.0f)); }
+float legacy_reverb_wet(fx_u8 v) { return 0.1f*(v > 63u ? 1.0f : legacy_ctrl_square((float)v/63.0f)); }
 
-float legacy_reverb_time_control(uint8_t v) { return sqrtf(legacy_ctrl_n(v)); }
+float legacy_reverb_time_control(fx_u8 v) { return sqrtf(legacy_ctrl_n(v)); }
 
-float legacy_reverb_diffusion(uint8_t v) { return 0.7f*((127.0f-v)/127.0f); }
+float legacy_reverb_diffusion(fx_u8 v) { return 0.7f*((127.0f-v)/127.0f); }
 
-uint32_t legacy_reverb_predelay_control(uint8_t v) { return 129u*(uint32_t)v; }
+uint32_t legacy_reverb_predelay_control(fx_u8 v) { return 129u*(uint32_t)v; }
 
 /* Pre-rounded binary32 n/127, n=-128..140; nine significant decimal
  * digits preserve the original float values and avoid MSVC C2099 with
@@ -49,7 +49,7 @@ const float reverb_k_table[269]={
     1.07086611e+00f,1.07874012e+00f,1.08661413e+00f,1.09448814e+00f,1.10236216e+00f,
 };
 
-unsigned legacy_rv_predelay_ticks(uint8_t v)
+unsigned legacy_rv_predelay_ticks(fx_u8 v)
 { return 129u*v; }
 
 float legacy_rv_pre_tick(legacy_rv_pre_state *s,float x,unsigned delay,float size_gain,float input_fade)

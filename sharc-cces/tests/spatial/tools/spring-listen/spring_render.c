@@ -22,7 +22,8 @@ int main(int argc,char **argv){
     if(mode<0)return 2;
     for(unsigned i=0;i<7;i++)if(!number(argv[5+i],raw+i))return 2;
     if(mode==0){
-        fx_reverb_legacy_spring_init(&legacy);
+        static float legacy_mem[2u*fx_reverb_legacy_spring_voice_words];
+        if(!fx_reverb_legacy_spring_init(&legacy,legacy_mem,legacy_mem+fx_reverb_legacy_spring_voice_words,fx_reverb_legacy_spring_voice_words))goto fail;
         if(!fx_reverb_legacy_spring_set(&legacy,0,127)||!fx_reverb_legacy_spring_set(&legacy,2,raw[5])||
            !fx_reverb_legacy_spring_set(&legacy,3,raw[6])||!fx_reverb_legacy_spring_set(&legacy,FX_ENABLE,1))goto fail;
     }else{

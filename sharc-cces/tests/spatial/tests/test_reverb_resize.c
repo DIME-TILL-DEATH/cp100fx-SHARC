@@ -6,7 +6,9 @@
 #define CAT0(a,b) a##b
 #define CAT(a,b) CAT0(a,b)
 #define STATE CAT(fx_,FX_TEST_MODULE)
-#define INIT CAT(STATE,_init)
+#define INIT_IMPL CAT(STATE,_init)
+#define VOICE_WORDS CAT(STATE,_voice_words)
+#define INIT(s) host_init(s)
 #define SET CAT(STATE,_set)
 #define PROCESS CAT(STATE,_process)
 #define SERVICE CAT(STATE,_service_size)
@@ -15,6 +17,8 @@ static STATE a;
 #ifndef FX_TEST_LEGACY_SPRING_SIZE
 static STATE b;
 #endif
+static float storage[2][2u*VOICE_WORDS];
+static void host_init(STATE *s){unsigned i=s==&a?0u:1u;assert(INIT_IMPL(s,storage[i],storage[i]+VOICE_WORDS,VOICE_WORDS));}
 static void block(STATE *s,float *l,float *r,unsigned n){assert(PROCESS(s,(fx_block){l,r,n})>=0);}
 static void excite(STATE *s){
     float l[32],r[32];

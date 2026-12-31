@@ -6,7 +6,8 @@
 #define LEGACY_RVD_AP_WORDS 9910u
 #define LEGACY_RVD_WORDS 225280u
 typedef struct {
-    float ring[LEGACY_RVD_WORDS], short_ring[256], history[16], phase;
+    float *ring;
+    float short_ring[256], history[16], phase;
     unsigned comb_pos[16], ap_pos[8], cursor;
 } legacy_rvd_state;
 

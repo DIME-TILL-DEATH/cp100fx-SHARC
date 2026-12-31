@@ -6,9 +6,9 @@
 #define K(n) legacy_rv_k(n)
 legacy_rv_pair legacy_rv_spatial_core(legacy_rv_state *s,const legacy_rv_layout *p,const legacy_rv_controls *c,float x)
 {
-    static const int8_t wa[19]={64,-64,48,-64,48,64,-64,48,-64,48,64,-64,-64,48,49,44,-25,19,-25};
-    static const int8_t wb[19]={64,-64,48,64,-64,48,-64,48,-64,64,48,-64,64,48,-64,-44,25,-32,19};
-    static const int8_t pa[11]={64,-64,48,-64,48,-64,48,64,-64,48,0},pb[11]={64,-64,48,64,-64,48,-64,64,48,-64,48};
+    static const fx_i8 wa[19]={64,-64,48,-64,48,64,-64,48,-64,48,64,-64,-64,48,49,44,-25,19,-25};
+    static const fx_i8 wb[19]={64,-64,48,64,-64,48,-64,48,-64,64,48,-64,64,48,-64,-44,25,-32,19};
+    static const fx_i8 pa[11]={64,-64,48,-64,48,-64,48,64,-64,48,0},pb[11]={64,-64,48,64,-64,48,-64,64,48,-64,48};
     const unsigned t=p->type;const float g=c->diffusion,T=c->time;
     float a=x+R(3)*K(t==2||t==6?86:t==5?80:73);W(2,a);
     int n=t==2?125:126;a=a*K(n)-R(3)*K(n)+R(4)*K(125);W(3,a);a*=2;

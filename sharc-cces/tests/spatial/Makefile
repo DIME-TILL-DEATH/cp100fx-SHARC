@@ -6,13 +6,19 @@ BUILD ?= build
 MODULES := delay reverb_classic reverb_spatial reverb_nonlinear reverb_legacy_spring
 SPATIAL_DIR := ../../source/modules/spatial
 SRC := $(sort $(patsubst $(SPATIAL_DIR)/%,%,$(wildcard $(SPATIAL_DIR)/fx_*.c) $(wildcard $(SPATIAL_DIR)/kernels/*.c)))
-OBJ := $(patsubst %.c,$(BUILD)/%.o,$(SRC))
+OBJ := $(patsubst %.c,$(BUILD)/%.o,$(SRC)) $(BUILD)/kernels/legacy_time_common.o $(BUILD)/kernels/legacy_dsp_utils.o
 SPRING_DIR := ../../source/modules/spring
 SPRING_HEADERS := $(wildcard $(SPRING_DIR)/*.h $(SPRING_DIR)/kernels/*.h)
 HEADERS := $(wildcard $(SPATIAL_DIR)/*.h $(SPATIAL_DIR)/kernels/*.h) $(SPRING_HEADERS)
 TESTS := $(addprefix $(BUILD)/test_,$(MODULES)) $(BUILD)/test_reverb_spring_parametric $(BUILD)/test_reverb_spring_hybrid $(BUILD)/test_spring_fira_window $(addsuffix _oracle,$(addprefix $(BUILD)/test_,reverb_classic reverb_spatial reverb_nonlinear reverb_legacy_spring)) $(BUILD)/test_reverb_geometry $(addsuffix _resize,$(addprefix $(BUILD)/test_,reverb_classic reverb_spatial reverb_nonlinear reverb_legacy_spring)) $(BUILD)/test_reverb_fir $(BUILD)/test_spring_parametric_oracle $(BUILD)/test_spring_hybrid_oracle $(BUILD)/test_spring_core_equivalence $(BUILD)/test_spring_measured $(BUILD)/test_fx_float $(BUILD)/test_spring_parametric_lifecycle $(BUILD)/test_spring_hybrid_lifecycle $(BUILD)/test_spring_src
 .PHONY: all test sanitize clean
 all: $(BUILD)/libspatial_test.a
+$(BUILD)/kernels/legacy_time_common.o: $(SPATIAL_DIR)/../early_reflections/legacy_time_common.c $(HEADERS)
+	@mkdir -p $(@D)
+	$(CC) $(STRICT) $(CFLAGS) -c $< -o $@
+$(BUILD)/kernels/legacy_dsp_utils.o: $(SPATIAL_DIR)/../common/legacy_dsp_utils.c $(HEADERS)
+	@mkdir -p $(@D)
+	$(CC) $(STRICT) $(CFLAGS) -c $< -o $@
 $(BUILD)/%.o: $(SPATIAL_DIR)/%.c $(HEADERS)
 	@mkdir -p $(@D)
 	$(CC) $(STRICT) $(CFLAGS) -c $< -o $@
@@ -54,7 +60,7 @@ $(BUILD)/test_reverb_geometry: tests/test_reverb_geometry.c $(BUILD)/kernels/rev
 	$(CC) $(STRICT) $(CFLAGS) -I. -I$(SPATIAL_DIR) $< $(BUILD)/kernels/reverb_classic.o $(BUILD)/kernels/reverb_network.o $(BUILD)/kernels/reverb_common.o $(BUILD)/kernels/legacy_dsp_utils.o $(BUILD)/kernels/legacy_time_common.o $(LDFLAGS) -lm -o $@
 
 # Optional comparative host throughput benchmark; not a regression gate.
-REVERB_BENCH_SRC := $(wildcard $(SPATIAL_DIR)/fx_reverb_*.c) $(wildcard $(SPATIAL_DIR)/kernels/reverb_*.c) $(SPATIAL_DIR)/kernels/legacy_time_common.c $(SPATIAL_DIR)/kernels/legacy_dsp_utils.c tests/reference/oracle_reverb.c tests/reference/oracle_kernel.c
+REVERB_BENCH_SRC := $(wildcard $(SPATIAL_DIR)/fx_reverb_*.c) $(wildcard $(SPATIAL_DIR)/kernels/reverb_*.c) $(SPATIAL_DIR)/../early_reflections/legacy_time_common.c $(SPATIAL_DIR)/../common/legacy_dsp_utils.c tests/reference/oracle_reverb.c tests/reference/oracle_kernel.c
 .PHONY: bench-reverb
 bench-reverb: $(BUILD)/bench_reverb
 	$(BUILD)/bench_reverb

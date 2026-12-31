@@ -12,18 +12,22 @@
 #define BLOCKS 4096u
 #define REPEATS 3u
 static fx_reverb_classic classic;
+static float classic_mem[2u*fx_reverb_classic_voice_words];
 static fx_reverb_spatial spatial;
+static float spatial_mem[2u*fx_reverb_spatial_voice_words];
 static fx_reverb_nonlinear nonlinear;
+static float nonlinear_mem[2u*fx_reverb_nonlinear_voice_words];
 static fx_reverb_legacy_spring spring;
+static float spring_mem[2u*fx_reverb_legacy_spring_voice_words];
 static oracle_reverb oracle;
 static volatile float sink;
 static float in_l[B],in_r[B];
 static void init(unsigned mode,int old){
     if(old)oracle_reverb_init(&oracle);
-    else if(mode==0)fx_reverb_classic_init(&classic);
-    else if(mode==4)fx_reverb_legacy_spring_init(&spring);
-    else if(mode<4)fx_reverb_spatial_init(&spatial);
-    else fx_reverb_nonlinear_init(&nonlinear);
+    else if(mode==0){int ok=fx_reverb_classic_init(&classic,classic_mem,classic_mem+fx_reverb_classic_voice_words,fx_reverb_classic_voice_words);assert(ok);}
+    else if(mode==4){int ok=fx_reverb_legacy_spring_init(&spring,spring_mem,spring_mem+fx_reverb_legacy_spring_voice_words,fx_reverb_legacy_spring_voice_words);assert(ok);}
+    else if(mode<4){int ok=fx_reverb_spatial_init(&spatial,spatial_mem,spatial_mem+fx_reverb_spatial_voice_words,fx_reverb_spatial_voice_words);assert(ok);}
+    else {int ok=fx_reverb_nonlinear_init(&nonlinear,nonlinear_mem,nonlinear_mem+fx_reverb_nonlinear_voice_words,fx_reverb_nonlinear_voice_words);assert(ok);}
 }
 static int set(unsigned mode,int old,unsigned p,unsigned v){
     if(old)return oracle_reverb_set(&oracle,p,v);

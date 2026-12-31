@@ -6,8 +6,8 @@ set(SPRING "${TESTROOT}/../../source/modules/spring")
 add_executable(spring_render spring_render.c
     "${SPRING}/fx_reverb_spring_parametric.c" "${SPRING}/fx_reverb_spring_hybrid.c"
     "${LIB}/fx_reverb_legacy_spring.c" "${LIB}/kernels/reverb_legacy_spring.c"
-    "${LIB}/kernels/reverb_common.c" "${LIB}/kernels/legacy_time_common.c"
-    "${LIB}/kernels/legacy_dsp_utils.c")
+    "${LIB}/kernels/reverb_common.c" "${LIB}/../early_reflections/legacy_time_common.c"
+    "${LIB}/../common/legacy_dsp_utils.c")
 target_include_directories(spring_render PRIVATE "${LIB}" "${LIB}/kernels" "${SPRING}" "${TESTROOT}")
 set_target_properties(spring_render PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
 if(MSVC)

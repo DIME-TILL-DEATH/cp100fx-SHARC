@@ -5,13 +5,18 @@
 #define CAT0(a,b) a##b
 #define CAT(a,b) CAT0(a,b)
 #define STATE CAT(fx_,FX_TEST_MODULE)
-#define INIT CAT(STATE,_init)
+#define INIT_IMPL CAT(STATE,_init)
+#define VOICE_WORDS CAT(STATE,_voice_words)
+#define INIT(s) host_init(s)
 #define RESET CAT(STATE,_reset)
 #define SET CAT(STATE,_set)
 #define PROCESS CAT(STATE,_process)
 #define STR0(x) #x
 #define STR(x) STR0(x)
 static STATE a,b,c;
+static float storage[3][2u*VOICE_WORDS];
+static void host_init(STATE *s){unsigned i=s==&a?0u:s==&b?1u:2u;assert(INIT_IMPL(s,storage[i],storage[i]+VOICE_WORDS,VOICE_WORDS));}
+
 enum {N=97};
 static float x[N],y[N],l[N],r[N],ll[N],rr[N],other_l[N],other_r[N];
 static fx_block block(float *a,float *b,unsigned n){return (fx_block){a,b,n};}
@@ -107,7 +112,8 @@ static void tails(void)
 static void fixed_heads(void)
 {
     static legacy_delay_state d;
-    fx_delay_heads h;
+    static float ring[LEGACY_DELAY_RING_WORDS];
+    fx_delay_heads h;d.ring=ring;
     for(unsigned i=0;i<65536;i++)d.ring[i]=sinf(i*.001f);
     d.forward=3000;fx_delay_heads_init(&h,240,0);fx_delay_heads_request(&h,720,0);
     for(unsigned i=0;i<480;i++){

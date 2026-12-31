@@ -31,7 +31,7 @@ typedef struct {
 } legacy_delay_pan_t;
 
 typedef struct {
-    float ring[LEGACY_DELAY_RING_WORDS];
+    float *ring;
     uint32_t forward, reverse;
     legacy_first_order_state hp, lp;
 } legacy_delay_state;
@@ -51,31 +51,31 @@ typedef struct {
 
 float legacy_delay_square(float x);
 
-float legacy_delay_wet1(uint8_t v);
+float legacy_delay_wet1(fx_u8 v);
 
-float legacy_delay_feedback(uint8_t v);
+float legacy_delay_feedback(fx_u8 v);
 
-float legacy_delay_wet2(uint8_t v);
+float legacy_delay_wet2(fx_u8 v);
 
-legacy_delay_pan_t legacy_delay_pan(uint8_t v);
+legacy_delay_pan_t legacy_delay_pan(fx_u8 v);
 
 /* Nominal frequency arguments to the legacy coefficient helpers, not measured
  * cutoff frequencies. Zero bypasses the associated filter in the DSP path.
  */
-float legacy_delay_lpf_argument(uint8_t v);
+float legacy_delay_lpf_argument(fx_u8 v);
 
-float legacy_delay_hpf_argument(uint8_t v);
+float legacy_delay_hpf_argument(fx_u8 v);
 
-float legacy_delay_modulation_amount(uint8_t v);
+float legacy_delay_modulation_amount(fx_u8 v);
 
-float legacy_delay_modulation_step(uint8_t v);
+float legacy_delay_modulation_step(fx_u8 v);
 
 /* Time after both wire bytes have arrived (high byte first). No clamping;
  * intended MCU range 1..2730 ms. One foreground delay tick per two 48k frames.
  */
-uint32_t legacy_delay_time_ticks(uint16_t ms);
+uint32_t legacy_delay_time_ticks(fx_u16 ms);
 
-uint32_t legacy_delay_tap_reload(uint16_t ms);
+uint32_t legacy_delay_tap_reload(fx_u16 ms);
 
 /* SW12703C/127075 use 48000 = 2*24000, not the 48 kHz
  * modulation effects' 96000 literal. Legacy reciprocal approximation

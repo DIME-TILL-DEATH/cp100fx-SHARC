@@ -5,19 +5,21 @@ static int prepare(fx_reverb_classic_controls *c,const unsigned *raw)
 {
     unsigned sz=legacy_rvd_size_word(raw[3]);
     memset(c,0,sizeof *c);
-    c->type=raw[1];c->delay=legacy_rv_predelay_ticks((uint8_t)raw[9]);
+    c->type=raw[1];c->delay=legacy_rv_predelay_ticks((fx_u8)raw[9]);
     c->size_gain=.5f+.01875f*(sz-24u);
-    c->dry=legacy_rv_dry(raw[0]);c->wet=legacy_reverb_wet((uint8_t)raw[0]);
+    c->dry=legacy_rv_dry(raw[0]);c->wet=legacy_reverb_wet((fx_u8)raw[0]);
     legacy_rvd_lengths(&c->dc,legacy_rvd_scale(sz));legacy_rvd_gains(&c->dc,raw[2]);
     c->dc.damping=legacy_rvd_damping(raw[4]);
     c->dc.phase_step=1.e-7f+3.937007875265408e-7f*raw[7];
-    c->hp=legacy_first_order(legacy_time_hpf_argument((uint8_t)raw[6]),1);
-    c->lp=legacy_first_order(legacy_time_lpf_argument((uint8_t)raw[5]),0);
+    c->hp=legacy_first_order(legacy_time_hpf_argument((fx_u8)raw[6]),1);
+    c->lp=legacy_first_order(legacy_time_lpf_argument((fx_u8)raw[5]),0);
     return legacy_rvd_valid(&c->dc);
 }
 static void init_voice(fx_reverb_classic_voice *v,const fx_reverb_classic_controls *c,unsigned enabled,unsigned tails,float dry)
 {
-    memset(v,0,sizeof *v);v->live=v->target=*c;
+    float *ring=v->core.ring;float *pre=v->pre.ring;
+    memset(v,0,sizeof *v);v->core.ring=ring;v->pre.ring=pre;
+    memset(ring,0,LEGACY_RVD_WORDS*sizeof(float));memset(pre,0,LEGACY_RV_PRE_WORDS*sizeof(float));v->live=v->target=*c;
     v->ret.hp=c->hp;v->ret.lp=c->lp;
     fx_tail_init(&v->tail);v->tail.enabled=enabled;v->tail.tails=tails;v->tail.dry=dry;
 }
@@ -29,11 +31,16 @@ void fx_reverb_classic_reset(fx_reverb_classic *s)
     s->active=0;s->retiring=NONE;
     if(prepare(&c,s->raw))init_voice(&s->voice[0],&c,s->enabled,s->tails,1.f);
 }
-void fx_reverb_classic_init(fx_reverb_classic *s)
+int fx_reverb_classic_init(fx_reverb_classic *s,float *primary,float *spare,unsigned words_per_voice)
 {
     const unsigned defaults[10]={32,0,60,55,64,0,0,32,64,0};
-    memset(s,0,sizeof *s);memcpy(s->raw,defaults,sizeof defaults);s->tails=1;
-    fx_reverb_classic_reset(s);
+    if(!s||!primary||primary==spare||words_per_voice<fx_reverb_classic_voice_words)return 0;
+    memset(s,0,sizeof *s);
+    s->voice[0].core.ring=primary;s->voice[1].core.ring=spare;
+    s->voice[0].pre.ring=primary+LEGACY_RVD_WORDS;
+    s->voice[1].pre.ring=spare?spare+LEGACY_RVD_WORDS:0;
+    memcpy(s->raw,defaults,sizeof defaults);s->tails=1;
+    fx_reverb_classic_reset(s);return 1;
 }
 int fx_reverb_classic_active(const fx_reverb_classic *s)
 {return fx_tail_active(&s->voice[s->active].tail)||s->retiring!=NONE||s->resize.phase!=FX_RV_RESIZE_IDLE;}
@@ -73,7 +80,7 @@ int fx_reverb_classic_set(fx_reverb_classic *s,unsigned p,unsigned value)
         if(p==1||p==3||p==9){
             float dry=v->tail.dry;
             if(fx_tail_active(&v->tail)){
-                if(s->retiring!=NONE)return 0;
+                if(s->retiring!=NONE||!s->voice[s->active^1u].core.ring)return 0;
                 (void)fx_tail_set(&v->tail,FX_ENABLE,0);
                 s->retiring=s->active;s->active^=1u;v=&s->voice[s->active];
             }

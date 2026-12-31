@@ -23,7 +23,10 @@ typedef struct {
     fx_delay_voice voice[2];
     unsigned raw[11],ms,active,retiring,enabled,tails;
 } fx_delay;
-void fx_delay_init(fx_delay *s);
+/* One caller-owned ring extent per voice; spare is optional. No allocations
+ * or history clearing from process. Init/reset/set are serialized foreground. */
+#define fx_delay_voice_words LEGACY_DELAY_RING_WORDS
+int fx_delay_init(fx_delay *s,float *primary,float *spare,unsigned words_per_voice);
 void fx_delay_reset(fx_delay *s);
 int fx_delay_set(fx_delay *s,unsigned parameter,unsigned value);
 int fx_delay_process(fx_delay *s,fx_block b);

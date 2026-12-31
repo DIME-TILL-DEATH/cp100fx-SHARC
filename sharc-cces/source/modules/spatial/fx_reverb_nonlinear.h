@@ -24,7 +24,10 @@ typedef struct {
     unsigned raw[10],active,retiring,enabled,tails;
     fx_reverb_resize resize;
 } fx_reverb_nonlinear;
-void fx_reverb_nonlinear_init(fx_reverb_nonlinear *s);
+/* One caller-owned ring extent per voice; spare is optional. No allocations
+ * or history clearing from process. Init/reset/set are serialized foreground. */
+#define fx_reverb_nonlinear_voice_words (LEGACY_RV_RING+LEGACY_RV_PRE_WORDS)
+int fx_reverb_nonlinear_init(fx_reverb_nonlinear *s,float *primary,float *spare,unsigned words_per_voice);
 void fx_reverb_nonlinear_reset(fx_reverb_nonlinear *s);
 int fx_reverb_nonlinear_set(fx_reverb_nonlinear *s,unsigned parameter,unsigned value);
 int fx_reverb_nonlinear_process(fx_reverb_nonlinear *s,fx_block b);

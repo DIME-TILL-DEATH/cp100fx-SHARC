@@ -4,25 +4,27 @@
 static fx_delay_controls prepare(const unsigned *r,unsigned ms)
 {
     fx_delay_controls c={0};
-    legacy_delay_pan_t p=legacy_delay_pan((uint8_t)r[4]);
+    legacy_delay_pan_t p=legacy_delay_pan((fx_u8)r[4]);
     float f;
     c.c.period=24u*ms;c.c.second_offset=legacy_delay_offset_ticks(c.c.period,r[7]);
-    c.c.pan1_a=p.a;c.c.pan1_b=p.b;p=legacy_delay_pan((uint8_t)r[6]);
-    c.c.pan2_a=p.a;c.c.pan2_b=p.b;c.c.second_gain=legacy_delay_wet2((uint8_t)r[5]);
-    c.c.feedback=fminf(.999f,legacy_delay_feedback((uint8_t)r[1]));
+    c.c.pan1_a=p.a;c.c.pan1_b=p.b;p=legacy_delay_pan((fx_u8)r[6]);
+    c.c.pan2_a=p.a;c.c.pan2_b=p.b;c.c.second_gain=legacy_delay_wet2((fx_u8)r[5]);
+    c.c.feedback=fminf(.999f,legacy_delay_feedback((fx_u8)r[1]));
     c.c.input_gain=1;c.c.reverse_mode=(int)r[10];
     c.c.hp_enabled=c.c.lp_enabled=1;
-    f=legacy_delay_hpf_argument((uint8_t)r[3]);c.hp=legacy_first_order(f,1);
+    f=legacy_delay_hpf_argument((fx_u8)r[3]);c.hp=legacy_first_order(f,1);
     c.c.hp=r[3]?legacy_delay_filter_coeff(f,1):(legacy_first_order_coeff){1,0,0};
-    f=legacy_delay_lpf_argument((uint8_t)r[2]);c.lp=legacy_first_order(f,0);
+    f=legacy_delay_lpf_argument((fx_u8)r[2]);c.lp=legacy_first_order(f,0);
     c.c.lp=r[2]?legacy_delay_filter_coeff(f,0):(legacy_first_order_coeff){1,0,0};
-    c.dry=legacy_rv_dry(r[0]);c.wet=legacy_delay_wet1((uint8_t)r[0]);
-    c.width=legacy_delay_modulation_amount((uint8_t)r[8]);c.step=legacy_delay_modulation_step((uint8_t)r[9]);
+    c.dry=legacy_rv_dry(r[0]);c.wet=legacy_delay_wet1((fx_u8)r[0]);
+    c.width=legacy_delay_modulation_amount((fx_u8)r[8]);c.step=legacy_delay_modulation_step((fx_u8)r[9]);
     return c;
 }
 static void init_voice(fx_delay_voice *v,fx_delay_controls c,unsigned enabled,unsigned tails,float dry)
 {
-    memset(v,0,sizeof *v);v->live=v->target=c;v->ret.hp=c.hp;v->ret.lp=c.lp;
+    float *ring=v->dsp.ring;
+    memset(v,0,sizeof *v);v->dsp.ring=ring;
+    memset(ring,0,LEGACY_DELAY_RING_WORDS*sizeof(float));v->live=v->target=c;v->ret.hp=c.hp;v->ret.lp=c.lp;
     fx_delay_heads_init(&v->heads,c.c.period,c.c.second_offset);
     fx_tail_init(&v->tail);v->tail.dry=dry;v->tail.tails=tails;v->tail.enabled=enabled;
 }
@@ -31,11 +33,14 @@ void fx_delay_reset(fx_delay *s)
     s->active=0;s->retiring=NONE;
     init_voice(&s->voice[0],prepare(s->raw,s->ms),s->enabled,s->tails,1.f);
 }
-void fx_delay_init(fx_delay *s)
+int fx_delay_init(fx_delay *s,float *primary,float *spare,unsigned words_per_voice)
 {
     const unsigned defaults[11]={32,48,0,0,63,0,63,64,0,0,0};
-    memset(s,0,sizeof *s);memcpy(s->raw,defaults,sizeof defaults);s->ms=400;s->tails=1;
-    fx_delay_reset(s);
+    if(!s||!primary||primary==spare||words_per_voice<fx_delay_voice_words)return 0;
+    memset(s,0,sizeof *s);
+    s->voice[0].dsp.ring=primary;s->voice[1].dsp.ring=spare;
+    memcpy(s->raw,defaults,sizeof defaults);s->ms=400;s->tails=1;
+    fx_delay_reset(s);return 1;
 }
 int fx_delay_active(const fx_delay *s)
 {return fx_tail_active(&s->voice[s->active].tail)||s->retiring!=NONE;}
@@ -66,7 +71,7 @@ int fx_delay_set(fx_delay *s,unsigned p,unsigned value)
         if(structural){
             float dry=v->tail.dry;
             if(fx_tail_active(&v->tail)){
-                if(s->retiring!=NONE)return 0;
+                if(s->retiring!=NONE||!s->voice[s->active^1u].dsp.ring)return 0;
                 stop(v,s->tails);s->retiring=s->active;s->active^=1u;v=&s->voice[s->active];
             }
             init_voice(v,c,s->enabled,s->tails,dry);

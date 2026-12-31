@@ -7,11 +7,16 @@
 #define CAT0(a,b) a##b
 #define CAT(a,b) CAT0(a,b)
 #define STATE CAT(fx_,FX_TEST_MODULE)
-#define INIT CAT(STATE,_init)
+#define INIT_IMPL CAT(STATE,_init)
+#define VOICE_WORDS CAT(STATE,_voice_words)
+#define INIT(s) host_init(s)
 #define RESET CAT(STATE,_reset)
 #define SET CAT(STATE,_set)
 #define PROCESS CAT(STATE,_process)
 static STATE actual;
+static float storage[2u*VOICE_WORDS];
+static void host_init(STATE *s){assert(INIT_IMPL(s,storage,storage+VOICE_WORDS,VOICE_WORDS));}
+
 static oracle_reverb expected;
 enum {N=97};
 static float l[N],r[N],ol[N],orr[N];

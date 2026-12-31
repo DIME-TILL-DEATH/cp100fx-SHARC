@@ -55,7 +55,7 @@ static int needs_process(const void *storage)
 {
     const cp100fx_ir_context_t *ctx = storage;
     return ctx->ir_state != IR_FAULT &&
-           (ctx->swap_request || (ctx->valid && (ctx->enable_request || ctx->ir_state != IR_OFF)));
+           (ctx->accel || ctx->swap_request || (ctx->valid && (ctx->enable_request || ctx->ir_state != IR_OFF)));
 }
 static int parameter(void *storage, unsigned int id, unsigned int value)
 {

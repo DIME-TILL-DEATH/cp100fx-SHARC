@@ -2,7 +2,7 @@
 #define FX_REVERB_NETWORK_H
 #include "reverb_common.h"
 #define LEGACY_RV_RING 196608u
-typedef struct { float ring[LEGACY_RV_RING]; uint32_t cursor; } legacy_rv_state;
+typedef struct { float *ring; uint32_t cursor; } legacy_rv_state;
 
 typedef struct { unsigned type, count, begin[15], end[15], last, l[19], r[19], shift[8], mod[2]; } legacy_rv_layout;
 
@@ -38,7 +38,7 @@ static inline float legacy_rv_modap(legacy_rv_state *s,const legacy_rv_layout *p
 static inline float legacy_rv_inj(const legacy_rv_state *s,const legacy_rv_layout *p,unsigned i,int n)
 { return legacy_rv_rd(s,p->last+p->shift[i])*legacy_rv_k(n); }
 
-static inline float legacy_rv_sum(const legacy_rv_state *s,const unsigned *t,const int8_t *w,unsigned n)
+static inline float legacy_rv_sum(const legacy_rv_state *s,const unsigned *t,const fx_i8 *w,unsigned n)
 { float a=0;for(unsigned i=0;i<n;i++)if(w[i])a+=legacy_rv_rd(s,t[i])*legacy_rv_k(w[i]);return a; }
 
 legacy_rv_pair legacy_rv_spatial_core(legacy_rv_state *s,const legacy_rv_layout *p,const legacy_rv_controls *c,float x);
