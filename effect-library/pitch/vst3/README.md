@@ -24,4 +24,21 @@ cmake -S effect-library/pitch/vst3 -B build-vst3 -G "Visual Studio 17 2022" -A x
 cmake --build build-vst3 --config Release --target CP100FX_ClassicPitch CP100FX_PolyPitch CP100FX_PolyOctaver CP100FX_ADT
 ```
 
+## macOS Universal 2 — SuperRack Performer
+
+Download the `cp100fx-vst3-macos-universal` artifact from the [Listening VST3 workflow](https://github.com/DIME-TILL-DEATH/cp100fx-SHARC/actions/workflows/pitch-vst3.yml). Extract the artifact and the contained ZIP. It preserves complete macOS bundles and permissions. All four executables are built with arm64 and x86_64 slices, deployment target macOS 11.0, and ad-hoc signed; no Apple Developer ID or notarization. CI verifies both slices and signatures. Actual SuperRack Performer loading and parameter UI remain to be tested.
+
+Copy the four complete .vst3 bundles into `/Library/Audio/Plug-Ins/VST3/` (system library, not the home library). In SuperRack Performer, use Rack menu > VST3 > Scan Plugins (or Scan Single Plugin); use a stereo rack, especially for ADT. Set the audio device/session to 48 kHz. See [Waves scan troubleshooting](https://www.waves.com/support/how-to-find-third-party-vst3-plugins-in-superrack-performer). If macOS blocks an unnotarized research plugin, check the exact Gatekeeper message before proceeding; do not disable system security. The plugins expose VST3 parameters but have no custom editor, so host support for generic parameter controls must be verified.
+
+Local build (Xcode, CMake 3.25+, same SDK checkout as above):
+
+```sh
+cmake -S effect-library/pitch/vst3 -B build-vst3 -G Xcode \
+  -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+  -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
+  -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY=- \
+  -Dvst3sdk_SOURCE_DIR="$PWD/vst3sdk"
+cmake --build build-vst3 --config Release --target CP100FX_ClassicPitch CP100FX_PolyPitch CP100FX_PolyOctaver CP100FX_ADT
+```
+
 Compiler/packaging verification is separate from validator/DAW listening. Host tests and CCES qualification remain separate. Please compare DI at fixed level, ±1/2/5/7/12/24 st, low E/drop, chords, attacks, expression sweeps and ADT fold-down. No subjective quality or actual SHARC latency/CPU claimed.

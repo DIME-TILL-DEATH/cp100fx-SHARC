@@ -40,3 +40,48 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 30
+  macos-universal:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: steinbergmedia/vst3sdk
+          ref: 3cdf9ca5d1f5b1b21e0a86832aa4abe55607bd96
+          submodules: recursive
+          path: vst3sdk
+      - name: Configure universal build
+        run: |
+          cmake -S effect-library/pitch/vst3 -B build-vst3 -G Xcode \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
+            -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY=- \
+            "-Dvst3sdk_SOURCE_DIR=$PWD/vst3sdk"
+      - name: Build four VST3s
+        run: cmake --build build-vst3 --config Release --parallel 2 --target CP100FX_ClassicPitch CP100FX_PolyPitch CP100FX_PolyOctaver CP100FX_ADT
+      - name: Verify architecture and package complete signed bundles
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          for n in CP100FX_ClassicPitch CP100FX_PolyPitch CP100FX_PolyOctaver CP100FX_ADT; do
+            bundle="$(find build-vst3 -type d -name "$n.vst3" | head -n 1)"
+            test -n "$bundle"
+            ditto "$bundle" "dist/$n.vst3"
+            exe="dist/$n.vst3/Contents/MacOS/$n"
+            test -f "$exe"
+            lipo -verify_arch arm64 x86_64 "$exe"
+            lipo -info "$exe"
+            codesign --force --sign - --timestamp=none "dist/$n.vst3"
+            codesign --verify --strict --verbose=2 "dist/$n.vst3"
+          done
+          cp effect-library/pitch/vst3/README.md dist/README.md
+          cp effect-library/pitch/LICENSE.terrarium dist/
+          cp vst3sdk/LICENSE.txt dist/LICENSE.vst3sdk.txt
+          ditto -c -k --sequesterRsrc --keepParent dist CP100FX-VST3-macOS-universal.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cp100fx-vst3-macos-universal
+          path: CP100FX-VST3-macOS-universal.zip
+          if-no-files-found: error
+          retention-days: 30
