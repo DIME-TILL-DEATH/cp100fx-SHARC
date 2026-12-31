@@ -1,0 +1,15 @@
+name: Standalone pitch research
+on:
+  push:
+    branches: [feature/pitch-adt]
+    paths: ['effect-library/pitch/**', '.github/workflows/pitch-research.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make -C effect-library/pitch test
+      - run: make -C effect-library/pitch sanitize
