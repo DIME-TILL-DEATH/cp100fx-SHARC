@@ -103,3 +103,6 @@ Owner approved excluding reverbs when program memory is tight. After the measure
 
 
 [Pass 4 candidate](dsp-testbench-pass4.md): TestBench-only `CP100FX_CHORUS_TRIPLE_PROBE=1` adds mono/stereo variants 6/7 for comparison with reference variants 2/3 in the same report. `CP100FX_TREMOLO_FAST_SAW=1` selects bounded-error saw candidate only in TestBench. Other builds default exact. Target waveform probe after timing publishes g_tremolo_saw_probe_status (0 not run, 1 running, 2 passed, 3 failed), g_tremolo_saw_probe_points (789504), g_tremolo_saw_probe_max_abs and g_tremolo_saw_probe_max_rel; limits 1e-6 absolute, 4e-6 relative. These are independent of main CPU and FIRA status. Export all three statuses and max errors; compare old shared keys with `--common-cases`. Decoder also outputs `chorus_probe_pairs` with same-run timing percentages and equality flags. No new board CPU timings until the actual run.
+
+
+Pass 4 target results received and recorded in [Pass 4](dsp-testbench-pass4.md#hardware-results--2026-12-31): 71/71 pass, Chorus parity restored, saw probe passed, EQ timing regression. No new source or benchmark profile changes in this results commit.
