@@ -47,7 +47,9 @@ int main(void)
             assert(buf[n] == 0xabcdefu);
         }
     }
-    assert(valid == 16u * 43u + 18u);
+    /* 1 system write, 6 system reads (including WIRE_MEMORY),
+     * TAP_COUNT meter reads, 3 master writes + 3 reads. */
+    assert(valid == 16u * 43u + 19u);
     buf[0] = 128u; buf[1] = 0u;
     assert(!control_write(WIRE_GATE, GATE_THRESHOLD_BYTE, buf, 2));
     buf[0] = 2u;

@@ -14,11 +14,11 @@ fx_sources="$fx_sources ../source/modules/common/legacy_dsp_utils.c"
 "${CC:-cc}" $flags -Ddm= -Wno-unknown-pragmas test_control.c ../source/control/registers.c \
     ../source/control/master_registers.c ../source/control/system_registers.c \
     ../source/control/nam_registers.c ../source/modules/nam/nam_update.c ../source/dsp/dsp_chain.c ../source/memory/fx_pool.c \
-    mock/nam_backend.c mock/fira_backend.c ../source/modules/ir/ir.c ../source/control/ir_registers.c \
+    mock/nam_backend.c mock/fira_backend.c ../source/modules/ir/ir.c ../source/dsp/accel_resource.c ../source/control/ir_registers.c \
     ../source/modules/gate/gate.c ../source/control/gate_registers.c \
     ../source/audio/audio.c ../source/audio/meters.c $fx_sources -lm -o "$dir/test"
 "$dir/test"
-"${CC:-cc}" $flags -Wno-unknown-pragmas test_ir.c ../source/modules/ir/ir.c \
+"${CC:-cc}" $flags -Wno-unknown-pragmas test_ir.c ../source/modules/ir/ir.c ../source/dsp/accel_resource.c \
     ../source/control/ir_registers.c mock/fira_backend.c -lm -o "$dir/test"
 "$dir/test"
 "${CC:-cc}" $flags -Wno-unknown-pragmas -Wno-pointer-to-int-cast -Imock/fira -Imock \
@@ -49,3 +49,6 @@ for cfg in "-DCP100FX_DEV_SDRAM_DEFAULT=1 -DMONO_MODEL" "-DCP100FX_DEV_SDRAM_DEF
     "${CC:-cc}" $flags $cfg test_sdram_off.c -o "$dir/test"
     "$dir/test"
 done
+
+"${CC:-cc}" $flags test_accel_resource.c ../source/dsp/accel_resource.c mock/fira_backend.c -o "$dir/test"
+"$dir/test"

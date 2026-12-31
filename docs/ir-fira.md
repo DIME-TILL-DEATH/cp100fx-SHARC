@@ -53,3 +53,7 @@ IR_FAULT is latched intentionally: an unqualified FIRA abort must not allow DMA 
 Isolated host IR regression (GCC C99, UBSan, FIRA oracle and simplified SDK/config headers) passed for unity maximum gain, normalized bank writes and latched error reporting. The receiver regression also exercises the scalar wire register mapping; target SPI and FIRA remain to be checked.
 
 Context migration: IR is MONO_STEREO; it consumes L, uses the duplicated L dry pair during fades, and returns independent pan L/R. Debugger diagnostics formerly exposed individually are now `ir_ctx.ir_state`, `ir_ctx.ir_jobs`, `ir_ctx.ir_misses`, `ir_ctx.ir_warm_remaining`, `ir_ctx.ir_fault_reason`, `ir_ctx.ir_fault_fira_status`, `ir_ctx.volume_request`, `ir_ctx.pan_request`; FIRA registers/driver and state machine are unchanged. Section and per-array alignment remain cp_ir, verify actual MAP. The current DSP3 scalar and bulk contract is documented in [spi-control.md](spi-control.md).
+
+
+## Shared accelerator manager v1
+IR now uses `dsp/accel_resource` request/submit/poll/retire, not direct driver calls. The chain initializes the exclusive domain once and services completions at valid block entry. IR holds its claim through warmup, active, fading out and final DMA completion. The existing one-block output delay, bank swap, normalization and dry fallback remain. No qualified shared hardware schedule yet; fault quarantines domain. See [design](design/fira-resource-manager.md). Re-run TestBench IR and full chain timing before acceptance.

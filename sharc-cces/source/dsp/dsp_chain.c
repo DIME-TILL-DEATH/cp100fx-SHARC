@@ -1,4 +1,5 @@
 #include "dsp_chain.h"
+#include "accel_resource.h"
 #include "../modules/nam/nam.h"
 #include "../modules/ir/ir.h"
 #include "../modules/gate/gate.h"
@@ -176,6 +177,9 @@ void cp100fx_dsp_chain_init(void)
     pending = 0;
     replacement = 0;
     cp100fx_fx_pool_init();
+#if CP100FX_IR_AVAILABLE
+    cp100fx_accel_init(0u); /* exclusive until multi-client timing is qualified */
+#endif
     for (i = 0u; modules[i].id; ++i) {
         cp100fx_dsp_module_t *m = &modules[i];
         if (m->assignable) {
@@ -226,6 +230,9 @@ void cp100fx_dsp_chain_process(const int *rx_left, const int *rx_right,
      * The comparative NAM profile keeps its previous stereo dry path. */
     unsigned int stereo = 0u;
     if (frames && frames <= CP100FX_AUDIO_BLOCK_FRAMES) {
+#if CP100FX_IR_AVAILABLE
+        cp100fx_accel_service(); /* bounded DMA completion and drain, no wait */
+#endif
         for (i = 0u; modules[i].id; ++i) {
             cp100fx_dsp_module_t *m = &modules[i];
             const unsigned int phase = m->transition;

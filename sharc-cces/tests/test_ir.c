@@ -1,4 +1,5 @@
 #include <assert.h>
+#include "../source/dsp/accel_resource.h"
 #include <math.h>
 #include <stdio.h>
 #include "../source/modules/ir/ir.h"
@@ -74,6 +75,7 @@ static void upload(int bad)
 }
 int main(void)
 {
+    cp100fx_accel_init(0u);
     assert(cp100fx_ir.init(&instance) && cp100fx_ir.reset(&instance));
     assert(!cp100fx_ir.needs_process(&instance));
     assert(!cp100fx_ir.set_parameter(&instance,CP100FX_DSP_PARAM_VOLUME,128));

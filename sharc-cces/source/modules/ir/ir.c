@@ -1,6 +1,6 @@
 #include "ir.h"
 #if CP100FX_IR_AVAILABLE
-#include "../../board/fira.h"
+#include "../../dsp/accel_resource.h"
 #include "../../control/wire.h"
 #include <float.h>
 #include <math.h>
@@ -25,8 +25,8 @@ static int ir_fault(cp100fx_ir_context_t *ctx, unsigned int reason)
 {
     /* Capture the failure status before abort reads the completion latch again. */
     ctx->ir_fault_reason = reason;
-    ctx->ir_fault_fira_status = fira_last_status;
-    fira_abort();
+    ctx->ir_fault_fira_status = cp100fx_accel_last_status();
+    cp100fx_accel_fault(ctx->accel);
     ctx->inflight = ctx->mix = ctx->ir_warm_remaining = ctx->swap_fade_in = 0u;
     ++ctx->ir_misses;
     ctx->ir_state = IR_FAULT; /* no buffer reuse after unqualified abort */
@@ -35,7 +35,7 @@ static int ir_fault(cp100fx_ir_context_t *ctx, unsigned int reason)
 static int init(void *storage)
 {
     cp100fx_ir_context_t *ctx = storage;
-    fira_init();
+    ctx->accel=0u;
     ctx->valid = ctx->active_bank = ctx->swap_request = 0u;
     ctx->stage_bank = ctx->stage_ticket = ctx->next_ticket = ctx->stage_count = ctx->stage_ready = 0u;
     ctx->stage_energy = 0.0f;
@@ -163,6 +163,7 @@ int ir_activation_status(cp100fx_ir_context_t *ctx, unsigned int ticket)
 
 static void off(cp100fx_ir_context_t *ctx)
 {
+    if(ctx->accel){(void)cp100fx_accel_retire(ctx->accel);ctx->accel=0u;}
     ctx->ir_state = IR_OFF;
     ctx->ir_warm_remaining = ctx->mix = ctx->swap_fade_in = 0u;
     if (ctx->swap_request) {
@@ -180,8 +181,8 @@ static int submit(cp100fx_ir_context_t *ctx, const float *left)
     }
     if (ctx->ir_warm_remaining && --ctx->ir_warm_remaining) return 1;
     ctx->out_index ^= 1u;
-    if (!fira_submit(ctx->coefficients[ctx->active_bank], IR_TAPS, ctx->history, HISTORY, ctx->cursor,
-                     ctx->output[ctx->out_index], FRAMES)) return 0;
+    const cp100fx_accel_job_t job={ctx->coefficients[ctx->active_bank],ctx->history,ctx->output[ctx->out_index],IR_TAPS,HISTORY,ctx->cursor,FRAMES};
+    if (!cp100fx_accel_submit(ctx->accel,&job)) return 0;
     ctx->inflight = 1u;
     ++ctx->ir_jobs;
     return 1;
@@ -194,7 +195,7 @@ static int process(void *storage, cp100fx_dsp_block_t *block)
     float target_l, target_r, dl, dr, v, pan, normalization;
     if (block->frames != FRAMES) return ir_fault(ctx, IR_FAULT_BLOCK_SIZE);
     if (ctx->inflight) {
-        if (fira_poll() != 1) return ir_fault(ctx, IR_FAULT_DMA_DEADLINE); /* deadline miss, never spin */
+        if (cp100fx_accel_poll(ctx->accel) != 1) return ir_fault(ctx, IR_FAULT_DMA_DEADLINE); /* deadline miss, never spin */
         ctx->inflight = 0u;
         for (i = 0u; i < FRAMES; ++i) {
             v = ctx->output[previous][i];
@@ -209,7 +210,17 @@ static int process(void *storage, cp100fx_dsp_block_t *block)
         return 0;
     }
     if (ctx->ir_state == IR_OFF) {
-        off(ctx); /* publish a pending initial bank; no DMA is in flight */
+        /* Publish pending initial bank without releasing a waiting claim. */
+        if(ctx->swap_request){
+            ctx->active_bank=ctx->swap_request-1u;ctx->valid=1u;ctx->swap_request=0u;
+        }
+        if(!ctx->accel){
+            const cp100fx_accel_request_t req={CP100FX_DSP_MODULE_IR,CP100FX_ACCEL_FIR,IR_TAPS,FRAMES,49604u};
+            ctx->accel=cp100fx_accel_request(&req);
+            if(!ctx->accel)return ir_fault(ctx,IR_FAULT_DMA_SUBMIT);
+        }
+        if(cp100fx_accel_status(ctx->accel)==CP100FX_ACCEL_WAIT)return 0;
+        if(cp100fx_accel_status(ctx->accel)!=CP100FX_ACCEL_GRANTED)return ir_fault(ctx,IR_FAULT_DMA_SUBMIT);
         ctx->cursor = 0u;
         ctx->ir_warm_remaining = WARM_BLOCKS;
         ctx->ir_state = IR_WARMING;

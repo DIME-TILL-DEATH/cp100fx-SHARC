@@ -74,7 +74,7 @@ DSP_DEPS = test_dsp_chain.c ../../source/audio/audio.c ../../source/audio/audio.
 		../../source/dsp/dsp_chain.h ../../source/modules/nam/nam.c \
 		../../source/modules/nam/nam.h $(NAM_MODULE)/pipeline/nam_profile_mode.h \
 		$(NAM_MODULE)/pipeline/nam_pipeline_loader.h \
-		../../source/modules/ir/ir.c ../../source/modules/ir/ir.h ../mock/fira_backend.c \
+		../../source/modules/ir/ir.c ../../source/dsp/accel_resource.c ../../source/modules/ir/ir.h ../mock/fira_backend.c \
 		../../source/modules/gate/gate.c ../../source/modules/gate/gate.h \
 		../../source/memory/fx_pool.c ../../source/memory/fx_pool.h
 # The lifecycle regression is separate from the isolated trained comparison.
@@ -83,10 +83,10 @@ DSP_FLAGS = -Wno-unknown-pragmas -ffp-contract=off -UCP100FX_NAM_PROFILE \
 		-UCP100FX_NAM_TRAINED -UCP100FX_NAM_AUDIO_TEST
 
 $(TEST_DSP_CHAIN): $(DSP_DEPS)
-	$(CC) $(CFLAGS) $(DSP_FLAGS) -DCP100FX_NAM_AUDIO_TEST=1 $< ../../source/audio/audio.c ../../source/modules/ir/ir.c ../mock/fira_backend.c ../../source/modules/gate/gate.c ../../source/memory/fx_pool.c -lm -o $@
+	$(CC) $(CFLAGS) $(DSP_FLAGS) -DCP100FX_NAM_AUDIO_TEST=1 $< ../../source/audio/audio.c ../../source/modules/ir/ir.c ../../source/dsp/accel_resource.c ../mock/fira_backend.c ../../source/modules/gate/gate.c ../../source/memory/fx_pool.c -lm -o $@
 
 $(TEST_DSP_CHAIN_OFF): $(DSP_DEPS)
-	$(CC) $(CFLAGS) $(DSP_FLAGS) -DCP100FX_NAM_AUDIO_TEST=0 $< ../../source/audio/audio.c ../../source/modules/ir/ir.c ../mock/fira_backend.c ../../source/modules/gate/gate.c ../../source/memory/fx_pool.c -lm -o $@
+	$(CC) $(CFLAGS) $(DSP_FLAGS) -DCP100FX_NAM_AUDIO_TEST=0 $< ../../source/audio/audio.c ../../source/modules/ir/ir.c ../../source/dsp/accel_resource.c ../mock/fira_backend.c ../../source/modules/gate/gate.c ../../source/memory/fx_pool.c -lm -o $@
 
 sanitize:
 	$(MAKE) clean

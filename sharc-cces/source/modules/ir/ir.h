@@ -26,6 +26,7 @@ typedef struct {
     unsigned int bank_ticket[2];
     unsigned int stage_bank, stage_ticket, next_ticket, stage_count, stage_ready;
     float stage_energy;
+    unsigned int accel; /* opaque accelerator generation handle */
     unsigned int cursor, inflight, out_index, mix, swap_fade_in;
     float gain_l, gain_r;
 } cp100fx_ir_context_t;

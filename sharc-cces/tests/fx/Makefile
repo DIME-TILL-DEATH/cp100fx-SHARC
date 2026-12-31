@@ -27,7 +27,7 @@ endef
 $(foreach name,$(NAMES),$(eval $(call fx_rule,$(name),$(name))))
 
 FX_SOURCES := $(foreach name,$(filter-out preamp power_amp,$(NAMES)),$(SRC)/modules/$(name)/$(name).c $(SRC)/modules/$(name)/legacy_$(name).c)
-$(BUILD)/test_chain: test_chain.c $(SRC)/dsp/dsp_chain.c $(SRC)/audio/audio.c $(SRC)/memory/fx_pool.c $(FX_SOURCES) $(COMMON) $(HEADERS)
+$(BUILD)/test_chain: test_chain.c $(SRC)/dsp/dsp_chain.c $(SRC)/audio/audio.c $(SRC)/memory/fx_pool.c $(FX_SOURCES) $(COMMON) $(HEADERS) $(SRC)/dsp/accel_resource.c ../mock/fira_backend.c
 	@mkdir -p $(@D)
 	$(CC) $(STRICT) $(CFLAGS) $(filter %.c,$^) -lm -o $@
 ER_SOURCES := $(SRC)/modules/early_reflections/early_reflections.c $(SRC)/modules/early_reflections/er_kernel.c $(SRC)/modules/early_reflections/legacy_time_common.c
