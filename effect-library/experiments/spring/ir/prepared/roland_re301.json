@@ -1,0 +1,19 @@
+{
+  "source_url": "https://freesound.org/people/0e0/sounds/131034/",
+  "author": "0e0",
+  "license": "CC0",
+  "raw_name": "roland-re-301.wav",
+  "raw_git_blob_sha": "fd4d121e4b4ea29deebba834ed3d6550c1341879",
+  "raw_sha256": "1d0e6b0caa9b1132eab04910466db98299f74687a7e8d0af87342b6ad78c2867",
+  "source_commit": "1ba64feb26ca47ec1891da126c6f24a9fa93d334",
+  "sample_rate": 24000,
+  "taps": 1536,
+  "channel": "L",
+  "trim_ms": 0,
+  "fade_ms": 10,
+  "gain_db": 0,
+  "header_sha256": "2d5765b2e2d5924a1df41731efce4b015d32b9fabd0aba67a8329542ad778191",
+  "generation": "Centered Kaiser beta=5 polyphase FIR, same default filter design as scipy.signal.resample_poly: original -> 48k float64 with Fs_in/Fs_out gain, cast float32, ->24k float32 with factor 2, 240-sample cosine taper. Independently implemented; compare with exporter within float32 tolerance, not assumed bit-exact across libraries.",
+  "type": "Echo (provisional)",
+  "note": "Provisional board/listening fixture, not final approved product bank."
+}

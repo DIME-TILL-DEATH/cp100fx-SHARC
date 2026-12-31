@@ -60,7 +60,7 @@ static void isolation(void)
     RESET(&b);RESET(&c);
     assert(PROCESS(&a,block(0,r,N))<0);
 }
-#if defined(FX_TEST_DELAY) || defined(FX_TEST_REVERB) || defined(FX_TEST_EARLY_REFLECTIONS)
+#if defined(FX_TEST_DELAY) || defined(FX_TEST_REVERB_FAMILY) || defined(FX_TEST_EARLY_REFLECTIONS)
 static unsigned impulse(unsigned blocks)
 {
     unsigned hits=0;
@@ -88,11 +88,11 @@ static void tails(void)
     assert(SET(&a,10,1));assert(!SET(&a,FX_TIME_MS,200));
     assert(SET(&a,FX_TAILS,0));(void)impulse(4);
     assert(SET(&a,FX_TIME_MS,200));(void)impulse(4);
-#elif defined(FX_TEST_REVERB)
+#elif defined(FX_TEST_REVERB_FAMILY)
     assert(SET(&a,2,70));assert(SET(&a,4,50));
-    assert(SET(&a,1,2));assert(!SET(&a,3,100));
+    assert(SET(&a,9,65));assert(!SET(&a,9,100));
     assert(SET(&a,FX_TAILS,0));(void)impulse(4);
-    assert(SET(&a,3,100));(void)impulse(4);
+    assert(SET(&a,9,100));(void)impulse(4);
 #else
     assert(SET(&a,1,100));assert(!SET(&a,1,90));
     assert(SET(&a,FX_TAILS,0));(void)impulse(4);
@@ -122,16 +122,10 @@ static void fixed_heads(void)
     assert(h.from.period==720&&h.to.period==960&&h.remaining==480);
 }
 #endif
-#ifdef FX_TEST_REVERB
+#ifdef FX_TEST_REVERB_FAMILY
 static void modes(void)
 {
-    legacy_rvd_controls p={0};unsigned max=0;
-    for(unsigned size=0;size<=127;size++){
-        legacy_rvd_lengths(&p,legacy_rvd_scale(legacy_rvd_size_word(size)));
-        assert(legacy_rvd_valid(&p));if(p.used_words>max)max=p.used_words;
-    }
-    assert(max==223948u);
-    for(unsigned type=0;type<=6;type++){
+    for(unsigned type=FX_TEST_FIRST_MODE;type<=FX_TEST_LAST_MODE;type++){
         INIT(&a);assert(SET(&a,0,127)&&SET(&a,1,type)&&SET(&a,FX_ENABLE,1));
         (void)impulse(2);memset(l,0,sizeof l);memset(r,0,sizeof r);l[0]=r[0]=.5f;
         PROCESS(&a,block(l,r,N));assert(impulse(220)>0);
@@ -184,13 +178,13 @@ static void modes(void)
 int main(void)
 {
     isolation();
-#if defined(FX_TEST_DELAY) || defined(FX_TEST_REVERB) || defined(FX_TEST_EARLY_REFLECTIONS)
+#if defined(FX_TEST_DELAY) || defined(FX_TEST_REVERB_FAMILY) || defined(FX_TEST_EARLY_REFLECTIONS)
     tails();
 #endif
 #ifdef FX_TEST_DELAY
     fixed_heads();
 #endif
-#if defined(FX_TEST_REVERB) || defined(FX_TEST_CHORUS)
+#if defined(FX_TEST_REVERB_FAMILY) || defined(FX_TEST_CHORUS)
     modes();
 #endif
 #ifdef FX_TEST_CABINET

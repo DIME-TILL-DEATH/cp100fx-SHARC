@@ -12,6 +12,14 @@
 enum {FX_ENABLE=256,FX_TIME_MS,FX_TYPE,FX_FREQUENCY_HZ,FX_TAILS};
 typedef struct {float *left,*right;unsigned frames;} fx_block;
 typedef struct {unsigned enabled;float mix;} fx_switch;
+/* Same binary32 representation test used by the target NAM output check.
+ * CCES does not provide isfinite() in the current C compiler mode. */
+static inline int fx_float_isfinite(float x)
+{
+    union {float value;uint32_t bits;} sample;
+    sample.value=x;
+    return (sample.bits&0x7f800000u)!=0x7f800000u;
+}
 static inline int fx_valid_block(fx_block b)
 {return b.left&&b.right&&b.left!=b.right&&b.frames;}
 static inline int fx_switch_set(fx_switch *s,unsigned value)

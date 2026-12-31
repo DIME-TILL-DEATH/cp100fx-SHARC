@@ -1,0 +1,33 @@
+#ifndef FX_LIBRARY_REVERB_CLASSIC_H
+#define FX_LIBRARY_REVERB_CLASSIC_H
+#include "fx_tail.h"
+#include "fx_reverb_resize.h"
+#include "kernels/reverb_classic.h"
+typedef struct {
+    unsigned type,delay;
+    float dry,wet,size_gain;
+    legacy_rvd_controls dc;
+    legacy_first_order_coeff hp,lp;
+} fx_reverb_classic_controls;
+typedef struct {
+    legacy_rv_pre_state pre;
+    legacy_rvd_state core;
+    fx_reverb_classic_controls live,target;
+    legacy_time_return ret;
+    legacy_rv_pair held;
+    fx_tail tail;
+    unsigned parity;
+} fx_reverb_classic_voice;
+typedef struct {
+    fx_reverb_classic_voice voice[2];
+    unsigned raw[10],active,retiring,enabled,tails;
+    fx_reverb_resize resize;
+} fx_reverb_classic;
+void fx_reverb_classic_init(fx_reverb_classic *s);
+void fx_reverb_classic_reset(fx_reverb_classic *s);
+int fx_reverb_classic_set(fx_reverb_classic *s,unsigned parameter,unsigned value);
+int fx_reverb_classic_process(fx_reverb_classic *s,fx_block b);
+int fx_reverb_classic_active(const fx_reverb_classic *s);
+/* Serialized foreground only: 1 applied, 0 not ready, -1 preparation failed. */
+int fx_reverb_classic_service_size(fx_reverb_classic *s);
+#endif

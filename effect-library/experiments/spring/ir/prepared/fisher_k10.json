@@ -1,0 +1,19 @@
+{
+  "source_url": "https://freesound.org/people/derickgtwk/sounds/528139/",
+  "author": "derickgtwk",
+  "license": "CC0",
+  "raw_name": "derickgtwk__fisher-k10.wav",
+  "raw_git_blob_sha": "bec0c64bf66a87bb2031e5e0e1caf29e51068ec8",
+  "raw_sha256": "9d3e84310d71d27a677187195d41a21081538d0749c8ab581e25b1ea520729d2",
+  "source_commit": "1ba64feb26ca47ec1891da126c6f24a9fa93d334",
+  "sample_rate": 24000,
+  "taps": 1536,
+  "channel": "L",
+  "trim_ms": 0,
+  "fade_ms": 10,
+  "gain_db": 0,
+  "header_sha256": "fbdf4fe95bbb59092258119e16dbf5c75a2d8a89534801fad93c748401f6ddae",
+  "generation": "Centered Kaiser beta=5 polyphase FIR, same default filter design as scipy.signal.resample_poly: original -> 48k float64 with Fs_in/Fs_out gain, cast float32, ->24k float32 with factor 2, 240-sample cosine taper. Independently implemented; compare with exporter within float32 tolerance, not assumed bit-exact across libraries.",
+  "type": "Tank",
+  "note": "Provisional board/listening fixture, not final approved product bank."
+}

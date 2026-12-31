@@ -52,3 +52,5 @@
 - [Моно IR 4096 и FIRA](ir-fira.md) — устройство модуля, загрузка, ресурсы и приёмочные проверки.
 
 - [Fixed noise gate and raw-input sidechain](gate.md) — algorithm, module placement and verification.
+
+- [Ревербераторы: архитектура, результаты и ресурсы](reverb.md) — независимые legacy и Spring модули, итоговые замеры, ограничения интеграции.

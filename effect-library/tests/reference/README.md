@@ -1,0 +1,2 @@
+# Frozen legacy reverb oracle
+Source: dev aab5389a5a1c806a171a1cdcb4604cf715e55aa2, original fx_reverb.c/.h and kernels/legacy_reverb.c/.h. Only identifiers/header paths renamed to coexist with split implementation; no algorithm changes. Shared unchanged legacy_time_common and legacy_dsp_utils remain dependencies. Compiled solely into test_reverb_*_oracle, never libeffects.a. Keep frozen when optimizing new modules. The existing independent tests remain separate from equivalence tests.
