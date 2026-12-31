@@ -32,6 +32,7 @@ extern const cp100fx_dsp_ops_t cp100fx_eq_mono;
 
 #if CP100FX_EQ_ASM_PROBE
 extern const cp100fx_dsp_ops_t cp100fx_eq_asm_probe_stereo;
+extern const cp100fx_dsp_ops_t cp100fx_eq_asm_direct_stereo;
 extern const cp100fx_dsp_ops_t cp100fx_eq_asm_probe_mono;
 #endif
 #endif

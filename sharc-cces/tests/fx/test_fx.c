@@ -12,7 +12,9 @@
 #define STR(x) STR0(x)
 #define TYPE CAT(fx_,FX_TEST_NAME)
 #define API(suffix) CAT(TYPE,suffix)
-#ifdef FX_TEST_EQ_ASM
+#if defined(FX_TEST_EQ_DIRECT)
+#define MODULE CAT(CAT(cp100fx_,FX_TEST_NAME),_asm_direct_stereo)
+#elif defined(FX_TEST_EQ_ASM)
 #define MODULE CAT(CAT(cp100fx_,FX_TEST_NAME),_asm_probe_stereo)
 #else
 #define MODULE CAT(CAT(cp100fx_,FX_TEST_NAME),_stereo)
@@ -57,11 +59,11 @@ static void set(unsigned p,unsigned v)
     assert(MODULE.set_parameter(&primary,internal,v) == API(_set)(&reference,p,v));
 }
 
-static void tick(unsigned n)
+static void tick_frames(unsigned n,unsigned frames)
 {
     input(n);
-    cp100fx_dsp_block_t b = {l,r,32u};
-    fx_block ref = {expected_l,expected_r,32u};
+    cp100fx_dsp_block_t b = {l,r,frames};
+    fx_block ref = {expected_l,expected_r,frames};
     int wanted=API(_process)(&reference,ref);
     /* Interleave a second instance of the same type with different controls
      * and input; it must not affect the first instance or its reference. */
@@ -70,7 +72,7 @@ static void tick(unsigned n)
         other_l[i] = -.03f;
         other_r[i] = .02f;
     }
-    cp100fx_dsp_block_t other = {other_l,other_r,32u};
+    cp100fx_dsp_block_t other = {other_l,other_r,frames};
     assert(MODULE.process(&secondary,&other)>0);
     int got=MODULE.needs_process(&primary)?MODULE.process(&primary,&b):0;
     assert(got==wanted);
@@ -79,6 +81,8 @@ static void tick(unsigned n)
         compare_sample(l[i],expected_l[i]);compare_sample(r[i],expected_r[i]);
     }
 }
+
+static void tick(unsigned n){tick_frames(n,32u);}
 
 #ifdef FX_TEST_EQ_ASM
 #define MONO_MODULE CAT(CAT(cp100fx_,FX_TEST_NAME),_asm_probe_mono)
@@ -271,6 +275,15 @@ int main(void)
     set(FX_ENABLE,1u);
     tick(225u);
 
+#ifdef FX_TEST_EQ_DIRECT
+    /* Odd stereo frame counts, incomplete ramp, and an unchanged suffix. */
+    tick_frames(230u,17u);
+    set(FX_ENABLE,0u);
+    tick_frames(231u,31u);
+    set(FX_ENABLE,1u);
+    tick_frames(232u,1u);
+    tick_frames(233u,31u);
+#endif
     /* Module fault must leave the entire caller block unchanged. */
     input(226u);
     cp100fx_dsp_block_t bad = {l,r,33u};

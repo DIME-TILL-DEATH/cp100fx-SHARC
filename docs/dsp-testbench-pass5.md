@@ -28,3 +28,16 @@ Variant 0 and 1 use identical input/control schedule. Host build uses portable s
 Refresh, Clean/Build TestBench. Wait for g_dsp_bench_status=2 or 3 (or report build error). Export g_dsp_bench_report pointer, Count g_dsp_bench_words (8117 for 75 complete rows), Stride 1, DM hex32, MAP. FIRA report 118 words and saw status remain independent. Check EQ and Master EQ variant 1 versus 0 separately for each channel count, across all six phases: same hash, peak_bits, calls, zero flags/MODE1 failures/nonfinite/clips/over-budget. Compare mean/peak CCLK and percentages of 262144, including change and release, and actual stack/MAP. If hashes differ, investigate FP precision or assembly/state transfer; no acceptance solely on speed. Further live ISR latency/interrupt ABI qualification before production promotion. No hardware cycle or assembler pass claimed.
 
 Historical excluded Spring (Pass 3 reference/no optimization): Parametric dense peak M/S 4.28/4.35%, Hybrid1536 CPU reference 22.58/22.66%. FIRA offload remains unmeasured in integrated reverb. See [reverb baseline](reverb.md).
+
+## Hardware results — 2026-12-31
+
+Owner provided dsp-opt-stage6.dat, fira-opt-stage3.dat, cp100fx_sharc_bench.map(5).xml (requested build e022d7f, no embedded SHA). Status 2, 75/75 rows, 450 phases, 136576 blocks, zero flagged rows, over-budget, clips, nonfinite, MODE1 and pace errors. All 426 shared phase hashes match Pass 4; all 24 same-run EQ/Master EQ candidate/reference hashes and peak bits match. This is fixture parity, not exhaustive proof. Dense mean equals measured peak in each EQ row:
+
+| Effect | C dense cycles (%) | ASM dense cycles (%) | C / ASM all-phase peak (%) |
+|---|---:|---:|---:|
+| EQ mono | 3264 (1.245) | 3585 (1.368) | 1.605 / 1.684 |
+| EQ stereo | 5889 (2.246) | 4339 (1.655) | 2.606 / 1.984 |
+| Master EQ mono | 2265 (.864) | 2589 (.988) | 1.218 / 1.238 |
+| Master EQ stereo | 3836 (1.463) | 3344 (1.276) | 1.807 / 1.538 |
+
+Stereo dense gains 26.32% and 12.83%; mono regresses, retain C. Owner accepts mono EQ ~1.24%; stereo needs ~1080 fewer cycles for comparable load. MAP SW16 67650 used / 24510 free (26.595% free), +1962 short words vs Pass 4; all other memory region totals unchanged. EQ assembly input section 355 short words. FIRA report byte-identical to stage2, status2. Other effects remain diagnostic, no Spring retiming. No production promotion or combined ISR qualification yet.

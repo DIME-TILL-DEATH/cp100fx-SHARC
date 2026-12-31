@@ -40,6 +40,7 @@ static const bench_case_t cases[] = {
     PAIR(DSP_BENCH_EQ,eq,0), PAIR(DSP_BENCH_MASTER_EQ,master_eq,0),
 #if CP100FX_EQ_ASM_PROBE
     PAIR(DSP_BENCH_EQ,eq_asm_probe,1), PAIR(DSP_BENCH_MASTER_EQ,master_eq_asm_probe,1),
+    STEREO(DSP_BENCH_EQ,eq_asm_direct,2), STEREO(DSP_BENCH_MASTER_EQ,master_eq_asm_direct,2),
 #endif
     PAIR(DSP_BENCH_CHORUS,chorus,0), PAIR(DSP_BENCH_CHORUS,chorus,1),
     PAIR(DSP_BENCH_CHORUS,chorus,2), PAIR(DSP_BENCH_CHORUS,chorus,3),

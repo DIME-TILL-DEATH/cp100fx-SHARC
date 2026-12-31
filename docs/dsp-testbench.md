@@ -111,3 +111,5 @@ Pass 4 target results received and recorded in [Pass 4](dsp-testbench-pass4.md#h
 ### Pass 5: whole-block SHARC EQ assembly
 
 Current TestBench adds CP100FX_EQ_ASM_PROBE=1 and four rows (EQ / Master EQ variant 1, each mono/stereo). Variant 0 is restored Pass 3 C baseline; 75 target rows (73 compact host), **8117 words**, separate FIRA still 118 words. See [Pass 5 design and acceptance](dsp-testbench-pass5.md). Full host profile without candidates still 89 cases. Source exclusion keeps experimental assembly out of production configurations. Chorus and Tremolo probes unchanged.
+
+Pass 6 adds two stereo-only EQ/Master EQ variant 2 direct staging rows to the Pass 5 profile: 77 target rows / 8333 words, 75 compact host rows. See [Pass 6](dsp-testbench-pass6.md). All existing keys retained. Use actual published count on failure.

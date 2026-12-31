@@ -6,6 +6,7 @@
 #include "legacy_dsp_utils.h"
 #include <stddef.h>
 #include <limits.h>
+#include <float.h>
 /* Native descriptor in DM, all pair starts even-word aligned.
  * 14 words per section: histories 0,1 then a2,a1,b2,b1,b0.
  * For first order histories are x1,y1 and unused a2,b2 are zero.
@@ -108,6 +109,59 @@ static inline int cp100fx_eq_cascade_process(cp100fx_eq_cascade_t *s,fx_switch *
             left[i]=fx_mix(left[i],wet_enabled?data[i*stride]:left[i],g);
             if(right)right[i]=fx_mix(right[i],wet_enabled?data[i*stride+1u]:right[i],g);
         }
+    }
+    return 1;
+}
+/* Variant 2: fixed stereo stride and a single transactional scratch block.
+ * Original planes remain the dry source until all output has been checked.
+ * No changes to the measured Pass 5 assembly or descriptor format. */
+static inline int cp100fx_eq_cascade_direct_stereo(cp100fx_eq_cascade_t *s,fx_switch *sw,
+    float *left,float *right,unsigned frames,unsigned cuts,int wet_enabled)
+{
+    float work[2u*CP100FX_AUDIO_BLOCK_FRAMES+1u];
+    float *data=cp100fx_eq_even(work);
+    unsigned n=frames;
+    if(!sw->enabled){
+        unsigned fade=(unsigned)(sw->mix*FX_FADE_FRAMES);
+        if(n>fade)n=fade;
+    }
+    if(!n)return 0;
+    for(unsigned i=0u;i<n;++i){
+        data[2u*i]=left[i];data[2u*i+1u]=right[i];
+    }
+    if(cuts||wet_enabled){
+        cp100fx_eq_job_t job;
+        job.data=data;job.sections=cp100fx_eq_even(s->raw);
+        job.frames=n;job.stereo=1u;job.cuts=cuts;
+        cp100fx_eq_cascade_run(&job);
+    }
+    if(wet_enabled&&sw->enabled&&sw->mix==1.f){
+        for(unsigned i=0u;i<n;++i){
+            float a=fx_mix(left[i],data[2u*i],1.f);
+            float b=fx_mix(right[i],data[2u*i+1u],1.f);
+            if(!(a>=-FLT_MAX&&a<=FLT_MAX&&b>=-FLT_MAX&&b<=FLT_MAX))return -1;
+            data[2u*i]=a;data[2u*i+1u]=b;
+        }
+    }else{
+        /* Advance the complete ramp before validating, just like variant 1. */
+        for(unsigned i=0u;i<n;++i){
+            float l=left[i],r=right[i],g=fx_switch_tick(sw);
+            data[2u*i]=fx_mix(l,wet_enabled?data[2u*i]:l,g);
+            data[2u*i+1u]=fx_mix(r,wet_enabled?data[2u*i+1u]:r,g);
+        }
+        for(unsigned i=0u;i<n;++i){
+            float a=data[2u*i],b=data[2u*i+1u];
+            if(!(a>=-FLT_MAX&&a<=FLT_MAX&&b>=-FLT_MAX&&b<=FLT_MAX))return -1;
+        }
+    }
+    /* Legacy fault policy validates the whole requested block, including
+     * the unchanged dry suffix after a disable ramp ends. */
+    for(unsigned i=n;i<frames;++i){
+        float a=left[i],b=right[i];
+        if(!(a>=-FLT_MAX&&a<=FLT_MAX&&b>=-FLT_MAX&&b<=FLT_MAX))return -1;
+    }
+    for(unsigned i=0u;i<n;++i){
+        left[i]=data[2u*i];right[i]=data[2u*i+1u];
     }
     return 1;
 }

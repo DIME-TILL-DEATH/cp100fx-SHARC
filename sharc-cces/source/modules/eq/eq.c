@@ -241,6 +241,14 @@ static int stereo_process(void *storage, cp100fx_dsp_block_t *block)
         ctx->applied = current;
     }
     ctx->sw.enabled = ctx->enabled;
+#if CP100FX_EQ_ASM_PROBE
+    if(ctx->asm_candidate==2u){
+        result=cp100fx_eq_cascade_direct_stereo(&ctx->cascade,&ctx->sw,
+            block->left,block->right,block->frames,1u,ctx->c.enabled);
+        if(result<0)ctx->fault=1u;
+        return result;
+    }
+#endif
 
     for (i = 0u; i < block->frames; ++i) {
         left[i] = block->left[i];
@@ -405,6 +413,17 @@ static int stereo_asm_init(void *storage)
     if(!stereo_init(storage))return 0;
     s->asm_candidate=1u;pack_cascade(&s->cascade,&s->c);return 1;
 }
+static int stereo_asm_direct_init(void *storage)
+{
+    cp100fx_eq_instance_t *s=storage;
+    if(!stereo_asm_init(storage))return 0;
+    s->asm_candidate=2u;
+    return 1;
+}
+const cp100fx_dsp_ops_t cp100fx_eq_asm_direct_stereo={
+    CP100FX_FX_TYPE_EQ,CP100FX_DSP_STEREO,sizeof(cp100fx_eq_instance_t),
+    stereo_asm_direct_init,stereo_reset,stereo_needs_process,stereo_process,stereo_parameter,0
+};
 static int mono_asm_init(void *storage)
 {
     cp100fx_eq_mono_instance_t *s=storage;
