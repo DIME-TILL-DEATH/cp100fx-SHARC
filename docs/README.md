@@ -55,4 +55,4 @@
 - [Fixed noise gate and raw-input sidechain](gate.md) — algorithm, module placement and verification.
 
 
-[Reverb and Spring](reverb.md) · [Shared FIRA resource manager](design/fira-resource-manager.md) · [Pass 3 target measurements](dsp-testbench-pass3.md). Spatial regression root: `sharc-cces/tests/spatial`.
+[Reverb and Spring](reverb.md) · [Shared FIRA resource manager](design/fira-resource-manager.md) · [Pass 3 target measurements](dsp-testbench-pass3.md) · [Pass 4 candidate](dsp-testbench-pass4.md). Spatial regression root: `sharc-cces/tests/spatial`.

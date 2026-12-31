@@ -101,6 +101,38 @@ def compare(baseline, current, common_cases=False):
         delta.append(item)
     return delta
 
+def chorus_probe_pairs(report):
+    """Same-run triple-voice candidate variants 6/7 vs reference 2/3.
+    Keep partial/flagged reports inspectable; do not imply acceptance."""
+    rows = report["rows"]
+    ref = {(r["channels"], r["variant"], r["phase"]): r for r in rows
+           if r["module"] == 3 and r["variant"] in (2, 3)}
+    pairs = []
+    for candidate in rows:
+        if candidate["module"] != 3 or candidate["variant"] not in (6, 7):
+            continue
+        key = (candidate["channels"], candidate["variant"]-4, candidate["phase"])
+        baseline = ref.get(key)
+        comparable = baseline is not None and not any(
+            r["flags"] or not r["blocks"] or r["mean_ticks"] is None
+            for r in (baseline, candidate))
+        if comparable:
+            comparable = all(baseline[k] == candidate[k] for k in ("blocks", "fixture_crc"))
+        pair = dict(channels=key[0], reference_variant=key[1],
+                    candidate_variant=candidate["variant"], phase=key[2],
+                    comparable=comparable)
+        if comparable:
+            for field in ("mean_ticks", "max_ticks", "mean_budget_pct", "max_budget_pct"):
+                pair["reference_"+field] = baseline[field]
+                pair["candidate_"+field] = candidate[field]
+            pair.update(hash_equal=baseline["hash"] == candidate["hash"],
+                        peak_equal=baseline["peak_bits"] == candidate["peak_bits"],
+                        calls_equal=baseline["calls"] == candidate["calls"],
+                        changed_equal=baseline["changed"] == candidate["changed"],
+                        clips_equal=baseline["clips"] == candidate["clips"])
+        pairs.append(pair)
+    return pairs
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dump", type=Path)
@@ -126,6 +158,9 @@ def main():
             writer.writeheader()
             writer.writerows(rows)
     report = {"header": h, "rows": rows}
+    probes = chorus_probe_pairs(report)
+    if probes:
+        report["chorus_probe_pairs"] = probes
     if args.delta_csv and not args.baseline:
         parser.error("--delta-csv requires --baseline")
     if args.baseline:

@@ -1,5 +1,5 @@
 import unittest
-from decode_dsp_bench import decode, compare, PHASES
+from decode_dsp_bench import decode, compare, chorus_probe_pairs, PHASES
 
 def fixture(ticks=10, clock=1, pmctl=16):
     # one case, six phases; deliberately minimal synthetic decoder fixture
@@ -49,6 +49,23 @@ class DecodeTests(unittest.TestCase):
         expanded[17+4] = 64
         with self.assertRaises(ValueError):
             compare(self.report(old), self.report(expanded), True)
+
+    def test_chorus_same_run_probe(self):
+        old = fixture()
+        old[17:20] = [3, 1, 2]
+        new = fixture(8)[17:]
+        new[0:3] = [3, 1, 6]
+        both = old + new
+        both[6] = both[7] = 2
+        pairs = chorus_probe_pairs(self.report(both))
+        self.assertEqual(len(pairs), 6)
+        self.assertTrue(all(p["comparable"] and p["hash_equal"] and p["peak_equal"] for p in pairs))
+        self.assertEqual(pairs[0]["candidate_max_ticks"], 8)
+        self.assertAlmostEqual(pairs[0]["candidate_max_budget_pct"], 800/262144)
+        both[17+108+12+10] = 456
+        self.assertFalse(chorus_probe_pairs(self.report(both))[0]["hash_equal"])
+        both[17+108+4] = 64
+        self.assertFalse(chorus_probe_pairs(self.report(both))[0]["comparable"])
 
     def test_reject_incompatible(self):
         for other in (fixture(clock=0), fixture(pmctl=17)):
