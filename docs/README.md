@@ -53,3 +53,6 @@
 - [Моно IR 4096 и FIRA](ir-fira.md) — устройство модуля, загрузка, ресурсы и приёмочные проверки.
 
 - [Fixed noise gate and raw-input sidechain](gate.md) — algorithm, module placement and verification.
+
+
+[Reverb and Spring](reverb.md) · [Shared FIRA resource manager](design/fira-resource-manager.md). Spatial regression root: `sharc-cces/tests/spatial`.

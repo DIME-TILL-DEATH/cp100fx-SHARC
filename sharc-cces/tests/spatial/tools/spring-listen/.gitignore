@@ -1,0 +1,5 @@
+/build-win/
+/build/
+/.venv/
+/__pycache__/
+/listening-output/

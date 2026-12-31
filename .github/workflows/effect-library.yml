@@ -3,7 +3,6 @@ on:
   push:
     branches: [dev, feature/ir-fira, feature/full-sdram, feature/native-dsp-effects]
     paths:
-      - 'effect-library/**'
       - 'sharc-cces/source/modules/**'
       - 'sharc-cces/source/bench/**'
       - 'sharc-cces/source/config.h'
@@ -30,8 +29,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 tools/test_cces_sources.py
       - run: python3 tools/test_decode_dsp_bench.py
-      - run: make -C effect-library test
-      - run: make -C effect-library sanitize
+      - run: make -C sharc-cces/tests/spatial test
+      - run: make -C sharc-cces/tests/spatial sanitize
       - run: make -C sharc-cces/tests/fx test
         if: hashFiles('sharc-cces/tests/fx/Makefile') != ''
       - run: make -C sharc-cces/tests/fx word-test

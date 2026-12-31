@@ -29,3 +29,6 @@
 - Парный Console/MIDI/remote API со STM32 и PangaeaApps; внешние schema/IDs проектируются отдельно от внутреннего DSP3.
 
 [STM32 ROADMAP](https://github.com/DIME-TILL-DEATH/pangaea_cp100fx/blob/dev/ROADMAP.md) · [Документация](docs/README.md) · [Нереализованные design notes](docs/design/README.md).
+
+
+Owner approved consolidation of all remaining effects and first implementation of shared FIRA resources. Delay and six Reverb families are now staged under source/modules/spatial and source/modules/spring, with all remaining tests/assets in tests/spatial; effect-library is removed. Native runtime ops and external-memory binding for these staged kernels are pending; current CCES excludes their source directories to avoid duplicate common symbols and large SRAM state. Use qualified SDRAM for long delay lines and preserve existing test oracles. FIRA/IIRA use one mutually exclusive hardware domain; generic resource request/handle/retirement APIs, only FIRA backend implemented. Tail transition: overlap only with qualified CPU, memory and same-accelerator schedule; otherwise wait for old tail and DMA retirement, no silent fallback or forced cutoff. See docs/design/fira-resource-manager.md. Keep the compact TestBench case list unchanged until spatial ops qualify. No merge to dev before target/host qualification.
