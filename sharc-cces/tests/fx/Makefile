@@ -42,12 +42,12 @@ DELAY_SOURCES := $(SRC)/modules/spatial/fx_delay.c $(SRC)/modules/spatial/fx_del
 $(BUILD)/test_bench_compact: test_bench.c $(SRC)/bench/fira_bench.c $(SRC)/bench/fira_bench.h $(SRC)/dsp/accel_resource.c ../mock/fira_backend.c $(SRC)/bench/spatial_bench.c $(DELAY_SOURCES) $(SRC)/bench/dsp_bench.c $(SRC)/bench/dsp_bench.h $(SRC)/bench/spatial_bench.h $(SRC)/modules/gate/gate.c $(SRC)/memory/fx_pool.c $(FX_SOURCES) $(ER_SOURCES) $(COMMON) $(HEADERS)
 	@mkdir -p $(@D)
 	$(CC) $(STRICT) $(CFLAGS) -DCP100FX_DSP_BENCH=1 -DCP100FX_DSP_BENCH_HOST=1 -DCP100FX_DSP_BENCH_REVERB=0 -DCP100FX_TREMOLO_FAST_SAW=1 -DCP100FX_CHORUS_TRIPLE_PROBE=1 -DCP100FX_EQ_ASM_PROBE=1 $(filter %.c,$^) -lm -o $@
-define eq_asm_rule
-$(BUILD)/test_$(1)_asm: test_fx.c $(SRC)/modules/$(1)/$(1).c $(SRC)/modules/$(1)/legacy_$(1).c $(REF)/fx_$(1).c $(COMMON) $(HEADERS)
-	@mkdir -p $(BUILD)
-	$(CC) $(STRICT) $(CFLAGS) -DCP100FX_EQ_ASM_PROBE=1 -DCP100FX_DSP_BENCH_HOST=1 -DFX_TEST_EQ_ASM=1 -DFX_TEST_NAME=$(1) -DFX_TEST_HEADER='"fx_$(1).h"' -DFX_TEST_MODULE_HEADER='"$(1)/$(1).h"' -I$(REF) -I$(SRC)/modules $(filter %.c,$^) -lm -o $@
-endef
-$(foreach name,eq master_eq,$(eval $(call eq_asm_rule,$(name))))
+$(BUILD)/test_eq_asm: test_fx.c $(SRC)/modules/eq/eq.c $(SRC)/modules/eq/legacy_eq.c $(REF)/fx_eq.c $(COMMON) $(HEADERS)
+	@mkdir -p $(@D)
+	$(CC) $(STRICT) $(CFLAGS) -DCP100FX_EQ_ASM_PROBE=1 -DCP100FX_DSP_BENCH_HOST=1 -DFX_TEST_EQ_ASM=1 -DFX_TEST_NAME=eq -DFX_TEST_HEADER='"fx_eq.h"' -DFX_TEST_MODULE_HEADER='"eq/eq.h"' -I$(REF) -I$(SRC)/modules $(filter %.c,$^) -lm -o $@
+$(BUILD)/test_master_eq_asm: test_fx.c $(SRC)/modules/master_eq/master_eq.c $(SRC)/modules/master_eq/legacy_master_eq.c $(REF)/fx_master_eq.c $(COMMON) $(HEADERS)
+	@mkdir -p $(@D)
+	$(CC) $(STRICT) $(CFLAGS) -DCP100FX_EQ_ASM_PROBE=1 -DCP100FX_DSP_BENCH_HOST=1 -DFX_TEST_EQ_ASM=1 -DFX_TEST_NAME=master_eq -DFX_TEST_HEADER='"fx_master_eq.h"' -DFX_TEST_MODULE_HEADER='"master_eq/master_eq.h"' -I$(REF) -I$(SRC)/modules $(filter %.c,$^) -lm -o $@
 $(BUILD)/test_tremolo_fast: test_fx.c $(SRC)/modules/tremolo/tremolo.c $(SRC)/modules/tremolo/legacy_tremolo.c $(REF)/fx_tremolo.c $(COMMON) $(HEADERS)
 	@mkdir -p $(@D)
 	$(CC) $(STRICT) $(CFLAGS) -DCP100FX_TREMOLO_FAST_SAW=1 -DFX_TEST_NAME=tremolo -DFX_TEST_HEADER='"fx_tremolo.h"' -DFX_TEST_MODULE_HEADER='"tremolo/tremolo.h"' -I$(REF) -I$(SRC)/modules $(filter %.c,$^) -lm -o $@
