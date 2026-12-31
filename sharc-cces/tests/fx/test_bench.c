@@ -11,7 +11,7 @@ int main(void)
     r=g_dsp_bench_report;
     assert(r&&g_dsp_bench_status==DSP_BENCH_DONE&&r->status==DSP_BENCH_DONE);
     assert(r->magic==DSP_BENCH_MAGIC&&r->clock_kind==0u&&r->rows_written==r->expected_rows);
-    assert(r->rows_written==((CP100FX_DSP_BENCH_REVERB?89u:65u)+(CP100FX_CHORUS_TRIPLE_PROBE?8u:0u)+(CP100FX_DSP_BENCH_EQ?(CP100FX_EQ_ASM_PROBE?6u:0u): -4)+(CP100FX_TREMOLO_SINE_PROBE?3u:0u)+(CP100FX_MOD_SHARED_PROBE?7u:0u)+(CP100FX_TREMOLO_CONTROL_PROBE?6u:0u))&&g_dsp_bench_words==17u+108u*r->rows_written);
+    assert(r->rows_written==((CP100FX_DSP_BENCH_REVERB?89u:65u)+(CP100FX_CHORUS_TRIPLE_PROBE?8u:0u)+(CP100FX_DSP_BENCH_EQ?(CP100FX_EQ_ASM_PROBE?6u:0u):0u)-(CP100FX_DSP_BENCH_EQ?0u:4u)+(CP100FX_TREMOLO_SINE_PROBE?3u:0u)+(CP100FX_MOD_SHARED_PROBE?7u:0u)+(CP100FX_TREMOLO_CONTROL_PROBE?6u:0u))&&g_dsp_bench_words==17u+108u*r->rows_written);
     for(i=0;i<r->rows_written;++i){
         const volatile dsp_bench_row_t *row=&r->rows[i];
         assert(!row->flags&&row->state_words);

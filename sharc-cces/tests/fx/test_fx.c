@@ -291,7 +291,7 @@ int main(void)
     set(FX_ENABLE,1u);
     tick(225u);
 
-#ifdef FX_TEST_EQ_DIRECT
+#if defined(FX_TEST_EQ_DIRECT) || defined(FX_TEST_MOD_SHARED) || defined(FX_TEST_TREMOLO_CONTROL)
     /* Odd stereo frame counts, incomplete ramp, and an unchanged suffix. */
     tick_frames(230u,17u);
     set(FX_ENABLE,0u);

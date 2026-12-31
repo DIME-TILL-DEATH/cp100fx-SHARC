@@ -115,3 +115,5 @@ Current TestBench adds CP100FX_EQ_ASM_PROBE=1 and four rows (EQ / Master EQ vari
 Pass 6 adds two stereo-only EQ/Master EQ variant 2 direct staging rows to the Pass 5 profile: 77 target rows / 8333 words, 75 compact host rows. See [Pass 6](dsp-testbench-pass6.md). All existing keys retained. Use actual published count on failure.
 
 Expanded Pass 6 supersedes the earlier 77-row plan: 84 target rows / 9089 words, 82 compact host. Independent BIQ1 58 words, FIRA 118 words. See [Pass 6](dsp-testbench-pass6.md) for all expressions and decoder. No target timing inferred from host clocks.
+
+Pass 7 active TestBench supersedes Pass 6: 87 target rows / 9413 words; 85 compact host. EQ/Master EQ timing cases and BIQ1 disabled by owner; independent host EQ regressions retained, historical Pass 6 results remain authoritative. FIRA 118 words. New Tremolo control-rate diagnostics and Phaser/Flanger variant mapping in [Pass 7](dsp-testbench-pass7.md).
