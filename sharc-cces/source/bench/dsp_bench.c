@@ -105,6 +105,8 @@ volatile unsigned int g_tremolo_saw_probe_status,g_tremolo_saw_probe_points;
 volatile float g_tremolo_saw_probe_max_abs,g_tremolo_saw_probe_max_rel;
 volatile unsigned g_tremolo_sine_probe_status,g_tremolo_sine_probe_points;
 volatile float g_tremolo_sine_probe_max_abs;
+volatile unsigned *g_biquad_probe_report;
+volatile unsigned g_biquad_probe_status,g_biquad_probe_words;
 
 #ifdef CP100FX_DSP_BENCH_HOST
 /* Deterministic fake counter validates the harness only; never CPU timing. */
@@ -118,6 +120,9 @@ static float host_spatial_rings[2][225280u+16384u];
 #include <Cdef21489.h>
 #include <def21489.h>
 #include <sysreg.h>
+#if CP100FX_EQ_ASM_PROBE
+#include <filter.h>
+#endif
 #include "../memory/sdram_pool.h"
 #include "../modules/nam/nam.h"
 #include "../modules/nam/pipeline/nam_pipeline_loader.h"
@@ -556,6 +561,99 @@ static void tremolo_sine_probe(void)
 }
 #endif
 
+#if CP100FX_EQ_ASM_PROBE && !defined(CP100FX_DSP_BENCH_HOST)
+/* Vector biquad() API, CCES SHARC C/C++ library manual, pp 3-188/189.
+ * The coefficients are signed feedback and ordered a2,a1,b2,b1,b0.
+ * A separate stopped-audio microbenchmark: no production dependency.
+ * Same three sections, 32 frames, continuous state, distinct L/R inputs.
+ * All layout/packing and oracle comparison outside the timed interval. */
+static const float pm biquad_coeffs[15]={
+    -.125f,.5f,.0625f,.125f,.75f,
+    -.25f,.375f,.125f,-.0625f,.875f,
+    -.0625f,.25f,-.125f,.25f,.625f
+};
+static void biquad_core_probe(unsigned budget)
+{
+    enum {ROWS=6,HEADER=10,ROW=8,BLOCKS=128};
+    unsigned *report=cp100fx_sdram_pool_allocate(0x42495150u,HEADER+ROWS*ROW);
+    if(!report){g_biquad_probe_status=4u;return;}
+    memset(report,0,(HEADER+ROWS*ROW)*sizeof(unsigned));
+    report[0]=0x42495131u;report[1]=1u;report[2]=1u;
+    report[3]=HEADER;report[4]=ROW;report[5]=0u;
+    report[6]=FRAMES;report[7]=3u;report[8]=BLOCKS;report[9]=budget;
+    g_biquad_probe_report=report;g_biquad_probe_words=HEADER;
+    g_biquad_probe_status=1u;
+    unsigned failed=0u,before=mode1();
+    unsigned t0=ticks(),empty=ticks()-t0;
+    legacy_biquad c[3];
+    for(unsigned k=0;k<3u;++k){
+        c[k].a2=biquad_coeffs[5u*k];c[k].a1=biquad_coeffs[5u*k+1u];
+        c[k].b2=biquad_coeffs[5u*k+2u];c[k].b1=biquad_coeffs[5u*k+3u];
+        c[k].b0=biquad_coeffs[5u*k+4u];
+    }
+    for(unsigned method=0;method<3u;++method){
+        for(unsigned channels=1;channels<=2u;++channels){
+            float input[2][FRAMES],output[2][FRAMES],ref[2][FRAMES];
+            float libstate[2][6]={{0}};
+            legacy_df2_state oracle[2][3]={{{0}}},state[2][3]={{{0}}};
+            cp100fx_eq_cascade_t cascade;
+            float scratch[2u*FRAMES+1u],*data=cp100fx_eq_even(scratch);
+            cp100fx_eq_job_t job;
+            cp100fx_eq_cascade_reset(&cascade,3u);
+            for(unsigned k=0;k<3u;++k)
+                cp100fx_eq_pack_df2(cp100fx_eq_even(cascade.raw)+k*CP100FX_EQ_SECTION_WORDS,&c[k]);
+            job.data=data;job.sections=cp100fx_eq_even(cascade.raw);
+            job.frames=FRAMES;job.stereo=channels==2u;job.cuts=0u;
+            unsigned mn=0xffffffffu,mx=0u,sum=0u,hi=0u,flags=0u;
+            float maxerr=0.f;
+            for(unsigned n=0;n<BLOCKS;++n){
+                for(unsigned j=0;j<channels;++j)for(unsigned i=0;i<FRAMES;++i){
+                    unsigned v=(n*FRAMES+i)*37u+j*53u;
+                    float x=((float)(v&255u)-128.f)*(1.f/512.f);
+                    input[j][i]=x;data[channels*i+j]=x;
+                    ref[j][i]=legacy_df2_cascade(oracle[j],c,3u,x);
+                }
+                unsigned start=ticks();
+                if(method==0u){
+                    for(unsigned j=0;j<channels;++j)for(unsigned i=0;i<FRAMES;++i){
+                        float x=input[j][i];
+                        for(unsigned k=0;k<3u;++k){
+                            float w=(x+state[j][k].w2*c[k].a2)+state[j][k].w1*c[k].a1;
+                            x=(state[j][k].w2*c[k].b2+state[j][k].w1*c[k].b1)+w*c[k].b0;
+                            state[j][k].w2=state[j][k].w1;state[j][k].w1=w;
+                        }
+                        output[j][i]=x;
+                    }
+                }else if(method==1u){
+                    biquad(input[0],output[0],biquad_coeffs,libstate[0],FRAMES,3);
+                    if(channels==2u)biquad(input[1],output[1],biquad_coeffs,libstate[1],FRAMES,3);
+                }else cp100fx_eq_cascade_run(&job);
+                unsigned dt=ticks()-start;
+                if(dt>=empty)dt-=empty;else dt=0u;
+                if(dt<mn)mn=dt;if(dt>mx)mx=dt;
+                unsigned old=sum;sum+=dt;if(sum<old)++hi;
+                if(mode1()!=before){flags|=2u;break;}
+                for(unsigned j=0;j<channels;++j)for(unsigned i=0;i<FRAMES;++i){
+                    float y=method==2u?data[channels*i+j]:output[j][i];
+                    float error=fabsf(y-ref[j][i]);
+                    if(!(error<=2e-6f))flags|=1u;
+                    if(error>maxerr)maxerr=error;
+                }
+            }
+            unsigned *row=report+HEADER+ROW*report[5];
+            word_float_t u;u.f=maxerr;
+            row[0]=method;row[1]=channels;row[2]=mn;row[3]=mx;
+            row[4]=sum;row[5]=hi;row[6]=u.u;row[7]=flags;
+            ++report[5];g_biquad_probe_words=HEADER+ROW*report[5];
+            if(flags)++failed;
+            if(flags&2u)goto finished;
+        }
+    }
+finished:
+    report[2]=failed?3u:2u;g_biquad_probe_status=report[2];
+}
+#endif
+
 void cp100fx_dsp_bench_run(void)
 {
     dsp_bench_report_t *report;
@@ -564,6 +662,7 @@ void cp100fx_dsp_bench_run(void)
     g_tremolo_saw_probe_status=g_tremolo_saw_probe_points=0u;
     g_tremolo_saw_probe_max_abs=g_tremolo_saw_probe_max_rel=0.f;
     g_tremolo_sine_probe_status=g_tremolo_sine_probe_points=0u;g_tremolo_sine_probe_max_abs=0.f;
+    g_biquad_probe_report=0;g_biquad_probe_status=g_biquad_probe_words=0u;
     g_fira_bench_status=g_fira_bench_words=0u;g_fira_bench_report=0;
     g_dsp_bench_report=0;
 #ifdef CP100FX_DSP_BENCH_HOST
@@ -636,6 +735,9 @@ finish:
 #endif
 #if CP100FX_TREMOLO_SINE_PROBE
     if(report->rows_written==report->expected_rows&&mode1()==report->mode1)tremolo_sine_probe();
+#endif
+#if CP100FX_EQ_ASM_PROBE && !defined(CP100FX_DSP_BENCH_HOST)
+    if(report->rows_written==report->expected_rows&&mode1()==report->mode1)biquad_core_probe(budget);
 #endif
     g_dsp_bench_status=report->status;
 }

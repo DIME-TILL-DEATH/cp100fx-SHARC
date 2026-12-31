@@ -67,6 +67,17 @@ class DecodeTests(unittest.TestCase):
         both[17+108+4] = 64
         self.assertFalse(chorus_probe_pairs(self.report(both))[0]["comparable"])
 
+    def test_chorus_block_probe(self):
+        old = fixture()
+        old[17:20] = [3, 2, 3]
+        new = fixture(7)[17:]
+        new[0:3] = [3, 2, 9]
+        both = old + new
+        both[6] = both[7] = 2
+        pairs = chorus_probe_pairs(self.report(both))
+        self.assertEqual(len(pairs), 6)
+        self.assertTrue(all(p["comparable"] and p["hash_equal"] and p["reference_variant"] == 3 for p in pairs))
+
     def test_reject_incompatible(self):
         for other in (fixture(clock=0), fixture(pmctl=17)):
             with self.assertRaises(ValueError):

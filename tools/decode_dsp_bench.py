@@ -102,16 +102,16 @@ def compare(baseline, current, common_cases=False):
     return delta
 
 def chorus_probe_pairs(report):
-    """Same-run triple-voice candidate variants 6/7 vs reference 2/3.
+    """Same-run triple-voice candidate variants 6/7 and 8/9 vs reference 2/3.
     Keep partial/flagged reports inspectable; do not imply acceptance."""
     rows = report["rows"]
     ref = {(r["channels"], r["variant"], r["phase"]): r for r in rows
            if r["module"] == 3 and r["variant"] in (2, 3)}
     pairs = []
     for candidate in rows:
-        if candidate["module"] != 3 or candidate["variant"] not in (6, 7):
+        if candidate["module"] != 3 or candidate["variant"] not in (6, 7, 8, 9):
             continue
-        key = (candidate["channels"], candidate["variant"]-4, candidate["phase"])
+        key = (candidate["channels"], candidate["variant"]-(6 if candidate["variant"]>=8 else 4), candidate["phase"])
         baseline = ref.get(key)
         comparable = baseline is not None and not any(
             r["flags"] or not r["blocks"] or r["mean_ticks"] is None
