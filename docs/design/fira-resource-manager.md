@@ -34,3 +34,6 @@ Tail policy: keep old instance and its reservation while audible tail runs, prep
 
 
 External memory pass: Delay and four legacy reverb families now bind caller-owned primary and optional spare SDRAM ring extents through their init contract. No large inline ring in context; reset/structural setters clear only selected bound voice in serialized foreground. Without spare, a structural change needing overlap is rejected before mutation; the higher-level wait/retire transaction remains to be wired. Short FIR/IIR state stays in context. Common DSP and time-return primitives are shared with compact FX/ER; original scalar accumulation order preserved. Existing tests now supply independent backing for each instance. Fixed compact Makefile automatic-variable escaping and IR cancellation of an outstanding waiting claim. No new graph routing.
+
+
+Spatial memory v1: `memory/spatial_memory.{c,h}` is a thin foreground lease wrapper over the qualified SDRAM pool, one independent extent per voice, optional spare, duplicate-owner rejection, explicit quiescence before release. Existing spatial kernels refuse a structural change without a spare before mutating live state. Bench-only descriptors and all remaining CPU algorithms compiled in TestBench, not production; cross-family wet-only transition transaction and hardware shared scheduling remain pending.

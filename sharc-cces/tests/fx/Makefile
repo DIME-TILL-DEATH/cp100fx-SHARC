@@ -21,7 +21,7 @@ sanitize:
 # wrapper reference and the production low-level kernel.
 define fx_rule
 $(BUILD)/test_$(1): test_fx.c $(SRC)/modules/$(1)/$(1).c $(REF)/fx_$(1).c $(SRC)/modules/$(1)/legacy_$(2).c $(COMMON) $(if $(filter power_amp,$(1)),$(SRC)/modules/power_amp/legacy_amp_banks.c) $(HEADERS)
-	@mkdir -p $(@D)
+	@mkdir -p $(BUILD)
 	$(CC) $(STRICT) $(CFLAGS) -DFX_TEST_NAME=$(1) $(if $(filter power_amp,$(1)),-DFX_TEST_POWER_AMP=1) -DFX_TEST_HEADER='"fx_$(1).h"' -DFX_TEST_MODULE_HEADER='"$(1)/$(1).h"' -I$(REF) -I$(SRC)/modules $$(filter %.c,$$^) -lm -o $$@
 endef
 $(foreach name,$(NAMES),$(eval $(call fx_rule,$(name),$(name))))
@@ -34,7 +34,8 @@ ER_SOURCES := $(SRC)/modules/early_reflections/early_reflections.c $(SRC)/module
 $(BUILD)/test_early_reflections: test_early_reflections.c $(ER_SOURCES) $(REF)/fx_early_reflections.c $(REF)/kernels/legacy_early_reflections.c $(COMMON) $(HEADERS)
 	@mkdir -p $(@D)
 	$(CC) $(STRICT) $(CFLAGS) $(filter %.c,$^) -lm -o $@
-$(BUILD)/test_bench: test_bench.c $(SRC)/bench/dsp_bench.c $(SRC)/bench/dsp_bench.h $(SRC)/modules/gate/gate.c $(SRC)/memory/fx_pool.c $(FX_SOURCES) $(ER_SOURCES) $(COMMON) $(HEADERS)
+SPATIAL_SOURCES := $(wildcard $(SRC)/modules/spatial/*.c $(SRC)/modules/spatial/kernels/*.c $(SRC)/modules/spring/*.c)
+$(BUILD)/test_bench: test_bench.c $(SRC)/bench/spatial_bench.c $(SPATIAL_SOURCES) $(SRC)/bench/dsp_bench.c $(SRC)/bench/dsp_bench.h $(SRC)/bench/spatial_bench.h $(SRC)/modules/gate/gate.c $(SRC)/memory/fx_pool.c $(FX_SOURCES) $(ER_SOURCES) $(COMMON) $(HEADERS)
 	@mkdir -p $(@D)
 	$(CC) $(STRICT) $(CFLAGS) -DCP100FX_DSP_BENCH=1 -DCP100FX_DSP_BENCH_HOST=1 $(filter %.c,$^) -lm -o $@
 $(BUILD)/test_pool: test_pool.c $(SRC)/memory/fx_pool.c $(SRC)/memory/fx_pool.h

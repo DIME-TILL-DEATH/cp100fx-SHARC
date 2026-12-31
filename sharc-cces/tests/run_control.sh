@@ -52,3 +52,6 @@ done
 
 "${CC:-cc}" $flags test_accel_resource.c ../source/dsp/accel_resource.c mock/fira_backend.c -o "$dir/test"
 "$dir/test"
+
+"${CC:-cc}" $flags test_spatial_memory.c ../source/memory/spatial_memory.c -o "$dir/test"
+"$dir/test"

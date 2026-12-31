@@ -4,6 +4,8 @@
 #if CP100FX_DSP_BENCH
 #include "../dsp/dsp_chain.h"
 #include "../memory/fx_pool.h"
+#include "spatial_bench.h"
+#include "../memory/spatial_memory.h"
 #include "../modules/eq/eq.h"
 #include "../modules/master_eq/master_eq.h"
 #include "../modules/chorus/chorus.h"
@@ -55,6 +57,27 @@ static const bench_case_t cases[] = {
     STEREO(DSP_BENCH_ER,early_reflections,0),
     STEREO(DSP_BENCH_ER,early_reflections,1),
     STEREO(DSP_BENCH_ER,early_reflections,2),
+    STEREO(DSP_BENCH_DELAY,bench_delay,0),
+    STEREO(DSP_BENCH_DELAY,bench_delay,1),
+    STEREO(DSP_BENCH_RV_CLASSIC,bench_reverb_classic,0),
+    STEREO(DSP_BENCH_RV_CLASSIC,bench_reverb_classic,8),
+    STEREO(DSP_BENCH_RV_SPATIAL,bench_reverb_spatial,1),
+    STEREO(DSP_BENCH_RV_SPATIAL,bench_reverb_spatial,2),
+    STEREO(DSP_BENCH_RV_SPATIAL,bench_reverb_spatial,3),
+    STEREO(DSP_BENCH_RV_SPATIAL,bench_reverb_spatial,9),
+    STEREO(DSP_BENCH_RV_SPATIAL,bench_reverb_spatial,10),
+    STEREO(DSP_BENCH_RV_SPATIAL,bench_reverb_spatial,11),
+    STEREO(DSP_BENCH_RV_LEGACY_SPRING,bench_reverb_legacy_spring,4),
+    STEREO(DSP_BENCH_RV_LEGACY_SPRING,bench_reverb_legacy_spring,12),
+    STEREO(DSP_BENCH_RV_NONLINEAR,bench_reverb_nonlinear,5),
+    STEREO(DSP_BENCH_RV_NONLINEAR,bench_reverb_nonlinear,6),
+    STEREO(DSP_BENCH_RV_NONLINEAR,bench_reverb_nonlinear,13),
+    STEREO(DSP_BENCH_RV_NONLINEAR,bench_reverb_nonlinear,14),
+    PAIR(DSP_BENCH_SPRING_PARAMETRIC,bench_spring_parametric,0),
+    PAIR(DSP_BENCH_SPRING_HYBRID_CPU,bench_spring_hybrid,1),
+    PAIR(DSP_BENCH_SPRING_HYBRID_CPU,bench_spring_hybrid,1024),
+    PAIR(DSP_BENCH_SPRING_HYBRID_CPU,bench_spring_hybrid,1536),
+    PAIR(DSP_BENCH_SPRING_HYBRID_CPU,bench_spring_hybrid,2048),
 };
 #undef PAIR
 #undef MONO
@@ -72,6 +95,7 @@ static unsigned int ticks(void) {return ++fake_clock;}
 static unsigned int mode1(void) {return 0u;}
 static dsp_bench_report_t host_report;
 static float host_er_rings[CP100FX_ER_EXTERNAL_WORDS];
+static float host_spatial_rings[2][225280u+16384u];
 #else
 #include <Cdef21489.h>
 #include <def21489.h>
@@ -184,6 +208,14 @@ static int configure(const bench_case_t *c,void *ctx)
     case DSP_BENCH_ER:
         return LOCAL(0u,96u)&&LOCAL(1u,v==0u?0u:v==1u?48u:127u)&&
             param(c,ctx,CP100FX_DSP_PARAM_FX_TAILS,v!=0u);
+    case DSP_BENCH_DELAY:
+        return LOCAL(0u,96u)&&LOCAL(1u,70u)&&LOCAL(5u,32u)&&LOCAL(7u,48u)&&LOCAL(8u,48u)&&LOCAL(9u,64u)&&
+            LOCAL(10u,v)&&param(c,ctx,CP100FX_DSP_PARAM_FX_TIME_MS,40u);
+    case DSP_BENCH_RV_CLASSIC: case DSP_BENCH_RV_SPATIAL:
+    case DSP_BENCH_RV_NONLINEAR: case DSP_BENCH_RV_LEGACY_SPRING:
+        return LOCAL(1u,v&7u)&&LOCAL(0u,96u)&&LOCAL(3u,55u)&&LOCAL(2u,70u);
+    case DSP_BENCH_SPRING_PARAMETRIC: case DSP_BENCH_SPRING_HYBRID_CPU:
+        return LOCAL(0u,32u)&&LOCAL(2u,75u)&&LOCAL(3u,64u)&&LOCAL(4u,100u)&&LOCAL(5u,32u)&&LOCAL(6u,127u);
     case DSP_BENCH_COMPRESSOR:
         return LOCAL(0u,32u)&&LOCAL(1u,64u)&&LOCAL(2u,0u)&&LOCAL(3u,10u)&&LOCAL(4u,32u);
     case DSP_BENCH_GATE:
@@ -207,6 +239,15 @@ static int change(const bench_case_t *c,void *ctx,unsigned int n)
     case DSP_BENCH_ER:
         if(c->variant==1u&&n==0u)return LOCAL(1u,96u);
         return LOCAL(0u,odd?96u:80u);
+    case DSP_BENCH_DELAY:
+        if(n==0u)return param(c,ctx,CP100FX_DSP_PARAM_FX_TIME_MS,65u);
+        return LOCAL(1u,odd?70u:64u);
+    case DSP_BENCH_RV_CLASSIC: case DSP_BENCH_RV_SPATIAL:
+    case DSP_BENCH_RV_NONLINEAR: case DSP_BENCH_RV_LEGACY_SPRING:
+        if(c->variant>=8u&&n==0u)return LOCAL(9u,17u);
+        return LOCAL(0u,odd?96u:80u);
+    case DSP_BENCH_SPRING_PARAMETRIC: case DSP_BENCH_SPRING_HYBRID_CPU:
+        return LOCAL(0u,odd?32u:24u);
     case DSP_BENCH_COMPRESSOR:return LOCAL(1u,odd?64u:32u);
     case DSP_BENCH_GATE:return param(c,ctx,CP100FX_DSP_PARAM_DECAY,odd?8u:12u);
     case DSP_BENCH_NAM:return param(c,ctx,CP100FX_DSP_PARAM_MONITOR,odd?0u:1u);
@@ -242,6 +283,12 @@ static float bench_left[FRAMES];
 #pragma align _LONG
 static float bench_right[FRAMES];
 
+static int spatial_case(const bench_case_t *c){return c->module>=DSP_BENCH_DELAY;}
+static int natural_spring(const bench_case_t *c)
+{return c->ops->channels==CP100FX_DSP_STEREO&&
+    (c->module==DSP_BENCH_SPRING_PARAMETRIC||
+     (c->module==DSP_BENCH_SPRING_HYBRID_CPU&&c->variant==1536u));}
+
 static int run_phases(const bench_case_t *c,void *ctx,dsp_bench_row_t *row,unsigned int budget)
 {
     const cp100fx_dsp_ops_t *ops=c->ops;
@@ -251,11 +298,13 @@ static int run_phases(const bench_case_t *c,void *ctx,dsp_bench_row_t *row,unsig
     for(p=0u;p<DSP_BENCH_PHASES;++p){
         dsp_bench_phase_t *s=&row->phase[p];
         s->hash=2166136261u;
-        unsigned int blocks=(c->module==DSP_BENCH_ER&&c->variant==2u&&p==DSP_BENCH_RELEASE)?8192u:phase_blocks[p];
+        unsigned int blocks=(c->module==DSP_BENCH_ER&&c->variant==2u&&p==DSP_BENCH_RELEASE)?8192u:
+            (natural_spring(c)&&p==DSP_BENCH_RELEASE)?20000u:phase_blocks[p];
         if(p==DSP_BENCH_WARM||p==DSP_BENCH_RELEASE){
             int ok=1;
             begin=ticks();
-            if(c->module==DSP_BENCH_ER&&c->variant==1u&&p==DSP_BENCH_RELEASE)
+            if(p==DSP_BENCH_RELEASE&&((c->module==DSP_BENCH_ER&&c->variant==1u)||
+                (spatial_case(c)&&!natural_spring(c))))
                 ok=param(c,ctx,CP100FX_DSP_PARAM_FX_TAILS,0u);
             ok=ok&&param(c,ctx,CP100FX_DSP_PARAM_ENABLE,p==DSP_BENCH_WARM);dt=ticks()-begin;
             if(p==DSP_BENCH_WARM)row->enable_ticks=dt;else row->disable_ticks=dt;
@@ -270,9 +319,9 @@ static int run_phases(const bench_case_t *c,void *ctx,dsp_bench_row_t *row,unsig
                 if(!ok){row->flags|=DSP_BENCH_ERR_PARAM;return 0;}
             }
             for(i=0u;i<FRAMES;++i){
-                left[i]=(p==DSP_BENCH_SILENCE||(c->module==DSP_BENCH_ER&&p==DSP_BENCH_RELEASE))?0.f:sample(seq*64u+i);
+                left[i]=(p==DSP_BENCH_SILENCE||((c->module==DSP_BENCH_ER||spatial_case(c))&&p==DSP_BENCH_RELEASE))?0.f:sample(seq*64u+i);
                 right[i]=ops->channels==CP100FX_DSP_MONO_STEREO?left[i]:
-                    (p==DSP_BENCH_SILENCE||(c->module==DSP_BENCH_ER&&p==DSP_BENCH_RELEASE))?0.f:sample(seq*64u+i+32u);
+                    (p==DSP_BENCH_SILENCE||((c->module==DSP_BENCH_ER||spatial_case(c))&&p==DSP_BENCH_RELEASE))?0.f:sample(seq*64u+i+32u);
             }
 #ifndef CP100FX_DSP_BENCH_HOST
             /* Real FIRA is asynchronous. Let one nominal hardware period
@@ -327,6 +376,11 @@ static void run_case(const bench_case_t *c,void *fixed)
     const cp100fx_dsp_ops_t *ops=c->ops;
     unsigned int begin,before=mode1();
     int ok;
+    unsigned ring_words=cp100fx_spatial_bench_ring_words(c->module);
+    float *coeff=0;
+#ifndef CP100FX_DSP_BENCH_HOST
+    cp100fx_spatial_memory_t spatial_mem={0};
+#endif
     void *ctx=fixed?fixed:cp100fx_fx_pool_allocate(1u,ops->storage_size);
     row.module=c->module;row.channels=ops->channels;row.variant=c->variant;
     row.state_words=(unsigned int)((ops->storage_size+sizeof(float)-1u)/sizeof(float));
@@ -341,6 +395,28 @@ static void run_case(const bench_case_t *c,void *fixed)
         if(!cp100fx_er_bind(ctx,rings,CP100FX_ER_EXTERNAL_WORDS)){row.flags|=DSP_BENCH_ERR_SETUP;goto done;}
         row.state_words+=CP100FX_ER_EXTERNAL_WORDS;
     }
+    if(ring_words){
+        unsigned two=(c->module==DSP_BENCH_DELAY?c->variant==1u:c->variant>=8u);
+        float *primary,*spare=0;
+#ifdef CP100FX_DSP_BENCH_HOST
+        primary=host_spatial_rings[0];if(two)spare=host_spatial_rings[1];
+#else
+        if(!cp100fx_spatial_memory_acquire(&spatial_mem,0u,0x53504130u,ring_words)){
+            row.flags|=DSP_BENCH_ERR_SETUP;goto done;
+        }
+        primary=spatial_mem.ring[0];
+        if(two){
+            if(!cp100fx_spatial_memory_acquire(&spatial_mem,1u,0x53504131u,ring_words)){
+                row.flags|=DSP_BENCH_ERR_SETUP;goto done;
+            }
+            spare=spatial_mem.ring[1];
+        }
+#endif
+        if(!cp100fx_spatial_bench_bind(c->module,ctx,primary,spare)){
+            row.flags|=DSP_BENCH_ERR_SETUP;goto done;
+        }
+        row.state_words+=ring_words*(1u+two);
+    }
     /* Record any MODE1 change across all setup and processing paths. */
 #ifndef CP100FX_DSP_BENCH_HOST
     if(c->module==DSP_BENCH_NAM){
@@ -353,6 +429,18 @@ static void run_case(const bench_case_t *c,void *fixed)
         if(ok<=0){row.flags|=DSP_BENCH_ERR_SETUP;goto done;}
         begin=ticks();ok=ops->reset(ctx);row.reset_ticks=ticks()-begin;
         if(!ok){row.flags|=DSP_BENCH_ERR_SETUP;goto done;}
+    }
+    if(c->module==DSP_BENCH_SPRING_HYBRID_CPU){
+        unsigned n=c->variant;
+        coeff=cp100fx_fx_pool_allocate(2u,n*sizeof(float));
+        if(!coeff){row.flags|=DSP_BENCH_ERR_SETUP;goto done;}
+        row.fixture_crc=2166136261u;
+        for(unsigned i=0u;i<n;++i){
+            coeff[i]=i==0u?.25f:i==n-1u?.125f:i==n/2u?-.0625f:0.f;
+            row.fixture_crc=(row.fixture_crc^bits(coeff[i]))*16777619u;
+        }
+        if(!cp100fx_spatial_bench_bind_ir(ctx,coeff,n)){row.flags|=DSP_BENCH_ERR_SETUP;goto done;}
+        row.state_words+=n;
     }
     if(!configure(c,ctx)){row.flags|=DSP_BENCH_ERR_PARAM;goto done;}
 #ifndef CP100FX_DSP_BENCH_HOST
@@ -374,7 +462,10 @@ done:
     if(ctx&&!fixed&&!(row.flags&DSP_BENCH_ERR_MODE1)){
 #ifndef CP100FX_DSP_BENCH_HOST
         if(c->module==DSP_BENCH_ER)(void)cp100fx_sdram_pool_release(0x4552424eu);
+        if(spatial_mem.ring[1])(void)cp100fx_spatial_memory_release(&spatial_mem,1u,1);
+        if(spatial_mem.ring[0])(void)cp100fx_spatial_memory_release(&spatial_mem,0u,1);
 #endif
+        if(coeff)(void)cp100fx_fx_pool_release(2u);
         (void)cp100fx_fx_pool_release(1u);
     }
     g_dsp_bench_report->rows[g_dsp_bench_report->rows_written]=row;

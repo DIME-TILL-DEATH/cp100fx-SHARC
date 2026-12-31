@@ -19,6 +19,8 @@ class DecodeTests(unittest.TestCase):
         self.assertEqual(len(r), 6)
         self.assertEqual(r[0]["mean_ticks"], 10)
         self.assertEqual(r[0]["peak"], .5)
+        self.assertAlmostEqual(r[0]["max_budget_pct"], 1000/262144)
+        self.assertEqual(r[0]["mean_budget_pct"], r[0]["max_budget_pct"])
 
     def test_word_count(self):
         with self.assertRaises(ValueError):
@@ -30,6 +32,23 @@ class DecodeTests(unittest.TestCase):
         self.assertEqual(delta[0]["max_delta_ticks"], -2)
         self.assertAlmostEqual(delta[0]["max_delta_pct"], -20)
         self.assertFalse(delta[0]["hash_changed"])
+
+    def test_expanded_common_cases(self):
+        old = fixture()
+        extra = fixture()[17:]
+        extra[0] = 13
+        expanded = old[:17] + old[17:] + extra
+        expanded[6] = expanded[7] = 2
+        with self.assertRaises(ValueError):
+            compare(self.report(old), self.report(expanded))
+        self.assertEqual(len(compare(self.report(old), self.report(expanded), True)), 6)
+        expanded[2] = 3
+        expanded[15] = 1
+        expanded[17+108+4] = 64
+        self.assertEqual(len(compare(self.report(old), self.report(expanded), True)), 6)
+        expanded[17+4] = 64
+        with self.assertRaises(ValueError):
+            compare(self.report(old), self.report(expanded), True)
 
     def test_reject_incompatible(self):
         for other in (fixture(clock=0), fixture(pmctl=17)):

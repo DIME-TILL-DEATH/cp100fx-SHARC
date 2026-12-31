@@ -10,7 +10,7 @@ HEADER = "magic version status header_words row_words capacity rows_written expe
 ROW = "module channels variant state_words flags init_ticks reset_ticks enable_ticks disable_ticks fixture_crc jobs misses".split()
 PHASE = "blocks calls changed min_ticks max_ticks max_at sum_low sum_high over_budget setter_max_ticks hash peak_bits clips nonfinite mode1_failures late_pace".split()
 PHASES = ["warm", "dense", "silence", "change", "release", "off"]
-MODULES = ["", "EQ", "Master EQ", "Chorus", "Flanger", "Phaser", "Tremolo", "Resonance Filter", "Gate", "NAM", "IR", "Compressor", "Early Reflections"]
+MODULES = ["", "EQ", "Master EQ", "Chorus", "Flanger", "Phaser", "Tremolo", "Resonance Filter", "Gate", "NAM", "IR", "Compressor", "Early Reflections", "Delay", "Reverb Classic", "Reverb Spatial", "Reverb Nonlinear", "Legacy Spring", "Spring Parametric", "Spring Hybrid CPU FIR"]
 
 def decode(words):
     if len(words) < len(HEADER):
@@ -32,18 +32,20 @@ def decode(words):
             data = dict(zip(PHASE, words[off:off+16]))
             total = data["sum_low"] + (data["sum_high"] << 32)
             data["mean_ticks"] = total/data["blocks"] if data["blocks"] else None
+            data["mean_budget_pct"] = 100.0 * data["mean_ticks"] / h["budget_cycles"] if data["mean_ticks"] is not None and h["budget_cycles"] else None
+            data["max_budget_pct"] = 100.0 * data["max_ticks"] / h["budget_cycles"] if h["budget_cycles"] else None
             data["peak"] = struct.unpack("<f", struct.pack("<I", data["peak_bits"]))[0]
             rows.append(dict(row, module_name=MODULES[row["module"]], phase=phase, **data))
     return h, rows
 
-def compare(baseline, current):
+def compare(baseline, current, common_cases=False):
     """Match complete runs only; return per-case/phase deltas, no invented tolerance."""
     bh, ch = baseline["header"], current["header"]
     for h in (bh, ch):
-        if h["status"] != 2 or h["failed_rows"] or h["rows_written"] != h["expected_rows"]:
+        if h["rows_written"] != h["expected_rows"] or (not common_cases and (h["status"] != 2 or h["failed_rows"])) or h["status"] not in (2,3):
             raise ValueError("comparison requires two complete, unflagged reports")
     for field in ("version", "clock_kind", "core_hz", "budget_cycles", "pmctl",
-                  "mode1", "frames", "sample_rate_rounded", "expected_rows"):
+                  "mode1", "frames", "sample_rate_rounded") + (() if common_cases else ("expected_rows",)):
         if bh[field] != ch[field]:
             raise ValueError(f"incompatible baseline: {field}")
     if ch["clock_kind"] != 1:
@@ -55,17 +57,24 @@ def compare(baseline, current):
             key = (r["module"], r["channels"], r["variant"], r["phase"])
             if key in result:
                 raise ValueError(f"duplicate case/phase: {key}")
-            if r["flags"] or not r["blocks"] or r["mean_ticks"] is None:
+            if not common_cases and (r["flags"] or not r["blocks"] or r["mean_ticks"] is None):
                 raise ValueError(f"incomplete or flagged case/phase: {key}")
             result[key] = r
         return result
 
     b, c = index(baseline["rows"]), index(current["rows"])
-    if b.keys() != c.keys() or len(c) != ch["expected_rows"] * len(PHASES):
+    if len(b) != bh["expected_rows"] * len(PHASES) or len(c) != ch["expected_rows"] * len(PHASES) or (not common_cases and b.keys() != c.keys()):
         raise ValueError("case/phase set mismatch")
+    keys = b.keys() & c.keys()
+    if not keys:
+        raise ValueError("no shared cases")
     delta = []
     for key, row in c.items():
+        if key not in keys:
+            continue
         prev = b[key]
+        if any(r["flags"] or not r["blocks"] or r["mean_ticks"] is None for r in (prev,row)):
+            raise ValueError(f"incomplete or flagged shared case: {key}")
         for field in ("blocks", "fixture_crc"):
             if prev[field] != row[field]:
                 raise ValueError(f"incompatible case {key}: {field}")
@@ -87,6 +96,7 @@ def compare(baseline, current):
             changed_blocks_delta=row["changed"] - prev["changed"],
             clips_delta=row["clips"] - prev["clips"],
             current_max_budget_pct=100.0 * row["max_ticks"] / ch["budget_cycles"],
+            current_mean_budget_pct=100.0 * row["mean_ticks"] / ch["budget_cycles"],
         )
         delta.append(item)
     return delta
@@ -97,6 +107,7 @@ def main():
     parser.add_argument("--binary-le", action="store_true")
     parser.add_argument("--csv", type=Path)
     parser.add_argument("--baseline", type=Path, help="decoded JSON of a complete target baseline")
+    parser.add_argument("--common-cases", action="store_true", help="compare only matching unflagged cases after benchmark expansion")
     parser.add_argument("--delta-csv", type=Path, help="write baseline comparison CSV")
     args = parser.parse_args()
     if args.binary_le:
@@ -119,11 +130,13 @@ def main():
         parser.error("--delta-csv requires --baseline")
     if args.baseline:
         try:
-            delta = compare(json.loads(args.baseline.read_text()), report)
+            delta = compare(json.loads(args.baseline.read_text()), report, args.common_cases)
         except (ValueError, KeyError) as exc:
             parser.error(str(exc))
         report["comparison"] = delta
         report["comparison_summary"] = {
+            "common_cases_only": args.common_cases,
+            "compared_phases": len(delta),
             "phase_max_regressions": sum(r["max_delta_ticks"] > 0 for r in delta),
             "phase_max_improvements": sum(r["max_delta_ticks"] < 0 for r in delta),
             "phase_hash_changes": sum(r["hash_changed"] for r in delta),

@@ -9,7 +9,7 @@ int main(void)
     r=g_dsp_bench_report;
     assert(r&&g_dsp_bench_status==DSP_BENCH_DONE&&r->status==DSP_BENCH_DONE);
     assert(r->magic==DSP_BENCH_MAGIC&&r->clock_kind==0u&&r->rows_written==r->expected_rows);
-    assert(r->rows_written==63u&&g_dsp_bench_words==17u+108u*r->rows_written);
+    assert(r->rows_written==89u&&g_dsp_bench_words==17u+108u*r->rows_written);
     for(i=0;i<r->rows_written;++i){
         const volatile dsp_bench_row_t *row=&r->rows[i];
         assert(!row->flags&&row->state_words);
@@ -27,7 +27,7 @@ int main(void)
         }
         assert(row->phase[DSP_BENCH_CHANGE].setter_max_ticks==1u);
     }
-    assert(seen==(255u|(1u<<10)|(1u<<11)));
-    puts("DSP Bench: 63 native cases, all phases and report layout PASS (fake clock, not target timing)");
+    assert(seen==((1u<<19)-1u- (1u<<8)-(1u<<9)));
+    puts("DSP Bench: 89 compact/spatial cases, all phases and report layout PASS (fake clock, not target timing)");
     return 0;
 }

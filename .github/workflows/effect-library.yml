@@ -29,8 +29,6 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 tools/test_cces_sources.py
       - run: python3 tools/test_decode_dsp_bench.py
-      - run: make -C sharc-cces/tests/spatial test
-      - run: make -C sharc-cces/tests/spatial sanitize
       - run: make -C sharc-cces/tests/fx test
         if: hashFiles('sharc-cces/tests/fx/Makefile') != ''
       - run: make -C sharc-cces/tests/fx word-test
@@ -39,3 +37,5 @@ jobs:
         if: hashFiles('sharc-cces/tests/fx/Makefile') != ''
       - run: sh sharc-cces/tests/run_control.sh
       - run: make -C sharc-cces/tests/nam test-c
+      - run: make -C sharc-cces/tests/spatial test
+      - run: make -C sharc-cces/tests/spatial sanitize

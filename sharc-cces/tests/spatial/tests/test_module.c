@@ -181,8 +181,29 @@ static void modes(void)
     }
 }
 #endif
+static void single_voice(void)
+{
+    assert(INIT_IMPL(&a,storage[0],0,VOICE_WORDS));
+    assert(!INIT_IMPL(&a,storage[0],storage[0],VOICE_WORDS));
+    assert(!INIT_IMPL(&a,storage[0],0,VOICE_WORDS-1u));
+    assert(SET(&a,FX_ENABLE,1));
+    for(unsigned j=0;j<4;j++){input(j);memcpy(l,x,sizeof l);memcpy(r,y,sizeof r);assert(PROCESS(&a,block(l,r,N))>0);}
+    const unsigned active=a.active;
+#ifdef FX_TEST_DELAY
+    const unsigned old=a.raw[10];
+    assert(!SET(&a,10u,1u));assert(a.raw[10]==old);
+    assert(SET(&a,FX_TIME_MS,200u)); /* ordinary heads share one ring */
+#else
+    const unsigned old=a.raw[9];
+    assert(!SET(&a,9u,17u));assert(a.raw[9]==old);
+#endif
+    assert(a.active==active&&a.retiring==2u&&a.enabled);
+    assert(SET(&a,FX_TAILS,0)&&SET(&a,FX_ENABLE,0));
+    (void)impulse(4);assert(!CAT(STATE,_active)(&a));
+}
 int main(void)
 {
+    single_voice();
     isolation();
 #if defined(FX_TEST_DELAY) || defined(FX_TEST_REVERB_FAMILY) || defined(FX_TEST_EARLY_REFLECTIONS)
     tails();
