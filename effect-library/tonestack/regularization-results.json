@@ -1,0 +1,95 @@
+{
+  "limitDb": 17.9,
+  "models": {
+    "Marshall": {
+      "total": 702,
+      "guarded": 151,
+      "sections": [
+        63,
+        9,
+        79
+      ],
+      "maxPeak": 17.89234125419458,
+      "maxRounded": 17.892341650185056,
+      "meanError": 1.80733065918502,
+      "oldMeanError": 7.590152546544747,
+      "maxLoss": 21.1326886298763,
+      "worst": {
+        "target": [
+          20,
+          20,
+          10
+        ],
+        "reference": [
+          0,
+          0,
+          0
+        ],
+        "oldErr": 13.801976814221305,
+        "newErr": 21.1326886298763,
+        "section": 0,
+        "lambda": 0.014295385783445323
+      }
+    },
+    "Fender": {
+      "total": 702,
+      "guarded": 257,
+      "sections": [
+        114,
+        114,
+        29
+      ],
+      "maxPeak": 17.899914587595212,
+      "maxRounded": 17.89991485707377,
+      "meanError": 4.058422259051115,
+      "oldMeanError": 9.190195659586347,
+      "maxLoss": 23.78393097889061,
+      "worst": {
+        "target": [
+          20,
+          10,
+          0
+        ],
+        "reference": [
+          0,
+          0,
+          0
+        ],
+        "oldErr": 14.859614139289409,
+        "newErr": 23.78393097889061,
+        "section": 2,
+        "lambda": 108157503.38301161
+      }
+    },
+    "Mark": {
+      "total": 702,
+      "guarded": 227,
+      "sections": [
+        106,
+        92,
+        29
+      ],
+      "maxPeak": 17.89973189093661,
+      "maxRounded": 17.899731568180115,
+      "meanError": 3.9723695653705686,
+      "oldMeanError": 8.822421689569433,
+      "maxLoss": 19.30459109408037,
+      "worst": {
+        "target": [
+          20,
+          10,
+          0
+        ],
+        "reference": [
+          0,
+          0,
+          0
+        ],
+        "oldErr": 14.107335493246616,
+        "newErr": 19.30459109408037,
+        "section": 2,
+        "lambda": 111683877.69439629
+      }
+    }
+  }
+}

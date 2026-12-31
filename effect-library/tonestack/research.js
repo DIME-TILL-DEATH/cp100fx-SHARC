@@ -1,7 +1,7 @@
 // Standalone numerical experiment; no firmware integration.
 // Run: node research.js
 "use strict";
-function research() {
+function research(mode) {
   const models = {
     Marshall:{rt:220e3,rb:1e6,rm:22e3,rs:33e3,ct:470e-12,cb:22e-9,cm:22e-9,source:1e3,load:1e6,split:true,taperT:1,taperM:1},
     Fender:{rt:250e3,rb:250e3,rm:10e3,rs:100e3,ct:250e-12,cb:100e-9,cm:47e-9,source:40e3,load:1e6,split:false,taperT:2.5,taperM:2.5},
@@ -173,6 +173,7 @@ function research() {
   const freqs=Array.from({length:81},(_,i)=>20*Math.pow(1000,i/80));
   const ws=freqs.map(f=>2*fs*Math.tan(Math.PI*f/fs)/scale);
   const digital=freqs.map(f=>2*Math.PI*f/fs);
+  if(mode==='helpers') return {models,poly,sections,mag,cascadePeak,guard,sos,sosMag,tpt,tptMag,absH,fs,scale};
   let report={fs,grid:21**3,frequencyBins:freqs.length,models:{}};
   for(const [name,m] of Object.entries(models)){
     const ref=poly(m,[10,10,10]), min=ws.map(()=>Infinity),max=ws.map(()=>0), argmin=ws.map(()=>null),argmax=ws.map(()=>null);
@@ -221,4 +222,5 @@ function research() {
   report.gain=[1.2,1.8,2.4].map(dbPerUnit=>({dbPerUnit,centerRange:5*dbPerUnit,fullDifference:10*dbPerUnit,step:dbPerUnit/2,clampDb:12}));
   return report;
 }
-console.log(JSON.stringify(research(), null, 2));
+if (require.main === module) console.log(JSON.stringify(research(), null, 2));
+module.exports = research;
