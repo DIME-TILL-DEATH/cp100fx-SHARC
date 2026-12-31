@@ -10,8 +10,8 @@ MODULES := $(addprefix $(BUILD)/test_,$(NAMES))
 HEADERS := $(wildcard $(REF)/*.h $(REF)/kernels/*.h $(COMMON_DIR)/*.h $(SRC)/modules/*.h $(SRC)/modules/*/*.h $(SRC)/dsp/*.h $(SRC)/memory/*.h)
 COMMON := $(COMMON_DIR)/legacy_dsp_utils.c
 .PHONY: test word-test sanitize clean
-test: $(MODULES) $(BUILD)/test_chain $(BUILD)/test_pool $(BUILD)/test_pool_baked $(BUILD)/test_bench $(BUILD)/test_bench_compact $(BUILD)/test_tremolo_fast $(BUILD)/test_tremolo_saw $(BUILD)/test_early_reflections
-	@set -e; for t in $(MODULES) $(BUILD)/test_chain $(BUILD)/test_pool $(BUILD)/test_pool_baked $(BUILD)/test_bench $(BUILD)/test_bench_compact $(BUILD)/test_tremolo_fast $(BUILD)/test_tremolo_saw $(BUILD)/test_early_reflections; do $$t; done
+test: $(MODULES) $(BUILD)/test_chain $(BUILD)/test_pool $(BUILD)/test_pool_baked $(BUILD)/test_bench $(BUILD)/test_bench_compact $(BUILD)/test_eq_asm $(BUILD)/test_master_eq_asm $(BUILD)/test_tremolo_fast $(BUILD)/test_tremolo_saw $(BUILD)/test_early_reflections
+	@set -e; for t in $(MODULES) $(BUILD)/test_chain $(BUILD)/test_pool $(BUILD)/test_pool_baked $(BUILD)/test_bench $(BUILD)/test_bench_compact $(BUILD)/test_eq_asm $(BUILD)/test_master_eq_asm $(BUILD)/test_tremolo_fast $(BUILD)/test_tremolo_saw $(BUILD)/test_early_reflections; do $$t; done
 word-test:
 	$(MAKE) BUILD=build-word CFLAGS="$(CFLAGS) -DFX_WORD_ADDRESS=1" test
 sanitize:
@@ -41,7 +41,13 @@ $(BUILD)/test_bench: test_bench.c $(SRC)/bench/fira_bench.c $(SRC)/bench/fira_be
 DELAY_SOURCES := $(SRC)/modules/spatial/fx_delay.c $(SRC)/modules/spatial/fx_delay_xfade.c $(SRC)/modules/spatial/kernels/legacy_delay.c
 $(BUILD)/test_bench_compact: test_bench.c $(SRC)/bench/fira_bench.c $(SRC)/bench/fira_bench.h $(SRC)/dsp/accel_resource.c ../mock/fira_backend.c $(SRC)/bench/spatial_bench.c $(DELAY_SOURCES) $(SRC)/bench/dsp_bench.c $(SRC)/bench/dsp_bench.h $(SRC)/bench/spatial_bench.h $(SRC)/modules/gate/gate.c $(SRC)/memory/fx_pool.c $(FX_SOURCES) $(ER_SOURCES) $(COMMON) $(HEADERS)
 	@mkdir -p $(@D)
-	$(CC) $(STRICT) $(CFLAGS) -DCP100FX_DSP_BENCH=1 -DCP100FX_DSP_BENCH_HOST=1 -DCP100FX_DSP_BENCH_REVERB=0 -DCP100FX_TREMOLO_FAST_SAW=1 -DCP100FX_CHORUS_TRIPLE_PROBE=1 $(filter %.c,$^) -lm -o $@
+	$(CC) $(STRICT) $(CFLAGS) -DCP100FX_DSP_BENCH=1 -DCP100FX_DSP_BENCH_HOST=1 -DCP100FX_DSP_BENCH_REVERB=0 -DCP100FX_TREMOLO_FAST_SAW=1 -DCP100FX_CHORUS_TRIPLE_PROBE=1 -DCP100FX_EQ_ASM_PROBE=1 $(filter %.c,$^) -lm -o $@
+define eq_asm_rule
+$(BUILD)/test_$(1)_asm: test_fx.c $(SRC)/modules/$(1)/$(1).c $(SRC)/modules/$(1)/legacy_$(1).c $(REF)/fx_$(1).c $(COMMON) $(HEADERS)
+	@mkdir -p $(BUILD)
+	$(CC) $(STRICT) $(CFLAGS) -DCP100FX_EQ_ASM_PROBE=1 -DCP100FX_DSP_BENCH_HOST=1 -DFX_TEST_EQ_ASM=1 -DFX_TEST_NAME=$(1) -DFX_TEST_HEADER='"fx_$(1).h"' -DFX_TEST_MODULE_HEADER='"$(1)/$(1).h"' -I$(REF) -I$(SRC)/modules $(filter %.c,$^) -lm -o $@
+endef
+$(foreach name,eq master_eq,$(eval $(call eq_asm_rule,$(name))))
 $(BUILD)/test_tremolo_fast: test_fx.c $(SRC)/modules/tremolo/tremolo.c $(SRC)/modules/tremolo/legacy_tremolo.c $(REF)/fx_tremolo.c $(COMMON) $(HEADERS)
 	@mkdir -p $(@D)
 	$(CC) $(STRICT) $(CFLAGS) -DCP100FX_TREMOLO_FAST_SAW=1 -DFX_TEST_NAME=tremolo -DFX_TEST_HEADER='"fx_tremolo.h"' -DFX_TEST_MODULE_HEADER='"tremolo/tremolo.h"' -I$(REF) -I$(SRC)/modules $(filter %.c,$^) -lm -o $@

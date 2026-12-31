@@ -7,47 +7,40 @@
 static inline float eq_hot(legacy_eq_state *s,const legacy_eq_controls *c,float x)
 {
     float y=cp100fx_first_order_hot(&s->hp,&c->hp,x);
-    y=cp100fx_df2_hot(&s->band[0],&c->band[0],y);
-    y=cp100fx_df2_hot(&s->band[1],&c->band[1],y);
-    y=cp100fx_df2_hot(&s->band[2],&c->band[2],y);
-    y=cp100fx_df2_hot(&s->band[3],&c->band[3],y);
-    y=cp100fx_df2_hot(&s->band[4],&c->band[4],y);
+    for(unsigned i=0u;i<5u;++i)y=cp100fx_df2_hot(&s->band[i],&c->band[i],y);
     y=cp100fx_first_order_hot(&s->lp,&c->lp,y);
     return c->enabled?y:x;
 }
 
-/* Process paired channels at each section instead of traversing the same
- * coefficients twice. The dry value is retained for the legacy enable law. */
-static inline void eq_pair_hot(legacy_eq_state *l,legacy_eq_state *r,
-    const legacy_eq_controls *c,float *a,float *b)
+#if CP100FX_EQ_ASM_PROBE
+static void pack_cascade(cp100fx_eq_cascade_t *s,const cp100fx_eq_controls_t *c)
 {
-    const float dry_l=*a,dry_r=*b;
-    cp100fx_first_order_pair_hot(&l->hp,&r->hp,&c->hp,a,b);
-    cp100fx_df2_pair_hot(&l->band[0],&r->band[0],&c->band[0],a,b);
-    cp100fx_df2_pair_hot(&l->band[1],&r->band[1],&c->band[1],a,b);
-    cp100fx_df2_pair_hot(&l->band[2],&r->band[2],&c->band[2],a,b);
-    cp100fx_df2_pair_hot(&l->band[3],&r->band[3],&c->band[3],a,b);
-    cp100fx_df2_pair_hot(&l->band[4],&r->band[4],&c->band[4],a,b);
-    cp100fx_first_order_pair_hot(&l->lp,&r->lp,&c->lp,a,b);
-    if(!c->enabled){*a=dry_l;*b=dry_r;}
+    float *p=cp100fx_eq_even(s->raw);
+    cp100fx_eq_pack_first(p,&c->hp);p+=CP100FX_EQ_SECTION_WORDS;
+    for(unsigned i=0u;i<5u;++i,p+=CP100FX_EQ_SECTION_WORDS)cp100fx_eq_pack_df2(p,&c->band[i]);
+    cp100fx_eq_pack_first(p,&c->lp);
 }
+#endif
 
 static void stereo_state_get_controls(const cp100fx_eq_instance_t *s, cp100fx_eq_controls_t *c);
 static int prepare_controls(cp100fx_eq_controls_t *c, unsigned parameter, unsigned value);
 static void stereo_state_apply(cp100fx_eq_instance_t *s, const cp100fx_eq_controls_t *c);
 static void stereo_state_init(cp100fx_eq_instance_t *s);
 static void stereo_state_reset(cp100fx_eq_instance_t *s);
-static int stereo_state_process(cp100fx_eq_instance_t *s,const cp100fx_dsp_block_t *b,float *left,float *right);
+static int stereo_state_process(cp100fx_eq_instance_t *s,fx_block b);
 static void mono_state_init(cp100fx_eq_mono_instance_t *s);
 static void mono_state_reset(cp100fx_eq_mono_instance_t *s);
 static void mono_state_get_controls(const cp100fx_eq_mono_instance_t *s, cp100fx_eq_controls_t *c);
 static void mono_state_apply(cp100fx_eq_mono_instance_t *s, const cp100fx_eq_controls_t *c);
-static int mono_state_process(cp100fx_eq_mono_instance_t *s,const float *input,float *left,unsigned frames);
+static int mono_state_process(cp100fx_eq_mono_instance_t *s, float *left, unsigned frames);
 
 static void stereo_state_reset(cp100fx_eq_instance_t *s)
 {
     s->sw.mix=0.f;
     memset(s->state,0,sizeof s->state);
+#if CP100FX_EQ_ASM_PROBE
+    if(s->asm_candidate)cp100fx_eq_cascade_reset(&s->cascade,7u);
+#endif
 }
 static void stereo_state_init(cp100fx_eq_instance_t *s)
 {
@@ -69,28 +62,37 @@ static int prepare_controls(cp100fx_eq_controls_t *c, unsigned p, unsigned v)
 static void stereo_state_apply(cp100fx_eq_instance_t *s, const cp100fx_eq_controls_t *c)
 {
     s->c = *c;
+#if CP100FX_EQ_ASM_PROBE
+    if(s->asm_candidate)pack_cascade(&s->cascade,c);
+#endif
 }
 
 
-static int stereo_state_process(cp100fx_eq_instance_t *s,const cp100fx_dsp_block_t *b,float *left,float *right)
+static int stereo_state_process(cp100fx_eq_instance_t *s,fx_block b)
 {
-    unsigned i=0u;
+    if(!fx_valid_block(b))return -1;
     if(!fx_switch_active(&s->sw))return 0;
-    if(s->sw.enabled&&s->sw.mix==1.f){
-        for(;i<b->frames;++i){
-            float l=b->left[i],r=b->right[i],a=l,z=r;
-            eq_pair_hot(&s->state[0],&s->state[1],&s->c,&a,&z);
-            left[i]=fx_mix(l,a,1.f);right[i]=fx_mix(r,z,1.f);
+#if CP100FX_EQ_ASM_PROBE
+    if(s->asm_candidate)return cp100fx_eq_cascade_process(&s->cascade,&s->sw,b.left,b.right,b.frames,1u,s->c.enabled);
+#endif
+    /* The callback latches enable once per block. A settled unity
+     * ramp cannot change until the next block; keep the exact mix expression. */
+    if (s->sw.enabled && s->sw.mix == 1.f) {
+        for(unsigned i=0;i<b.frames;i++){
+            float l=b.left[i],r=b.right[i],a=l,z=r,g;
+            a=eq_hot(&s->state[0],&s->c,l);z=eq_hot(&s->state[1],&s->c,r);
+            g = 1.f;
+            b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
         }
         return 1;
     }
-    for(;i<b->frames&&fx_switch_active(&s->sw);++i){
-        float l=b->left[i],r=b->right[i],a=l,z=r;
-        eq_pair_hot(&s->state[0],&s->state[1],&s->c,&a,&z);
-        float g=fx_switch_tick(&s->sw);
-        left[i]=fx_mix(l,a,g);right[i]=fx_mix(r,z,g);
+    for(unsigned i=0;i<b.frames;i++){
+        float l=b.left[i],r=b.right[i],a=l,z=r,g;
+        if(!fx_switch_active(&s->sw))break;
+        a=eq_hot(&s->state[0],&s->c,l);z=eq_hot(&s->state[1],&s->c,r);
+        g=fx_switch_tick(&s->sw);
+        b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
     }
-    for(;i<b->frames;++i){left[i]=b->left[i];right[i]=b->right[i];}
     return 1;
 }
 
@@ -98,6 +100,9 @@ static void mono_state_reset(cp100fx_eq_mono_instance_t *s)
 {
     s->sw.mix = 0.f;
     memset(&s->state,0,sizeof s->state);
+#if CP100FX_EQ_ASM_PROBE
+    if(s->asm_candidate)cp100fx_eq_cascade_reset(&s->cascade,7u);
+#endif
 }
 
 static void mono_state_init(cp100fx_eq_mono_instance_t *s)
@@ -116,25 +121,37 @@ static void mono_state_get_controls(const cp100fx_eq_mono_instance_t *s, cp100fx
 static void mono_state_apply(cp100fx_eq_mono_instance_t *s, const cp100fx_eq_controls_t *c)
 {
     s->c = *c;
+#if CP100FX_EQ_ASM_PROBE
+    if(s->asm_candidate)pack_cascade(&s->cascade,c);
+#endif
 }
 
 
-static int mono_state_process(cp100fx_eq_mono_instance_t *s,const float *input,float *left,unsigned frames)
+static int mono_state_process(cp100fx_eq_mono_instance_t *s, float *left, unsigned frames)
 {
-    unsigned i=0u;
-    if(!fx_switch_active(&s->sw))return 0;
-    if(s->sw.enabled&&s->sw.mix==1.f){
-        for(;i<frames;++i){
-            float l=input[i],wet=eq_hot(&s->state,&s->c,l);
-            left[i]=fx_mix(l,wet,1.f);
+    if (!left || !frames) return -1;
+    if (!fx_switch_active(&s->sw)) return 0;
+#if CP100FX_EQ_ASM_PROBE
+    if(s->asm_candidate)return cp100fx_eq_cascade_process(&s->cascade,&s->sw,left,0,frames,1u,s->c.enabled);
+#endif
+    /* The callback latches enable once per block. A settled unity
+     * ramp cannot change until the next block; keep the exact mix expression. */
+    if (s->sw.enabled && s->sw.mix == 1.f) {
+        for (unsigned i=0u;i<frames;++i) {
+            float l=left[i], wet, g;
+            wet = eq_hot(&s->state,&s->c,l);
+            g = 1.f;
+            left[i] = fx_mix(l,wet,g);
         }
         return 1;
     }
-    for(;i<frames&&fx_switch_active(&s->sw);++i){
-        float l=input[i],wet=eq_hot(&s->state,&s->c,l);
-        left[i]=fx_mix(l,wet,fx_switch_tick(&s->sw));
+    for (unsigned i=0u;i<frames;++i) {
+        float l=left[i], wet, g;
+        if (!fx_switch_active(&s->sw)) break;
+        wet = eq_hot(&s->state,&s->c,l);
+        g = fx_switch_tick(&s->sw);
+        left[i] = fx_mix(l,wet,g);
     }
-    for(;i<frames;++i)left[i]=input[i];
     return 1;
 }
 
@@ -225,7 +242,16 @@ static int stereo_process(void *storage, cp100fx_dsp_block_t *block)
     }
     ctx->sw.enabled = ctx->enabled;
 
-    result = stereo_state_process(ctx,block,left,right);
+    for (i = 0u; i < block->frames; ++i) {
+        left[i] = block->left[i];
+        right[i] = block->right[i];
+
+    }
+
+    {
+        fx_block work = {left,right,block->frames};
+        result = stereo_state_process(ctx,work);
+    }
 
     if (result < 0) { ctx->fault = 1u; return -1; }
     if (!result) return 0;
@@ -339,7 +365,12 @@ static int mono_process(void *storage, cp100fx_dsp_block_t *block)
     }
     ctx->sw.enabled = ctx->enabled;
 
-    result = mono_state_process(ctx,block->left,left,block->frames);
+    for (i = 0u; i < block->frames; ++i) {
+        left[i] = block->left[i];
+
+    }
+
+    result = mono_state_process(ctx,left,block->frames);
 
     if (result < 0) { ctx->fault = 1u; return -1; }
     if (!result) return 0;
@@ -366,3 +397,26 @@ const cp100fx_dsp_ops_t cp100fx_eq_mono = {
     mono_init, mono_reset, mono_needs_process, mono_process, mono_parameter, 0
 };
 
+
+#if CP100FX_EQ_ASM_PROBE
+static int stereo_asm_init(void *storage)
+{
+    cp100fx_eq_instance_t *s=storage;
+    if(!stereo_init(storage))return 0;
+    s->asm_candidate=1u;pack_cascade(&s->cascade,&s->c);return 1;
+}
+static int mono_asm_init(void *storage)
+{
+    cp100fx_eq_mono_instance_t *s=storage;
+    if(!mono_init(storage))return 0;
+    s->asm_candidate=1u;pack_cascade(&s->cascade,&s->c);return 1;
+}
+const cp100fx_dsp_ops_t cp100fx_eq_asm_probe_stereo={
+    CP100FX_FX_TYPE_EQ,CP100FX_DSP_STEREO,sizeof(cp100fx_eq_instance_t),
+    stereo_asm_init,stereo_reset,stereo_needs_process,stereo_process,stereo_parameter,0
+};
+const cp100fx_dsp_ops_t cp100fx_eq_asm_probe_mono={
+    CP100FX_FX_TYPE_EQ,CP100FX_DSP_MONO,sizeof(cp100fx_eq_mono_instance_t),
+    mono_asm_init,mono_reset,mono_needs_process,mono_process,mono_parameter,0
+};
+#endif

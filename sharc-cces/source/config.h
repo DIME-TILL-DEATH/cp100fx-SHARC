@@ -132,6 +132,11 @@
 #define CP100FX_CHORUS_TRIPLE_PROBE 0
 #endif
 
+/* Whole-block EQ assembly candidate; never enabled in production yet. */
+#ifndef CP100FX_EQ_ASM_PROBE
+#define CP100FX_EQ_ASM_PROBE 0
+#endif
+
 /* Stereo frames (L+R pairs) per DMA half-buffer. */
 #ifndef CP100FX_AUDIO_BLOCK_FRAMES
 #define CP100FX_AUDIO_BLOCK_FRAMES 32u

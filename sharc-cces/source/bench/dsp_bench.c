@@ -38,6 +38,9 @@ typedef struct {unsigned int module, variant; const cp100fx_dsp_ops_t *ops;} ben
  * not admitted as menu entries in A2-Full. */
 static const bench_case_t cases[] = {
     PAIR(DSP_BENCH_EQ,eq,0), PAIR(DSP_BENCH_MASTER_EQ,master_eq,0),
+#if CP100FX_EQ_ASM_PROBE
+    PAIR(DSP_BENCH_EQ,eq_asm_probe,1), PAIR(DSP_BENCH_MASTER_EQ,master_eq_asm_probe,1),
+#endif
     PAIR(DSP_BENCH_CHORUS,chorus,0), PAIR(DSP_BENCH_CHORUS,chorus,1),
     PAIR(DSP_BENCH_CHORUS,chorus,2), PAIR(DSP_BENCH_CHORUS,chorus,3),
     PAIR(DSP_BENCH_CHORUS,chorus,4), PAIR(DSP_BENCH_CHORUS,chorus,5),

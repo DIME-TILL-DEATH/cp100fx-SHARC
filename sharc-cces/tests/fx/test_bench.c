@@ -11,7 +11,7 @@ int main(void)
     r=g_dsp_bench_report;
     assert(r&&g_dsp_bench_status==DSP_BENCH_DONE&&r->status==DSP_BENCH_DONE);
     assert(r->magic==DSP_BENCH_MAGIC&&r->clock_kind==0u&&r->rows_written==r->expected_rows);
-    assert(r->rows_written==((CP100FX_DSP_BENCH_REVERB?89u:65u)+(CP100FX_CHORUS_TRIPLE_PROBE?4u:0u))&&g_dsp_bench_words==17u+108u*r->rows_written);
+    assert(r->rows_written==((CP100FX_DSP_BENCH_REVERB?89u:65u)+(CP100FX_CHORUS_TRIPLE_PROBE?4u:0u)+(CP100FX_EQ_ASM_PROBE?4u:0u))&&g_dsp_bench_words==17u+108u*r->rows_written);
     for(i=0;i<r->rows_written;++i){
         const volatile dsp_bench_row_t *row=&r->rows[i];
         assert(!row->flags&&row->state_words);
@@ -48,6 +48,25 @@ int main(void)
     }
     assert(matched==4u);
     puts("Chorus triple candidate: all 24 same-run host phase hashes/peaks PASS");
+#endif
+#if CP100FX_EQ_ASM_PROBE
+    unsigned eq_matched=0u;
+    for(i=0;i<r->rows_written;++i){
+        const volatile dsp_bench_row_t *candidate=&r->rows[i];
+        if((candidate->module!=DSP_BENCH_EQ&&candidate->module!=DSP_BENCH_MASTER_EQ)||candidate->variant!=1u)continue;
+        for(unsigned j=0;j<r->rows_written;++j){
+            const volatile dsp_bench_row_t *ref=&r->rows[j];
+            if(ref->module!=candidate->module||ref->variant!=0u||ref->channels!=candidate->channels)continue;
+            for(p=0;p<DSP_BENCH_PHASES;++p){
+                assert(ref->phase[p].hash==candidate->phase[p].hash);
+                assert(ref->phase[p].peak_bits==candidate->phase[p].peak_bits);
+                assert(ref->phase[p].calls==candidate->phase[p].calls);
+            }
+            ++eq_matched;
+        }
+    }
+    assert(eq_matched==4u);
+    puts("EQ cascade host schedule model: 24 same-run phase hashes/peaks PASS");
 #endif
 #if CP100FX_TREMOLO_FAST_SAW
     assert(g_tremolo_saw_probe_status==2u&&g_tremolo_saw_probe_points==789504u);

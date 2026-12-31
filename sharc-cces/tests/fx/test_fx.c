@@ -12,7 +12,11 @@
 #define STR(x) STR0(x)
 #define TYPE CAT(fx_,FX_TEST_NAME)
 #define API(suffix) CAT(TYPE,suffix)
+#ifdef FX_TEST_EQ_ASM
+#define MODULE CAT(CAT(cp100fx_,FX_TEST_NAME),_asm_probe_stereo)
+#else
 #define MODULE CAT(CAT(cp100fx_,FX_TEST_NAME),_stereo)
+#endif
 #define INSTANCE CAT(CAT(cp100fx_,FX_TEST_NAME),_instance_t)
 
 static INSTANCE primary, secondary;
@@ -76,7 +80,11 @@ static void tick(unsigned n)
     }
 }
 
+#ifdef FX_TEST_EQ_ASM
+#define MONO_MODULE CAT(CAT(cp100fx_,FX_TEST_NAME),_asm_probe_mono)
+#else
 #define MONO_MODULE CAT(CAT(cp100fx_,FX_TEST_NAME),_mono)
+#endif
 #define MONO_INSTANCE CAT(CAT(cp100fx_,FX_TEST_NAME),_mono_instance_t)
 static MONO_INSTANCE mono;
 static TYPE mono_oracle;

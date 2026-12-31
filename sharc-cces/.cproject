@@ -94,7 +94,7 @@
 						</toolChain>
 					</folderInfo>
 					<sourceEntries>
-						<entry excluding="modules/nam/reference|modules/preamp|modules/power_amp|modules/spatial|modules/spring" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="source"/>
+						<entry excluding="modules/nam/reference|modules/preamp|modules/power_amp|modules/spatial|modules/spring|modules/common/eq_cascade.asm" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="source"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="system"/>
 					</sourceEntries>
 				</configuration>
@@ -198,7 +198,7 @@
 						</toolChain>
 					</folderInfo>
 					<sourceEntries>
-						<entry excluding="modules/nam/reference|modules/preamp|modules/power_amp|modules/spatial|modules/spring" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="source"/>
+						<entry excluding="modules/nam/reference|modules/preamp|modules/power_amp|modules/spatial|modules/spring|modules/common/eq_cascade.asm" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="source"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="system"/>
 					</sourceEntries>
 				</configuration>
@@ -301,7 +301,7 @@
 						</toolChain>
 					</folderInfo>
 					<sourceEntries>
-						<entry excluding="modules/nam/reference|modules/preamp|modules/power_amp|modules/spatial|modules/spring" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="source"/>
+						<entry excluding="modules/nam/reference|modules/preamp|modules/power_amp|modules/spatial|modules/spring|modules/common/eq_cascade.asm" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="source"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="system"/>
 					</sourceEntries>
 				</configuration>
@@ -349,6 +349,7 @@
 								<listOptionValue builtIn="false" value="CP100FX_DSP_BENCH_REVERB=0"/>
 								<listOptionValue builtIn="false" value="CP100FX_TREMOLO_FAST_SAW=1"/>
 								<listOptionValue builtIn="false" value="CP100FX_CHORUS_TRIPLE_PROBE=1"/>
+								<listOptionValue builtIn="false" value="CP100FX_EQ_ASM_PROBE=1"/>
 									<listOptionValue builtIn="false" value="CORE0"/>
 									<listOptionValue builtIn="false" value="NDEBUG"/>
 									<listOptionValue builtIn="false" value="CP100FX_NAM_PROFILE=0"/>
