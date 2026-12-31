@@ -4,9 +4,9 @@
 #define ADT_RING 2048u
 typedef struct {
     float ring[ADT_RING];
-    unsigned write, countdown;
+    unsigned write, countdown, filled;
     uint32_t rng, seed;
-    float tightness, wet, delay, target;
+    float tightness, wet, wet_current, delay, target;
     fx_switch sw;
 } pitch_adt;
 void pitch_adt_init(pitch_adt *s,uint32_t seed);

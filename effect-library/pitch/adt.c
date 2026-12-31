@@ -10,7 +10,7 @@ static float noise(pitch_adt *s)
 void pitch_adt_reset(pitch_adt *s)
 {
     memset(s->ring,0,sizeof s->ring);
-    s->write=0u; s->countdown=0u; s->rng=s->seed;
+    s->write=0u; s->countdown=0u; s->filled=0u; s->wet_current=s->wet; s->rng=s->seed;
     s->delay=s->target=base(s); s->sw.mix=0.f;
 }
 void pitch_adt_init(pitch_adt *s,uint32_t seed)
@@ -53,9 +53,11 @@ int pitch_adt_process(pitch_adt *s,float *left,float *right,unsigned frames)
         s->ring[s->write]=x;
         a=(s->write-k)&(ADT_RING-1u); b=(a-1u)&(ADT_RING-1u);
         y=fx_mix(s->ring[a],s->ring[b],f);
-        /* Startup history is zero-filled; listen for the initial wet fade. */
+        if(s->filled<ADT_RING)++s->filled;
+        s->wet_current=fx_approach(s->wet_current,s->wet);
+        if(!s->sw.enabled || s->filled>1369u)fx_switch_tick(&s->sw);
         s->write=(s->write+1u)&(ADT_RING-1u);
-        right[i]=fx_mix(x,y,s->wet*fx_switch_tick(&s->sw));
+        right[i]=fx_mix(x,y,s->wet_current*s->sw.mix);
     }
     return active;
 }

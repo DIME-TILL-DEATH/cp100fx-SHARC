@@ -38,6 +38,8 @@ int main(void)
     for(i=0;i<N;i+=32) assert(classic_pitch_process(&q,b+i,32)==1);
     assert(!memcmp(a,b,sizeof a)); check(a);
     assert(power(a,2000.)>100.*power(a,1000.));
+    assert(classic_pitch_mode(&p,PITCH_SLOW));
+    assert(!classic_pitch_mode(&p,3u));
     for(i=0;i<N;i+=32){
         assert(classic_pitch_expression(&p,-2400.f,2400.f,(float)i/N));
         assert(classic_pitch_process(&p,a+i,32)==1);
@@ -54,6 +56,7 @@ int main(void)
     for(i=0;i<N;i+=32) assert(pitch_adt_process(&e,b+i,t+i,32)==1);
     assert(!memcmp(a,x,sizeof a) && !memcmp(r,t,sizeof r));
     assert(memcmp(r,x,sizeof r)); check(r);
+    assert(!memcmp(r,x,1369u*sizeof(float)));
     assert(d.delay>=456.f && d.delay<=1368.f);
     assert(pitch_adt_enable(&d,0));
     pitch_adt_process(&d,a,r,N);
