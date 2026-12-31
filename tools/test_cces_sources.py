@@ -10,4 +10,9 @@ for cfg in configs:
     assert sorted(e.get("name") for e in entries) == ["source", "system"], cfg.get("id")
     source = next(e for e in entries if e.get("name") == "source")
     assert {"modules/nam/reference", "modules/preamp", "modules/power_amp"} <= set(source.get("excluding", "").split("|"))
+    excluded=set(source.get("excluding","").split("|"))
+    if cfg.get("id").endswith(".1830000001"):
+        assert not {"modules/spatial","modules/spring"} & excluded
+    else:
+        assert {"modules/spatial","modules/spring"} <= excluded
 print("CCES source roots: source/system only in all four configurations")

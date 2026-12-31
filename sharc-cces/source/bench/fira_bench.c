@@ -128,15 +128,16 @@ static int run_case(unsigned id,unsigned budget,fira_bench_row_t *r)
             do{
                 unsigned begin=ticks();
                 result=cp100fx_accel_poll(s[i].handle);
-                elapsed=ticks()-start;
-                maxu(&r->poll_call_max_ticks,(ticks()-start)- (begin-start));
+                unsigned end=ticks();
+                elapsed=end-start;
+                maxu(&r->poll_call_max_ticks,end-begin);
                 ++polls;
                 if(result<0){r->flags|=FIRA_BENCH_SUBMIT;goto quarantine;}
                 if(!result&&elapsed>=2u*budget){r->flags|=FIRA_BENCH_TIMEOUT;goto quarantine;}
             }while(!result);
             if(!i)maxu(&r->first_max_ticks,elapsed);
         }
-        /* No input verification or report writes inside measured window. */
+        /* Elapsed includes polling instrumentation; output checks are outside. */
         elapsed=ticks()-start;
         maxu(&r->max_polls,polls);
         if(!r->blocks||elapsed<r->elapsed_min_ticks)r->elapsed_min_ticks=elapsed;
