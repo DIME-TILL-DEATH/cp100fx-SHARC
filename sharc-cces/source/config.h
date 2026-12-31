@@ -121,6 +121,12 @@
 #define CP100FX_DSP_BENCH_REVERB 1
 #endif
 
+/* Opt-in bounded-error Tremolo candidate. Production remains exact until
+ * target timing and waveform qualification, never silently change hashes. */
+#ifndef CP100FX_TREMOLO_FAST_SAW
+#define CP100FX_TREMOLO_FAST_SAW 0
+#endif
+
 /* Stereo frames (L+R pairs) per DMA half-buffer. */
 #ifndef CP100FX_AUDIO_BLOCK_FRAMES
 #define CP100FX_AUDIO_BLOCK_FRAMES 32u

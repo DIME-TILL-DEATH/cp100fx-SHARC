@@ -19,11 +19,25 @@ static INSTANCE primary, secondary;
 static TYPE reference;
 static float l[32], r[32], expected_l[32], expected_r[32];
 
+static void compare_sample(float actual,float expected)
+{
+#if CP100FX_TREMOLO_FAST_SAW
+    /* Candidate gain difference is bounded; never relax the exact build. */
+    assert(fabsf(actual-expected)<=2e-6f);
+#else
+    assert(actual==expected);
+#endif
+}
 static void input(unsigned block)
 {
     for (unsigned i=0;i<32u;++i) {
+#if CP100FX_TREMOLO_FAST_SAW
+        l[i]=sinf((float)(block*32u+i)*.137f);
+        r[i]=cosf((float)(block*32u+i)*.09f);
+#else
         l[i]=.06f*sinf((float)(block*32u+i)*.137f);
         r[i]=.04f*cosf((float)(block*32u+i)*.09f);
+#endif
     }
     memcpy(expected_l,l,sizeof l);
     memcpy(expected_r,r,sizeof r);
@@ -58,7 +72,7 @@ static void tick(unsigned n)
     assert(got==wanted);
     for (unsigned i=0;i<32u;++i) {
         assert(isfinite(l[i])&&isfinite(r[i]));
-        assert(l[i]==expected_l[i]&&r[i]==expected_r[i]);
+        compare_sample(l[i],expected_l[i]);compare_sample(r[i],expected_r[i]);
     }
 }
 
@@ -81,7 +95,7 @@ static void mono_set(unsigned p,unsigned v)
 static void mono_tick(unsigned n,unsigned frames)
 {
     for(unsigned i=0u;i<32u;++i)
-        mono_input[i]=oracle_l[i]=oracle_r[i]=.02f*sinf((float)(n*32u+i)*.037f);
+        mono_input[i]=oracle_l[i]=oracle_r[i]=(CP100FX_TREMOLO_FAST_SAW?1.f:.02f)*sinf((float)(n*32u+i)*.037f);
     cp100fx_dsp_block_t b={mono_input,0,frames};
     fx_block ref={oracle_l,oracle_r,frames};
     int wanted=API(_process)(&mono_oracle,ref);
@@ -89,7 +103,7 @@ static void mono_tick(unsigned n,unsigned frames)
     assert(wanted==got);
     for(unsigned i=0u;i<32u;++i){
         assert(isfinite(mono_input[i]));
-        assert(mono_input[i]==oracle_l[i]);
+        compare_sample(mono_input[i],oracle_l[i]);
     }
 }
 

@@ -16,6 +16,8 @@ for cfg in configs:
         assert {"modules/spring","modules/spatial/fx_reverb_classic.c","modules/spatial/fx_reverb_legacy_spring.c","modules/spatial/fx_reverb_nonlinear.c","modules/spatial/fx_reverb_spatial.c","modules/spatial/kernels/reverb_classic.c","modules/spatial/kernels/reverb_common.c","modules/spatial/kernels/reverb_legacy_spring.c","modules/spatial/kernels/reverb_network.c","modules/spatial/kernels/reverb_nonlinear.c","modules/spatial/kernels/reverb_spatial.c"} <= excluded
         assert not {"modules/spatial/fx_delay.c", "modules/spatial/fx_delay_xfade.c", "modules/spatial/kernels/legacy_delay.c"} & excluded
         assert any(e.get("value") == "CP100FX_DSP_BENCH_REVERB=0" for e in cfg.findall(".//listOptionValue"))
+        assert any(e.get("value") == "CP100FX_TREMOLO_FAST_SAW=1" for e in cfg.findall(".//listOptionValue"))
     else:
         assert {"modules/spatial","modules/spring"} <= excluded
+        assert not any(e.get("value") == "CP100FX_TREMOLO_FAST_SAW=1" for e in cfg.findall(".//listOptionValue"))
 print("CCES source roots: source/system only in all four configurations")

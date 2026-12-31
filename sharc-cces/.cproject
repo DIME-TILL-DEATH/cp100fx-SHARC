@@ -347,6 +347,7 @@
 									<listOptionValue builtIn="false" value="DEV_BOARD=1"/>
 									<listOptionValue builtIn="false" value="CP100FX_DSP_BENCH=1"/>
 								<listOptionValue builtIn="false" value="CP100FX_DSP_BENCH_REVERB=0"/>
+								<listOptionValue builtIn="false" value="CP100FX_TREMOLO_FAST_SAW=1"/>
 									<listOptionValue builtIn="false" value="CORE0"/>
 									<listOptionValue builtIn="false" value="NDEBUG"/>
 									<listOptionValue builtIn="false" value="CP100FX_NAM_PROFILE=0"/>

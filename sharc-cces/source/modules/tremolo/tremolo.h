@@ -4,6 +4,8 @@
 #include "../fx_slot.h"
 #include "../common/fx.h"
 #include "legacy_tremolo.h"
+#include "../../config.h"
+#include "tremolo_saw.h"
 
 /* Native DSP context: algorithm state and foreground/ISR publication. */
 typedef struct {
@@ -12,8 +14,14 @@ typedef struct {
     fx_u16 time_ms;
     unsigned type, rate;
     int stereo;
+#if CP100FX_TREMOLO_FAST_SAW
+    cp100fx_tremolo_saw_t saw;
+#endif
 } cp100fx_tremolo_controls_t;
 typedef struct {fx_switch sw;legacy_tremolo_state state;unsigned rate;
+#if CP100FX_TREMOLO_FAST_SAW
+    cp100fx_tremolo_saw_t saw;
+#endif
     volatile cp100fx_tremolo_controls_t snapshots[2];
     volatile unsigned int generation, enabled, initialized, fault;
     unsigned int applied;
