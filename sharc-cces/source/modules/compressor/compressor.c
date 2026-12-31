@@ -3,6 +3,19 @@
 #include <float.h>
 #include <string.h>
 
+/* Exact original detector and gain law; no log/exp approximations. */
+static inline float compressor_hot(legacy_compressor_state *s,const legacy_compressor_controls *c,float x)
+{
+    const float eps=1e-25f;
+    float db=logf(fabsf(x)+eps)*8.685889244f;
+    float target=fmaxf(db-c->threshold_db,0.0f)+eps;
+    float k=s->envelope_db>=target?c->release:c->attack;
+    s->envelope_db=target+k*(s->envelope_db-target);
+    float reduction=(s->envelope_db-eps)*(c->slope-1.0f);
+    return x*(expf(reduction*0.115129254f)*c->output_gain);
+}
+
+
 static void stereo_state_reset(cp100fx_compressor_instance_t *s)
 {
     s->sw.mix=0.f;
@@ -25,7 +38,7 @@ static int stereo_state_process(cp100fx_compressor_instance_t *s,fx_block b)
         for(unsigned i=0;i<b.frames;i++){
             float l=b.left[i],r=b.right[i],a=l,z=r,g;
             float peak=fmaxf(fabsf(l),fabsf(r));
-            float y=legacy_compressor_process(&s->state,&s->c,peak,1);
+            float y=compressor_hot(&s->state,&s->c,peak);
             float gain=peak>1.e-20f?y/peak:0.f;a=l*gain;z=r*gain;
             g = 1.f;
             b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
@@ -36,7 +49,7 @@ static int stereo_state_process(cp100fx_compressor_instance_t *s,fx_block b)
         float l=b.left[i],r=b.right[i],a=l,z=r,g;
         if(!fx_switch_active(&s->sw))break;
         float peak=fmaxf(fabsf(l),fabsf(r));
-        float y=legacy_compressor_process(&s->state,&s->c,peak,1);
+        float y=compressor_hot(&s->state,&s->c,peak);
         float gain=peak>1.e-20f?y/peak:0.f;a=l*gain;z=r*gain;
         g=fx_switch_tick(&s->sw);
         b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
@@ -62,7 +75,7 @@ static int mono_state_process(cp100fx_compressor_mono_instance_t *s,float *left,
         for(unsigned i=0u;i<frames;++i){
             float l=left[i],peak,y,gain,g;
             peak=fabsf(l);
-            y=legacy_compressor_process(&s->state,&s->c,peak,1);
+            y=compressor_hot(&s->state,&s->c,peak);
             gain=peak>1.e-20f?y/peak:0.f;
             g = 1.f;
             left[i]=fx_mix(l,l*gain,g);
@@ -73,7 +86,7 @@ static int mono_state_process(cp100fx_compressor_mono_instance_t *s,float *left,
         float l=left[i],peak,y,gain,g;
         if(!fx_switch_active(&s->sw))break;
         peak=fabsf(l);
-        y=legacy_compressor_process(&s->state,&s->c,peak,1);
+        y=compressor_hot(&s->state,&s->c,peak);
         gain=peak>1.e-20f?y/peak:0.f;
         g=fx_switch_tick(&s->sw);
         left[i]=fx_mix(l,l*gain,g);

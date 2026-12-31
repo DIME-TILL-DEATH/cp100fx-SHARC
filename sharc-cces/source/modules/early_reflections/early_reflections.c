@@ -119,10 +119,16 @@ static void apply(cp100fx_er_context_t *ctx)
         (void)fx_tail_set(&ctx->voice[ctx->retiring].tail,FX_TAILS,c.tails);
     ctx->applied=generation;
 }
-static cp100fx_er_pair tick(cp100fx_er_voice_t *v,float mono)
+static inline cp100fx_er_pair tick(cp100fx_er_voice_t *v,float mono)
 {
     cp100fx_er_pair y;
-    fx_tail_tick(&v->tail,v->target_dry);mono*=v->tail.send;
+    /* With enabled send/wet at unity and dry at its target, the legacy
+     * saturated ramps are exact no-ops. Keep release and geometry
+     * retirement on the original path. */
+    if(!v->tail.enabled||v->tail.send!=1.f||v->tail.wet!=1.f||
+       v->tail.dry!=v->target_dry)
+        fx_tail_tick(&v->tail,v->target_dry);
+    mono*=v->tail.send;
     if(!v->parity){v->wet=fx_approach(v->wet,v->target_wet);v->held=cp100fx_er_core(&v->dsp,mono);}
     v->parity^=1u;
     {

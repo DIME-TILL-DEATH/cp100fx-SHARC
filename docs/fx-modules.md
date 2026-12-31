@@ -77,6 +77,10 @@ The approved A2-Full chain includes dedicated EQ1/EQ2 and reserves RV without re
 
 Settled unity bypass loops for eight compact effects omit repeated ramp checks while retaining the transition path and exact mix expression. EQ/Master EQ use inline fixed-length DF2/first-order hot paths, with original kernel reference left unchanged. ER uses immutable normalized tap weights, one read per unchanged all-pass tap, local ring/cursor access and same-order FIR64 two-span accumulation. No algorithm approximation or change to memory policy. Gate/NAM/IR and CLASSIC-only modules unchanged. See [hardware baseline and acceptance](dsp-testbench-baseline0.md); [Pass 1 hardware report](dsp-testbench-pass1.md) confirms all 390 phase hashes and improved EQ/ER timing, with remaining compact transition peaks nearly unchanged.
 
-### Optimization pass 2 (candidate)
+### Optimization pass 2 (measured)
 
-Native Flanger/Phaser/Resonance Filter per-sample inline kernels preserve original arithmetic and controls; ER paired FIR64 retains per-channel sum order with fallback for unequal cursors. No context or topology change, no explicit SIMD or approximation. See [Pass 1 report and Pass 2 acceptance](dsp-testbench-pass1.md). Host and target verification pending.
+Native Flanger/Phaser/Resonance Filter per-sample inline kernels preserve original arithmetic and controls; ER paired FIR64 retains per-channel sum order with fallback for unequal cursors. No context or topology change, no explicit SIMD or approximation. See [Pass 1 report and Pass 2 acceptance](dsp-testbench-pass1.md). [Pass 2 hardware report](dsp-testbench-pass2.md) confirms all 390 phase hashes and reduced FL/PH/RF/ER peaks. Host verification remains separate.
+
+### Optimization pass 3 (candidate)
+
+Inline Chorus/Tremolo/Compressor exact scalar paths. Linked Tremolo skips the unused B waveform while preserving separate gain smoothing; ER skips only settled enabled tail ramps. No context or topology change, no explicit SIMD or approximation. See [Pass 2 report and Pass 3 acceptance](dsp-testbench-pass2.md). Host and target verification pending.

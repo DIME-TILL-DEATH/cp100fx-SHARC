@@ -212,6 +212,21 @@ int main(void)
     set(FX_FREQUENCY_HZ,1000u);
     tick(210u);
 
+    /* Tremolo linked mode must not lose the independent B gain when
+     * returning from stereo. Exercise both switch directions mid-wave,
+     * each waveform and a rapid reversal against the untouched oracle. */
+    if(MODULE.type==CP100FX_FX_TYPE_TREMOLO){
+        set(0,127u);set(1,127u);set(2,48u);
+        for(unsigned type=0u;type<3u;++type){
+            set(6,type);set(3,1u);
+            for(unsigned k=0u;k<64u;++k)tick(1000u+type*256u+k);
+            set(3,0u);tick(1064u+type*256u);
+            set(3,1u);tick(1065u+type*256u);
+            set(3,0u);
+            for(unsigned k=0u;k<64u;++k)tick(1066u+type*256u+k);
+        }
+    }
+
     set(FX_ENABLE,0u);
     for(unsigned j=0;j<4u;++j)tick(220u+j);
     assert(!MODULE.needs_process(&primary));

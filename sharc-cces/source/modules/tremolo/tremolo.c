@@ -1,7 +1,79 @@
 #include "tremolo.h"
+#include "../common/legacy_dsp_utils.h"
 #include "../../config.h"
 #include <float.h>
 #include <string.h>
+
+/* Linked mode never consumes the B waveform in the reference. Keep phase B
+ * and independent gain smoothing; only the unused diagnostic wave B is
+ * mirrored from A. Stereo mode recomputes both waves on its next sample.
+ * powf/division and original arithmetic remain unchanged. */
+static inline float hot_legacy_tremolo_sine(float p,float shape,const float *bipolar)
+{
+    unsigned index=(unsigned)(65535.0f*p);
+    float v=bipolar?bipolar[index]:legacy_lfo_bipolar(index);
+    return .5f*(1.0f+(1.0f+shape)*(v/(shape+fabsf(v))));
+}
+
+static inline float hot_legacy_tremolo_smooth(float g,float target)
+{
+    if(g<target)return fminf(target,g+.01f);
+    if(g>target)g=fmaxf(target,g-.01f);
+    return g;
+}
+
+static inline float hot_saw_exponent(float m)
+{
+    return m<.5f?1.0f-1.5f*m:1.0f-1.5f*(m-.5f);
+}
+
+static inline float hot_saw_wave(float p,float m,float exponent)
+{
+    return powf(m<.5f?1-p:p,exponent);
+}
+
+static inline void hot_legacy_tremolo_tick(legacy_tremolo_state *s,const float *bipolar)
+{
+    s->phase+=s->step;if(s->phase>1)s->phase=0;
+    s->phase_b=s->phase+.5f;if(s->phase_b>1)s->phase_b-=1;
+    float p=s->phase,q=s->phase_b;
+    if(s->type==0){
+        s->wave.a=hot_legacy_tremolo_sine(p,s->mod.shaping,bipolar);
+        s->wave.b=s->stereo?hot_legacy_tremolo_sine(q,s->mod.shaping,bipolar):s->wave.a;
+    }else if(s->type==1){
+        s->wave.a=p>=s->mod.threshold;s->wave.b=s->stereo?(q>=s->mod.threshold):s->wave.a;
+    }else{
+        float m=s->mod.normalized;
+        float exponent=hot_saw_exponent(m);
+        s->wave.a=hot_saw_wave(p,m,exponent);s->wave.b=s->stereo?hot_saw_wave(q,m,exponent):s->wave.a;
+    }
+    s->target.a=1.5f-s->depth*s->wave.a;
+    s->target.b=1.5f-s->depth*s->wave.b;
+    if(!s->enabled){s->gain=(legacy_tremolo_pair){1,1};return;}
+    if(!s->stereo)s->target.b=s->target.a;
+    s->gain.a=hot_legacy_tremolo_smooth(s->gain.a,s->target.a);
+    s->gain.b=hot_legacy_tremolo_smooth(s->gain.b,s->target.b);
+}
+
+static inline legacy_tremolo_pair hot_legacy_tremolo_process(legacy_tremolo_state *s,legacy_tremolo_pair in,const float *bipolar)
+{
+    if(s->enabled)hot_legacy_tremolo_tick(s,bipolar);
+    else s->gain=(legacy_tremolo_pair){1,1};
+    return (legacy_tremolo_pair){in.a*s->gain.a,in.b*s->gain.b};
+}
+
+static inline float hot_legacy_tremolo_tick_mono(float *phase,float *gain,float step,float depth,
+    legacy_tremolo_modulation mod,unsigned type,float in,const float *bipolar)
+{
+    float p=*phase+step, wave;
+    if(p>1)p=0;
+    *phase=p;
+    if(type==0)wave=hot_legacy_tremolo_sine(p,mod.shaping,bipolar);
+    else if(type==1)wave=p>=mod.threshold;
+    else wave=hot_saw_wave(p,mod.normalized,hot_saw_exponent(mod.normalized));
+    *gain=hot_legacy_tremolo_smooth(*gain,1.5f-depth*wave);
+    return in*(*gain);
+}
 
 static void stereo_state_get_controls(const cp100fx_tremolo_instance_t *s, cp100fx_tremolo_controls_t *c);
 static int prepare_controls(cp100fx_tremolo_controls_t *c, unsigned parameter, unsigned value);
@@ -104,7 +176,7 @@ static int stereo_state_process(cp100fx_tremolo_instance_t *s,fx_block b)
     if (s->sw.enabled && s->sw.mix == 1.f) {
         for(unsigned i=0;i<b.frames;i++){
             float l=b.left[i],r=b.right[i],a=l,z=r,g;
-            legacy_tremolo_pair y=legacy_tremolo_process(&s->state,(legacy_tremolo_pair){l,r},0);a=y.a;z=y.b;
+            legacy_tremolo_pair y=hot_legacy_tremolo_process(&s->state,(legacy_tremolo_pair){l,r},0);a=y.a;z=y.b;
             g = 1.f;
             b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
         }
@@ -113,7 +185,7 @@ static int stereo_state_process(cp100fx_tremolo_instance_t *s,fx_block b)
     for(unsigned i=0;i<b.frames;i++){
         float l=b.left[i],r=b.right[i],a=l,z=r,g;
         if(!fx_switch_active(&s->sw))break;
-        legacy_tremolo_pair y=legacy_tremolo_process(&s->state,(legacy_tremolo_pair){l,r},0);a=y.a;z=y.b;
+        legacy_tremolo_pair y=hot_legacy_tremolo_process(&s->state,(legacy_tremolo_pair){l,r},0);a=y.a;z=y.b;
         g=fx_switch_tick(&s->sw);
         b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
     }
@@ -154,7 +226,7 @@ static int mono_state_process(cp100fx_tremolo_mono_instance_t *s, float *left, u
     if (s->sw.enabled && s->sw.mix == 1.f) {
         for (unsigned i=0u;i<frames;++i) {
             float l=left[i], wet, g;
-            wet = legacy_tremolo_tick_mono(&s->phase,&s->gain,s->c.step,s->c.depth,s->c.mod,s->c.type,l,0);
+            wet = hot_legacy_tremolo_tick_mono(&s->phase,&s->gain,s->c.step,s->c.depth,s->c.mod,s->c.type,l,0);
             g = 1.f;
             left[i] = fx_mix(l,wet,g);
         }
@@ -163,7 +235,7 @@ static int mono_state_process(cp100fx_tremolo_mono_instance_t *s, float *left, u
     for (unsigned i=0u;i<frames;++i) {
         float l=left[i], wet, g;
         if (!fx_switch_active(&s->sw)) break;
-        wet = legacy_tremolo_tick_mono(&s->phase,&s->gain,s->c.step,s->c.depth,s->c.mod,s->c.type,l,0);
+        wet = hot_legacy_tremolo_tick_mono(&s->phase,&s->gain,s->c.step,s->c.depth,s->c.mod,s->c.type,l,0);
         g = fx_switch_tick(&s->sw);
         left[i] = fx_mix(l,wet,g);
     }
