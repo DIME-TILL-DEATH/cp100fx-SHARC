@@ -119,3 +119,33 @@ External memory pass: Delay and four legacy reverb families now bind caller-owne
 Existing 65 target cases retain keys, inputs and phase lengths; add 26 isolated cases: Delay normal/time-head crossfade (one extent), reverse/time structural switch (two); legacy reverb modes 0..6 one voice each and variant 8+mode predelay change with two voices; Parametric Spring mono/stereo; Hybrid CPU reference mono/stereo at synthetic 1/1024/1536/2048 taps. Total 91 target (89 host), 546 phases, report v1 unchanged, Count 9845 words, Stride 1. Spring stereo Parametric and 1536 Hybrid use 20000 zero-input release blocks to exercise natural tail/12 s cap; other new rows force Tails Off at release. Legacy dual rows measure change and release peaks separately, not continuous dual dense. Legacy Spring diagnostic only, no optimization. Spring short paths and CPU FIR reference history remain SRAM for comparable standalone baseline; long legacy rings are separate SDRAM leases, optional spare only for dual cases. Hybrid reference coefficients allocated from a second SRAM pool extent, not static maximum per module. No FIRA acceleration for Hybrid or FIR64 yet; these are CPU baselines, not production admission. TestBench configuration compiles spatial/spring sources; Debug/Release/SDRAM still exclude them. Bench-only serialized descriptors in source/bench/spatial_bench.c, no ISR-safe setters or graph admission implied. 
 
 Decoder reports mean_budget_pct and max_budget_pct for every phase and supports explicit --common-cases for the 65-case old baseline versus expanded report, preserving clock, identity, phase count, fixture and unflagged shared-case checks. New flagged rows (e.g. over budget) are diagnostic, not silently considered accepted; complete reports with status 3 may be inspected. For future fully qualified reports use default strict comparison. Compare original compact hashes, report CPU mean/peak as % DSP, FIRA occupancy separately. No new board timing yet. Exact host reference tests after external-ring conversion passed normal and ASan/UBSan in run 52940472659; compact test failed at eval mkdir automatic variable, fixed here. New full CI pending.
+
+
+## Expanded target baseline — 2026-12-31 (Pass 3 compact build)
+
+Owner dump dsp-opt-stage4.dat / cp100fx_sharc_bench.map(3).xml, candidate 7d2d897, 400 MHz, 32 frames, 262144 CCLK per block. 91/91 rows; 87 unflagged, four dual-voice CPU budget failures. This is serialized TestBench with long rings in qualified SDRAM, CPU FIR reference, not production graph admission. All percentages of full DSP block budget; dense mean/peak of single voice, max for corresponding dual transition (change/release). No clipping, nonfinite, MODE1 or late-pace events. No standalone FIRA timing results yet: submitted 118-word FIRA dump is identical to CPU header/prefix (wrong magic), re-export required.
+
+| Algorithm | Dense mean DSP % | Dense peak cycles (DSP %) | Dual peak cycles (DSP %) |
+|---|---:|---:|---:|
+| Delay normal | 17.579 | 52076 (19.865%) | — |
+| Delay reverse | 18.686 | 55248 (21.075%) | 110407 (42.117%) |
+| Classic | 25.455 | 67074 (25.587%) | 133821 (51.049%) |
+| Hall | 50.937 | 134448 (51.288%) | 268117 (102.279%) |
+| Room | 55.347 | 145860 (55.641%) | 291609 (111.240%) |
+| Plate | 43.460 | 114754 (43.775%) | 87.423% (cycles not transcribed) |
+| Gated | 49.964 | 132376 (50.497%) | 266495 (101.660%) |
+| Reverse | 49.784 | 131846 (50.295%) | 266871 (101.803%) |
+| Legacy Spring (diagnostic only) | 44.109 | 117206 (44.711%) | 234860 (89.592%) |
+| ER size 127 | 24.027 | 67261 (25.658%) | 128668 (49.083%, size 48→96 case) |
+
+Hall, Room, Gated, Reverse dual variants 9,10,13,14 flagged 0x40; respectively 36,36,22,16 over-budget blocks (110 total). Confirms need for overlap-or-wait admission; even a single legacy spatial instance is currently far above the ~5% desired reverb load. Do not infer FIR64 accounts for the entire excess: profile SDRAM ring access, feedback network, return FIR and per-sample control separately. Legacy Spring remains Classic-only/no optimization. Foreground structural setters clearing SDRAM peak 2096464 cycles Classic, 1847058 Room, 568922 Delay reverse; not ISR cost, but must prepare spare outside audio and avoid blocking control/ISR publication. 
+
+| Spring variant | Dense mean DSP % M/S | Dense peak cycles M/S (DSP %) | All-phase peak cycles M/S (DSP %) |
+|---|---:|---:|---:|
+| Parametric | 4.278/4.349 | 11214/11400 (4.278/4.349%) | 15993/17414 (6.101/6.643%) |
+| Hybrid CPU FIR1 | 3.756/3.827 | 9846/10032 (3.756/3.827%) | 5.579/5.651% |
+| Hybrid CPU FIR1024 | 16.335/16.406 | 42822/43008 (16.335/16.406%) | 18.158/18.231% |
+| Hybrid CPU FIR1536 | 22.585/22.656 | 59206/59392 (22.585/22.656%) | 24.408/24.951% |
+| Hybrid CPU FIR2048 | 28.835/28.906 | 75590/75776 (28.835/28.906%) | 80369/80559 (30.658/30.731%) |
+
+FIR1536 minus FIR1 dense peak 49360 CCLK per block (18.829 percentage points), exact slope matching previous standalone benchmark. 1536 stereo natural release 2542 calls within 20000-block window; peak 24.951%, whole-window mean 2.946% (includes idle time). Parametric stereo natural release 2542 calls, peak 6.643%, whole-window mean 0.620%. Spring steady Parametric fits ~5% target, transition peaks above; preserve accepted math. Hybrid FIRA target roughly FIR1 CPU proxy plus scheduling/reconstruction overhead, not measured. Current CPU all-phase measurements differ from older standalone fixture/phase setup; do not claim regression without matched test.

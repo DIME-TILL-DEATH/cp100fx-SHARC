@@ -35,3 +35,6 @@ Before explicit SIMD/ASM, finish high-value exact scalar hot paths:
 - Add focused Tremolo tests cycling all shapes and stereo/linked states against original oracle. Keep report version, 65 scenarios, 7037 words and exact output hash gate. Host CI and hardware run pending. No new measured gains claimed. Preamp/Power Amp, NAM, Gate, IR, topology unchanged. Explicit SIMD/ASM and approximate waveform math deferred until scalar measurements; any approximation requires separate bounded-error validation.
 
 **Owner clarification (2026-12-31):** [individual effect CPU targets](dsp-effect-cpu-targets.md) supersede any interpretation of the isolated peak sum as an optimization target. All effects need not run simultaneously in A2-Full. Historical timings and arithmetic sums above remain measured/reference data only. ER uses ~5% as a provisional spatial-effect working target. Continue clean optimizations below target.
+
+
+Pass 3 expanded target measurements are now recorded in [dsp-testbench-pass3.md](dsp-testbench-pass3.md). Chorus variants 2/3 not numerically accepted; all other shared hashes preserved.

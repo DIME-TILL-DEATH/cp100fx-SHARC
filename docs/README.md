@@ -48,11 +48,11 @@
 - [MONO firmware research results](legacy_firmware/README.md) — technical findings, original LDR evidence and historical estimates; no dependency on research branches.
 - [Current library decisions](legacy_firmware/library-decisions.md) — agreed boundaries and outstanding qualification.
 - [Future design notes](design/README.md) — not production architecture.
-- [Independent effect library](../effect-library/README.md) — unintegrated algorithms and isolated tests.
+- Spatial regression and listening assets: `sharc-cces/tests/spatial`; retired effect-library removed.
 
 - [Моно IR 4096 и FIRA](ir-fira.md) — устройство модуля, загрузка, ресурсы и приёмочные проверки.
 
 - [Fixed noise gate and raw-input sidechain](gate.md) — algorithm, module placement and verification.
 
 
-[Reverb and Spring](reverb.md) · [Shared FIRA resource manager](design/fira-resource-manager.md). Spatial regression root: `sharc-cces/tests/spatial`.
+[Reverb and Spring](reverb.md) · [Shared FIRA resource manager](design/fira-resource-manager.md) · [Pass 3 target measurements](dsp-testbench-pass3.md). Spatial regression root: `sharc-cces/tests/spatial`.
