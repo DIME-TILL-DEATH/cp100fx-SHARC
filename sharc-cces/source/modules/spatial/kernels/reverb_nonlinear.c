@@ -17,7 +17,7 @@ legacy_rv_pair legacy_rv_nonlinear_core(legacy_rv_state *s,const legacy_rv_layou
 #define END(i) R(p->end[i])
 #define PUT(i) W(p->begin[i],a)
 #define AP(i) (a=legacy_rv_ap(s,p,(i),a,g))
-#define MOD(i,j) do {a=legacy_rv_damp(s,c,(j),a);a=legacy_rv_modap(s,p,c,(i),a);} while(0)
+#define MOD(i,j) do {a=legacy_rv_damp(s,c,(j),a);a=(p->type>4u&&c->phase==0.f)?legacy_rv_fixed_ap(s,p,c,(i),a):legacy_rv_modap(s,p,c,(i),a);} while(0)
     {
         int w[4]={64,38,25,38};if(t==6){w[0]=12;w[1]=25;w[2]=44;w[3]=64;}
         a=0;for(unsigned i=0;i<4;i++)a+=INJ(i,w[i]);MOD(3,5);PUT(4);
@@ -37,6 +37,6 @@ legacy_rv_pair legacy_rv_nonlinear_core(legacy_rv_state *s,const legacy_rv_layou
 #undef R
 #undef W
 #undef K
-    return (legacy_rv_pair){legacy_rv_sum(s,p->l,wa,p->count),legacy_rv_sum(s,p->r,wb,p->count)};
+    return legacy_rv_sum_pair(s,p->l,p->r,wa,wb,p->count);
 }
 

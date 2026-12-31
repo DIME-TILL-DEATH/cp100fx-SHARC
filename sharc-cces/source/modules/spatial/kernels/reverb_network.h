@@ -41,6 +41,27 @@ static inline float legacy_rv_inj(const legacy_rv_state *s,const legacy_rv_layou
 static inline float legacy_rv_sum(const legacy_rv_state *s,const unsigned *t,const fx_i8 *w,unsigned n)
 { float a=0;for(unsigned i=0;i<n;i++)if(w[i])a+=legacy_rv_rd(s,t[i])*legacy_rv_k(w[i]);return a; }
 
+/* Two independent ordered reductions over the same tap count. */
+static inline legacy_rv_pair legacy_rv_sum_pair(const legacy_rv_state *s,const unsigned *l,const unsigned *r,
+                                                const fx_i8 *wa,const fx_i8 *wb,unsigned n)
+{
+    float a=0.f,b=0.f;
+    for(unsigned i=0;i<n;i++){
+        if(wa[i])a+=legacy_rv_rd(s,l[i])*legacy_rv_k(wa[i]);
+        if(wb[i])b+=legacy_rv_rd(s,r[i])*legacy_rv_k(wb[i]);
+    }
+    return (legacy_rv_pair){a,b};
+}
+/* Nonlinear modes never advance modulation phase and width is zero.
+ * Preserve both reads and zero arithmetic for signed-zero parity. */
+static inline float legacy_rv_fixed_ap(legacy_rv_state *s,const legacy_rv_layout *p,const legacy_rv_controls *c,unsigned i,float a)
+{
+    unsigned off=p->begin[i]+p->mod[i==3?0:1];
+    float y=legacy_rv_rd(s,off)*1.f+legacy_rv_rd(s,off+1)*0.f;
+    legacy_rv_wr(s,11,y);a-=c->diffusion*y;legacy_rv_wr(s,p->begin[i],a);
+    return a*c->diffusion+legacy_rv_rd(s,11);
+}
+
 legacy_rv_pair legacy_rv_spatial_core(legacy_rv_state *s,const legacy_rv_layout *p,const legacy_rv_controls *c,float x);
 legacy_rv_pair legacy_rv_nonlinear_core(legacy_rv_state *s,const legacy_rv_layout *p,const legacy_rv_controls *c,float x);
 void legacy_rv_advance(legacy_rv_state *s);

@@ -42,6 +42,6 @@ legacy_rv_pair legacy_rv_spatial_core(legacy_rv_state *s,const legacy_rv_layout 
 #undef R
 #undef W
 #undef K
-    return (legacy_rv_pair){legacy_rv_sum(s,p->l,t==3?pa:wa,p->count),legacy_rv_sum(s,p->r,t==3?pb:wb,p->count)};
+    return legacy_rv_sum_pair(s,p->l,p->r,t==3?pa:wa,t==3?pb:wb,p->count);
 }
 

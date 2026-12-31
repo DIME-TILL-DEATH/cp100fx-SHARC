@@ -1,4 +1,5 @@
 #include "fx_reverb_nonlinear.h"
+#include "kernels/reverb_fast.h"
 #include <string.h>
 #define NONE 2u
 static int prepare(fx_reverb_nonlinear_controls *c,const unsigned *raw)
@@ -104,23 +105,37 @@ int fx_reverb_nonlinear_service_size(fx_reverb_nonlinear *s)
 static void coeff(legacy_first_order_coeff *a,legacy_first_order_coeff b)
 {a->b0=fx_approach(a->b0,b.b0);a->b1=fx_approach(a->b1,b.b1);a->a1=fx_approach(a->a1,b.a1);}
 #define SMOOTH(a,b) ((a)=fx_approach((a),(b)))
-static legacy_rv_pair tick(fx_reverb_nonlinear_voice *v,float mono)
+static int steady_enabled(const fx_reverb_nonlinear_voice *v)
+{
+    const fx_reverb_nonlinear_controls *a=&v->live,*t=&v->target;
+    if(!reverb_enabled_settled(&v->tail,t->dry)||
+       !reverb_coeff_settled(v->ret.hp,t->hp)||!reverb_coeff_settled(v->ret.lp,t->lp))return 0;
+    if(!(reverb_settled(a->wet,t->wet)&&
+       reverb_settled(a->cc.damp1,t->cc.damp1)&&
+       reverb_settled(a->cc.damp2,t->cc.damp2)&&
+       reverb_settled(a->cc.diffusion,t->cc.diffusion)))return 0;
+    return 1;
+}
+static legacy_rv_pair tick(fx_reverb_nonlinear_voice *v,float mono,int steady)
 {
     fx_reverb_nonlinear_controls *a=&v->live,*t=&v->target;
     legacy_rv_pair y;
-    fx_tail_tick(&v->tail,t->dry);mono*=v->tail.send;
+    if(!steady)fx_tail_tick(&v->tail,t->dry);
+    mono*=v->tail.send;
     if(!v->parity){
         float x;
-        SMOOTH(a->wet,t->wet);
-        SMOOTH(a->cc.damp1,t->cc.damp1);SMOOTH(a->cc.damp2,t->cc.damp2);SMOOTH(a->cc.diffusion,t->cc.diffusion);
+        if(!steady){
+            SMOOTH(a->wet,t->wet);
+            SMOOTH(a->cc.damp1,t->cc.damp1);SMOOTH(a->cc.damp2,t->cc.damp2);SMOOTH(a->cc.diffusion,t->cc.diffusion);
+        }
         x=legacy_rv_pre_tick(&v->pre,mono,a->delay,a->size_gain,1.f);
         v->held=legacy_rv_nonlinear_core(&v->core,&a->layout,&a->cc,x);
         legacy_rv_advance(&v->core);
     }
     v->parity^=1u;
-    coeff(&v->ret.hp,t->hp);coeff(&v->ret.lp,t->lp);
-    y=reverb_return_tick(&v->ret,(legacy_rv_pair){v->held.a*a->wet,v->held.b*a->wet});
-    fx_tail_observe(&v->tail,mono,y.a,y.b,9u*FX_SAMPLE_RATE);
+    if(!steady){coeff(&v->ret.hp,t->hp);coeff(&v->ret.lp,t->lp);}
+    y=reverb_return_pair(&v->ret,(legacy_rv_pair){v->held.a*a->wet,v->held.b*a->wet});
+    if(!steady)fx_tail_observe(&v->tail,mono,y.a,y.b,9u*FX_SAMPLE_RATE);
     return (legacy_rv_pair){y.a*v->tail.wet,y.b*v->tail.wet};
 }
 #undef SMOOTH
@@ -129,6 +144,17 @@ int fx_reverb_nonlinear_process(fx_reverb_nonlinear *s,fx_block b)
     fx_reverb_nonlinear_voice *v=&s->voice[s->active];
     if(!fx_valid_block(b))return -1;
     if(!fx_reverb_nonlinear_active(s))return 0;
+    /* One active, already excited voice with exact fixed-point controls.
+     * No resize/retirement dispatch or redundant gain/coeff updates per sample.
+     * Small blocks keep the general path, which also serves as a regression reference. */
+    if(b.frames>=16u&&s->resize.phase==FX_RV_RESIZE_IDLE&&s->retiring==NONE&&steady_enabled(v)){
+        for(unsigned i=0;i<b.frames;i++){
+            float l=b.left[i],r=b.right[i];
+            legacy_rv_pair y=tick(v,.5f*l+.5f*r,1);
+            b.left[i]=l*v->tail.dry+y.a;b.right[i]=r*v->tail.dry+y.b;
+        }
+        return 1;
+    }
     for(unsigned i=0;i<b.frames;i++){
         float l=b.left[i],r=b.right[i];
         legacy_rv_pair y={0,0};
@@ -141,10 +167,10 @@ int fx_reverb_nonlinear_process(fx_reverb_nonlinear *s,fx_block b)
             if(v->tail.dry==1.f)s->resize.phase=FX_RV_RESIZE_IDLE;
             continue;
         }
-        if(fx_tail_active(&v->tail))y=tick(v,.5f*l+.5f*r);
+        if(fx_tail_active(&v->tail))y=tick(v,.5f*l+.5f*r,0);
         if(s->retiring!=NONE){
             fx_reverb_nonlinear_voice *old=&s->voice[s->retiring];
-            legacy_rv_pair z=tick(old,0);
+            legacy_rv_pair z=tick(old,0,0);
             y.a+=z.a;y.b+=z.b;if(!fx_tail_active(&old->tail))s->retiring=NONE;
         }
         if(s->resize.phase==FX_RV_RESIZE_FADING){

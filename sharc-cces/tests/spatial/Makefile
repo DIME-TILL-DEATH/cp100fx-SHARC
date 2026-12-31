@@ -10,7 +10,7 @@ OBJ := $(patsubst %.c,$(BUILD)/%.o,$(SRC)) $(BUILD)/kernels/legacy_time_common.o
 SPRING_DIR := ../../source/modules/spring
 SPRING_HEADERS := $(wildcard $(SPRING_DIR)/*.h $(SPRING_DIR)/kernels/*.h)
 HEADERS := $(wildcard $(SPATIAL_DIR)/*.h $(SPATIAL_DIR)/kernels/*.h) $(SPRING_HEADERS)
-TESTS := $(addprefix $(BUILD)/test_,$(MODULES)) $(BUILD)/test_reverb_spring_parametric $(BUILD)/test_reverb_spring_hybrid $(BUILD)/test_spring_fira_window $(addsuffix _oracle,$(addprefix $(BUILD)/test_,reverb_classic reverb_spatial reverb_nonlinear reverb_legacy_spring)) $(BUILD)/test_reverb_geometry $(addsuffix _resize,$(addprefix $(BUILD)/test_,reverb_classic reverb_spatial reverb_nonlinear reverb_legacy_spring)) $(BUILD)/test_reverb_fir $(BUILD)/test_spring_parametric_oracle $(BUILD)/test_spring_hybrid_oracle $(BUILD)/test_spring_core_equivalence $(BUILD)/test_spring_measured $(BUILD)/test_fx_float $(BUILD)/test_spring_parametric_lifecycle $(BUILD)/test_spring_hybrid_lifecycle $(BUILD)/test_spring_src
+TESTS := $(addprefix $(BUILD)/test_,$(MODULES)) $(BUILD)/test_reverb_spring_parametric $(BUILD)/test_reverb_spring_hybrid $(BUILD)/test_spring_fira_window $(addsuffix _oracle,$(addprefix $(BUILD)/test_,reverb_classic reverb_spatial reverb_nonlinear reverb_legacy_spring)) $(BUILD)/test_reverb_geometry $(addsuffix _resize,$(addprefix $(BUILD)/test_,reverb_classic reverb_spatial reverb_nonlinear reverb_legacy_spring)) $(BUILD)/test_reverb_fir $(addsuffix _steady,$(addprefix $(BUILD)/test_,reverb_classic reverb_spatial reverb_nonlinear)) $(BUILD)/test_spring_parametric_oracle $(BUILD)/test_spring_hybrid_oracle $(BUILD)/test_spring_core_equivalence $(BUILD)/test_spring_measured $(BUILD)/test_fx_float $(BUILD)/test_spring_parametric_lifecycle $(BUILD)/test_spring_hybrid_lifecycle $(BUILD)/test_spring_src
 .PHONY: all test sanitize clean
 all: $(BUILD)/libspatial_test.a
 $(BUILD)/kernels/legacy_time_common.o: $(SPATIAL_DIR)/../early_reflections/legacy_time_common.c $(HEADERS)
@@ -144,3 +144,12 @@ $(BUILD)/test_spring_src: tests/test_spring_src.c $(SPRING_DIR)/fx_reverb_spring
 $(BUILD)/test_spring_fira_window: ../spring/test_fira_window.c $(SPRING_DIR)/spring_fira_window.h
 	@mkdir -p $(@D)
 	$(CC) $(STRICT) $(CFLAGS) -I$(SPRING_DIR) $< $(LDFLAGS) -lm -o $@
+
+$(BUILD)/test_reverb_classic_steady: tests/test_reverb_steady.c $(BUILD)/fx_reverb_classic.o $(BUILD)/kernels/reverb_common.o $(BUILD)/kernels/reverb_classic.o $(BUILD)/kernels/legacy_dsp_utils.o $(BUILD)/kernels/legacy_time_common.o $(HEADERS)
+	$(CC) $(STRICT) $(CFLAGS) -I. -I$(SPATIAL_DIR) -DFX_TEST_MODULE=reverb_classic -DFX_TEST_HEADER='"fx_reverb_classic.h"' -DFX_TEST_REVERB_FAMILY=1 -DFX_TEST_FIRST_MODE=0 -DFX_TEST_LAST_MODE=0 $< $(BUILD)/fx_reverb_classic.o $(BUILD)/kernels/reverb_common.o $(BUILD)/kernels/reverb_classic.o $(BUILD)/kernels/legacy_dsp_utils.o $(BUILD)/kernels/legacy_time_common.o $(LDFLAGS) -lm -o $@
+
+$(BUILD)/test_reverb_spatial_steady: tests/test_reverb_steady.c $(BUILD)/fx_reverb_spatial.o $(BUILD)/kernels/reverb_common.o $(BUILD)/kernels/reverb_network.o $(BUILD)/kernels/reverb_spatial.o $(BUILD)/kernels/legacy_dsp_utils.o $(BUILD)/kernels/legacy_time_common.o $(HEADERS)
+	$(CC) $(STRICT) $(CFLAGS) -I. -I$(SPATIAL_DIR) -DFX_TEST_MODULE=reverb_spatial -DFX_TEST_HEADER='"fx_reverb_spatial.h"' -DFX_TEST_REVERB_FAMILY=1 -DFX_TEST_FIRST_MODE=1 -DFX_TEST_LAST_MODE=3 $< $(BUILD)/fx_reverb_spatial.o $(BUILD)/kernels/reverb_common.o $(BUILD)/kernels/reverb_network.o $(BUILD)/kernels/reverb_spatial.o $(BUILD)/kernels/legacy_dsp_utils.o $(BUILD)/kernels/legacy_time_common.o $(LDFLAGS) -lm -o $@
+
+$(BUILD)/test_reverb_nonlinear_steady: tests/test_reverb_steady.c $(BUILD)/fx_reverb_nonlinear.o $(BUILD)/kernels/reverb_common.o $(BUILD)/kernels/reverb_network.o $(BUILD)/kernels/reverb_nonlinear.o $(BUILD)/kernels/legacy_dsp_utils.o $(BUILD)/kernels/legacy_time_common.o $(HEADERS)
+	$(CC) $(STRICT) $(CFLAGS) -I. -I$(SPATIAL_DIR) -DFX_TEST_MODULE=reverb_nonlinear -DFX_TEST_HEADER='"fx_reverb_nonlinear.h"' -DFX_TEST_REVERB_FAMILY=1 -DFX_TEST_FIRST_MODE=5 -DFX_TEST_LAST_MODE=6 $< $(BUILD)/fx_reverb_nonlinear.o $(BUILD)/kernels/reverb_common.o $(BUILD)/kernels/reverb_network.o $(BUILD)/kernels/reverb_nonlinear.o $(BUILD)/kernels/legacy_dsp_utils.o $(BUILD)/kernels/legacy_time_common.o $(LDFLAGS) -lm -o $@

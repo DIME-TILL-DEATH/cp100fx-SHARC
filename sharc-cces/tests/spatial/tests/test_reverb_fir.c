@@ -1,4 +1,4 @@
-#include "kernels/reverb_common.h"
+#include "kernels/reverb_fast.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -15,7 +15,28 @@ static void block_oracle(void){
         memmove(x,x+32,63*sizeof(float));
     }
 }
+static unsigned pair_rng=1;
+static float pair_sample(void)
+{
+    pair_rng=1664525u*pair_rng+1013904223u;
+    return (pair_rng&15u)==0?-0.f:((int)(pair_rng>>16)-32768)*(1.f/32768.f);
+}
+static void pair_oracle(void)
+{
+    for(unsigned k=0;k<64;k++)for(unsigned diff=0;diff<2;diff++){
+        legacy_time_fir a={0},b={0},c={0},d={0};
+        a.cursor=c.cursor=k;b.cursor=d.cursor=(k+diff)&63u;
+        for(unsigned i=0;i<2048;i++){
+            legacy_rv_pair x={pair_sample(),pair_sample()},y=reverb_fir_pair(&a,&b,x);
+            float l=reverb_fir_tick(&c,x.a),r=reverb_fir_tick(&d,x.b);
+            assert(!memcmp(&y.a,&l,sizeof l)&&!memcmp(&y.b,&r,sizeof r));
+            assert(!memcmp(&a,&c,sizeof a)&&!memcmp(&b,&d,sizeof b));
+        }
+    }
+    puts("262144 exact stereo FIR comparisons PASS");
+}
 int main(void){
+    pair_oracle();
     float peak=0;double err=0,power=0;unsigned rng=1;
     for(unsigned i=1;i<32;i++)assert(legacy_time_fir_coeff[i]==legacy_time_fir_coeff[64-i]);
     for(int n=-128;n<=140;n++){
