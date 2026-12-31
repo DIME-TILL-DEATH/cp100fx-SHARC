@@ -350,7 +350,9 @@
 								<listOptionValue builtIn="false" value="CP100FX_TREMOLO_FAST_SAW=1"/>
 								<listOptionValue builtIn="false" value="CP100FX_TREMOLO_SINE_PROBE=1"/>
 								<listOptionValue builtIn="false" value="CP100FX_CHORUS_TRIPLE_PROBE=1"/>
-								<listOptionValue builtIn="false" value="CP100FX_EQ_ASM_PROBE=1"/>
+								<listOptionValue builtIn="false" value="CP100FX_DSP_BENCH_EQ=0"/>
+								<listOptionValue builtIn="false" value="CP100FX_MOD_SHARED_PROBE=1"/>
+								<listOptionValue builtIn="false" value="CP100FX_TREMOLO_CONTROL_PROBE=1"/>
 									<listOptionValue builtIn="false" value="CORE0"/>
 									<listOptionValue builtIn="false" value="NDEBUG"/>
 									<listOptionValue builtIn="false" value="CP100FX_NAM_PROFILE=0"/>
@@ -412,7 +414,7 @@
 						</toolChain>
 					</folderInfo>
 					<sourceEntries>
-						<entry excluding="modules/nam/reference|modules/preamp|modules/power_amp|modules/spring|modules/spatial/fx_reverb_classic.c|modules/spatial/fx_reverb_legacy_spring.c|modules/spatial/fx_reverb_nonlinear.c|modules/spatial/fx_reverb_spatial.c|modules/spatial/kernels/reverb_classic.c|modules/spatial/kernels/reverb_common.c|modules/spatial/kernels/reverb_legacy_spring.c|modules/spatial/kernels/reverb_network.c|modules/spatial/kernels/reverb_nonlinear.c|modules/spatial/kernels/reverb_spatial.c" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="source"/>
+						<entry excluding="modules/nam/reference|modules/preamp|modules/power_amp|modules/spring|modules/spatial/fx_reverb_classic.c|modules/spatial/fx_reverb_legacy_spring.c|modules/spatial/fx_reverb_nonlinear.c|modules/spatial/fx_reverb_spatial.c|modules/spatial/kernels/reverb_classic.c|modules/spatial/kernels/reverb_common.c|modules/spatial/kernels/reverb_legacy_spring.c|modules/spatial/kernels/reverb_network.c|modules/spatial/kernels/reverb_nonlinear.c|modules/spatial/kernels/reverb_spatial.c|modules/common/eq_cascade.asm" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="source"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="system"/>
 					</sourceEntries>
 				</configuration>

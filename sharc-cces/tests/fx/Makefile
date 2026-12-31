@@ -10,8 +10,8 @@ MODULES := $(addprefix $(BUILD)/test_,$(NAMES))
 HEADERS := $(wildcard $(REF)/*.h $(REF)/kernels/*.h $(COMMON_DIR)/*.h $(SRC)/modules/*.h $(SRC)/modules/*/*.h $(SRC)/dsp/*.h $(SRC)/memory/*.h)
 COMMON := $(COMMON_DIR)/legacy_dsp_utils.c
 .PHONY: test word-test sanitize clean
-test: $(MODULES) $(BUILD)/test_chain $(BUILD)/test_pool $(BUILD)/test_pool_baked $(BUILD)/test_bench $(BUILD)/test_bench_compact $(BUILD)/test_eq_asm $(BUILD)/test_master_eq_asm $(BUILD)/test_eq_direct $(BUILD)/test_master_eq_direct $(BUILD)/test_chorus_block $(BUILD)/test_tremolo_sine $(BUILD)/test_tremolo_fast $(BUILD)/test_tremolo_saw $(BUILD)/test_early_reflections
-	@set -e; for t in $(MODULES) $(BUILD)/test_chain $(BUILD)/test_pool $(BUILD)/test_pool_baked $(BUILD)/test_bench $(BUILD)/test_bench_compact $(BUILD)/test_eq_asm $(BUILD)/test_master_eq_asm $(BUILD)/test_eq_direct $(BUILD)/test_master_eq_direct $(BUILD)/test_chorus_block $(BUILD)/test_tremolo_sine $(BUILD)/test_tremolo_fast $(BUILD)/test_tremolo_saw $(BUILD)/test_early_reflections; do $$t; done
+test: $(MODULES) $(BUILD)/test_chain $(BUILD)/test_pool $(BUILD)/test_pool_baked $(BUILD)/test_bench $(BUILD)/test_bench_compact $(BUILD)/test_eq_asm $(BUILD)/test_master_eq_asm $(BUILD)/test_eq_direct $(BUILD)/test_master_eq_direct $(BUILD)/test_flanger_shared $(BUILD)/test_phaser_shared $(BUILD)/test_tremolo_control $(BUILD)/test_chorus_block $(BUILD)/test_tremolo_sine $(BUILD)/test_tremolo_fast $(BUILD)/test_tremolo_saw $(BUILD)/test_early_reflections
+	@set -e; for t in $(MODULES) $(BUILD)/test_chain $(BUILD)/test_pool $(BUILD)/test_pool_baked $(BUILD)/test_bench $(BUILD)/test_bench_compact $(BUILD)/test_eq_asm $(BUILD)/test_master_eq_asm $(BUILD)/test_eq_direct $(BUILD)/test_master_eq_direct $(BUILD)/test_flanger_shared $(BUILD)/test_phaser_shared $(BUILD)/test_tremolo_control $(BUILD)/test_chorus_block $(BUILD)/test_tremolo_sine $(BUILD)/test_tremolo_fast $(BUILD)/test_tremolo_saw $(BUILD)/test_early_reflections; do $$t; done
 word-test:
 	$(MAKE) BUILD=build-word CFLAGS="$(CFLAGS) -DFX_WORD_ADDRESS=1" test
 sanitize:
@@ -41,7 +41,7 @@ $(BUILD)/test_bench: test_bench.c $(SRC)/bench/fira_bench.c $(SRC)/bench/fira_be
 DELAY_SOURCES := $(SRC)/modules/spatial/fx_delay.c $(SRC)/modules/spatial/fx_delay_xfade.c $(SRC)/modules/spatial/kernels/legacy_delay.c
 $(BUILD)/test_bench_compact: test_bench.c $(SRC)/bench/fira_bench.c $(SRC)/bench/fira_bench.h $(SRC)/dsp/accel_resource.c ../mock/fira_backend.c $(SRC)/bench/spatial_bench.c $(DELAY_SOURCES) $(SRC)/bench/dsp_bench.c $(SRC)/bench/dsp_bench.h $(SRC)/bench/spatial_bench.h $(SRC)/modules/gate/gate.c $(SRC)/memory/fx_pool.c $(FX_SOURCES) $(ER_SOURCES) $(COMMON) $(HEADERS)
 	@mkdir -p $(@D)
-	$(CC) $(STRICT) $(CFLAGS) -DCP100FX_DSP_BENCH=1 -DCP100FX_DSP_BENCH_HOST=1 -DCP100FX_DSP_BENCH_REVERB=0 -DCP100FX_TREMOLO_FAST_SAW=1 -DCP100FX_CHORUS_TRIPLE_PROBE=1 -DCP100FX_EQ_ASM_PROBE=1 -DCP100FX_TREMOLO_SINE_PROBE=1 $(filter %.c,$^) -lm -o $@
+	$(CC) $(STRICT) $(CFLAGS) -DCP100FX_DSP_BENCH=1 -DCP100FX_DSP_BENCH_HOST=1 -DCP100FX_DSP_BENCH_REVERB=0 -DCP100FX_DSP_BENCH_EQ=0 -DCP100FX_MOD_SHARED_PROBE=1 -DCP100FX_TREMOLO_CONTROL_PROBE=1 -DCP100FX_TREMOLO_FAST_SAW=1 -DCP100FX_CHORUS_TRIPLE_PROBE=1 -DCP100FX_TREMOLO_SINE_PROBE=1 $(filter %.c,$^) -lm -o $@
 $(BUILD)/test_eq_asm: test_fx.c $(SRC)/modules/eq/eq.c $(SRC)/modules/eq/legacy_eq.c $(REF)/fx_eq.c $(COMMON) $(HEADERS)
 	@mkdir -p $(@D)
 	$(CC) $(STRICT) $(CFLAGS) -DCP100FX_EQ_ASM_PROBE=1 -DCP100FX_DSP_BENCH_HOST=1 -DFX_TEST_EQ_ASM=1 -DFX_TEST_NAME=eq -DFX_TEST_HEADER='"fx_eq.h"' -DFX_TEST_MODULE_HEADER='"eq/eq.h"' -I$(REF) -I$(SRC)/modules $(filter %.c,$^) -lm -o $@
@@ -57,6 +57,15 @@ $(BUILD)/test_master_eq_direct: test_fx.c $(SRC)/modules/master_eq/master_eq.c $
 $(BUILD)/test_chorus_block: test_fx.c $(SRC)/modules/chorus/chorus.c $(SRC)/modules/chorus/legacy_chorus.c $(REF)/fx_chorus.c $(COMMON) $(HEADERS)
 	@mkdir -p $(@D)
 	$(CC) $(STRICT) $(CFLAGS) -DCP100FX_CHORUS_TRIPLE_PROBE=1 -DFX_TEST_CHORUS_BLOCK=1 -DFX_TEST_NAME=chorus -DFX_TEST_HEADER='"fx_chorus.h"' -DFX_TEST_MODULE_HEADER='"chorus/chorus.h"' -I$(REF) -I$(SRC)/modules $(filter %.c,$^) -lm -o $@
+$(BUILD)/test_flanger_shared: test_fx.c $(SRC)/modules/flanger/flanger.c $(SRC)/modules/flanger/legacy_flanger.c $(REF)/fx_flanger.c $(COMMON) $(HEADERS)
+	@mkdir -p $(@D)
+	$(CC) $(STRICT) $(CFLAGS) -DCP100FX_MOD_SHARED_PROBE=1 -DFX_TEST_MOD_SHARED=1 -DFX_TEST_NAME=flanger -DFX_TEST_HEADER='"fx_flanger.h"' -DFX_TEST_MODULE_HEADER='"flanger/flanger.h"' -I$(REF) -I$(SRC)/modules $(filter %.c,$^) -lm -o $@
+$(BUILD)/test_phaser_shared: test_fx.c $(SRC)/modules/phaser/phaser.c $(SRC)/modules/phaser/legacy_phaser.c $(REF)/fx_phaser.c $(COMMON) $(HEADERS)
+	@mkdir -p $(@D)
+	$(CC) $(STRICT) $(CFLAGS) -DCP100FX_MOD_SHARED_PROBE=1 -DFX_TEST_MOD_SHARED=1 -DFX_TEST_NAME=phaser -DFX_TEST_HEADER='"fx_phaser.h"' -DFX_TEST_MODULE_HEADER='"phaser/phaser.h"' -I$(REF) -I$(SRC)/modules $(filter %.c,$^) -lm -o $@
+$(BUILD)/test_tremolo_control: test_fx.c $(SRC)/modules/tremolo/tremolo.c $(SRC)/modules/tremolo/legacy_tremolo.c $(REF)/fx_tremolo.c $(COMMON) $(HEADERS)
+	@mkdir -p $(@D)
+	$(CC) $(STRICT) $(CFLAGS) -DCP100FX_DSP_BENCH_HOST=1 -DCP100FX_TREMOLO_FAST_SAW=1 -DCP100FX_TREMOLO_SINE_PROBE=1 -DCP100FX_TREMOLO_CONTROL_PROBE=1 -DFX_TEST_TREMOLO_CONTROL=1 -DFX_TEST_NAME=tremolo -DFX_TEST_HEADER='"fx_tremolo.h"' -DFX_TEST_MODULE_HEADER='"tremolo/tremolo.h"' -I$(REF) -I$(SRC)/modules $(filter %.c,$^) -lm -o $@
 $(BUILD)/test_tremolo_sine: test_fx.c $(SRC)/modules/tremolo/tremolo.c $(SRC)/modules/tremolo/legacy_tremolo.c $(REF)/fx_tremolo.c $(COMMON) $(HEADERS)
 	@mkdir -p $(@D)
 	$(CC) $(STRICT) $(CFLAGS) -DCP100FX_DSP_BENCH_HOST=1 -DCP100FX_TREMOLO_FAST_SAW=1 -DCP100FX_TREMOLO_SINE_PROBE=1 -DFX_TEST_TREMOLO_SINE=1 -DFX_TEST_NAME=tremolo -DFX_TEST_HEADER='"fx_tremolo.h"' -DFX_TEST_MODULE_HEADER='"tremolo/tremolo.h"' -I$(REF) -I$(SRC)/modules $(filter %.c,$^) -lm -o $@

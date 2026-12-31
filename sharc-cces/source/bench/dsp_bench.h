@@ -43,6 +43,8 @@ extern volatile unsigned int g_tremolo_saw_probe_status,g_tremolo_saw_probe_poin
 extern volatile float g_tremolo_saw_probe_max_abs,g_tremolo_saw_probe_max_rel;
 extern volatile unsigned g_tremolo_sine_probe_status,g_tremolo_sine_probe_points;
 extern volatile float g_tremolo_sine_probe_max_abs;
+extern volatile unsigned g_tremolo_control_probe_status,g_tremolo_control_probe_points,g_tremolo_control_probe_segments;
+extern volatile float g_tremolo_control_probe_max_abs;
 extern volatile unsigned *g_biquad_probe_report;
 extern volatile unsigned g_biquad_probe_status,g_biquad_probe_words;
 void cp100fx_dsp_bench_run(void);

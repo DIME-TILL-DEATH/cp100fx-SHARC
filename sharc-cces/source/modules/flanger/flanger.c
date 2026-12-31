@@ -118,6 +118,56 @@ static int stereo_state_process(cp100fx_flanger_instance_t *s,fx_block b)
     return 1;
 }
 
+#if CP100FX_MOD_SHARED_PROBE
+/* Both phases (and FL cursors) start equal and advance together. Audio
+ * history, feedback and ramp remain independent. No extra state or SRAM. */
+static inline void shared_sample(cp100fx_flanger_instance_t *s,float l,float r,float *left,float *right)
+{
+    const legacy_flanger_controls *c=&s->channel[0].c;
+    legacy_flanger_state *a=&s->channel[0].dsp,*b=&s->channel[1].dsp;
+    float phase=hot_phase(a->phase,c->step);
+    a->phase=b->phase=phase;
+    unsigned cursor=a->cursor;
+    a->ring[cursor]=cp100fx_first_order_hot(&a->hpf,&c->hp,l)+a->feedback_sample*c->feedback;
+    b->ring[cursor]=cp100fx_first_order_hot(&b->hpf,&c->hp,r)+b->feedback_sample*c->feedback;
+    unsigned index=(unsigned)(65535.f*phase);
+    float lfo=c->sine?legacy_lfo_normalized(index):hot_triangle(phase);
+    float offset=lfo*c->width;
+    unsigned n=(unsigned)offset;
+    float frac=offset-(float)n;
+    unsigned i=(cursor+n+c->delay)&2047u,j=(i+1u)&2047u;
+    a->feedback_sample=a->ring[i]*(1.f-frac)+a->ring[j]*frac;
+    b->feedback_sample=b->ring[i]*(1.f-frac)+b->ring[j]*frac;
+    a->cursor=b->cursor=(cursor-1u)&2047u;
+    *left=c->enabled?l*c->dry+a->feedback_sample*c->wet*a->ramp:l;
+    *right=c->enabled?r*c->dry+b->feedback_sample*c->wet*b->ramp:r;
+    a->ramp=hot_ramp(a->ramp,c->enabled);b->ramp=hot_ramp(b->ramp,c->enabled);
+}
+static int stereo_shared_state_process(cp100fx_flanger_instance_t *s,fx_block b)
+{
+    if(!fx_valid_block(b))return -1;
+    if(!fx_switch_active(&s->sw))return 0;
+    if(s->channel[0].dsp.phase!=s->channel[1].dsp.phase||s->channel[0].dsp.cursor!=s->channel[1].dsp.cursor)
+        return stereo_state_process(s,b);
+    if(s->sw.enabled&&s->sw.mix==1.f){
+        for(unsigned i=0u;i<b.frames;++i){
+            float l=b.left[i],r=b.right[i],a,z;
+            shared_sample(s,l,r,&a,&z);
+            b.left[i]=fx_mix(l,a,1.f);b.right[i]=fx_mix(r,z,1.f);
+        }
+    }else{
+        for(unsigned i=0u;i<b.frames;++i){
+            if(!fx_switch_active(&s->sw))break;
+            float l=b.left[i],r=b.right[i],a,z;
+            shared_sample(s,l,r,&a,&z);
+            float g=fx_switch_tick(&s->sw);
+            b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
+        }
+    }
+    return 1;
+}
+#endif
+
 static void mono_state_reset(cp100fx_flanger_mono_instance_t *s)
 {
     s->sw.mix = 0.f;
@@ -286,6 +336,71 @@ static int stereo_process(void *storage, cp100fx_dsp_block_t *block)
     }
     return 1;
 }
+
+#if CP100FX_MOD_SHARED_PROBE
+static int stereo_shared_process(void *storage, cp100fx_dsp_block_t *block)
+{
+    cp100fx_flanger_instance_t *ctx = (cp100fx_flanger_instance_t *)storage;
+    unsigned int i, current;
+    int result;
+    float left[CP100FX_AUDIO_BLOCK_FRAMES];
+    float right[CP100FX_AUDIO_BLOCK_FRAMES];
+
+
+    if (!stereo_needs_process(ctx)) return 0;
+    if (!block || !block->left ||
+        !block->right || block->left == block->right ||
+
+        !block->frames || block->frames > CP100FX_AUDIO_BLOCK_FRAMES) {
+        ctx->fault = 1u;
+        return -1;
+    }
+
+    current = ctx->generation;
+    if (current != ctx->applied) {
+        cp100fx_flanger_controls_t controls = ctx->snapshots[current & 1u];
+        stereo_state_apply(ctx,&controls);
+        ctx->applied = current;
+    }
+    ctx->sw.enabled = ctx->enabled;
+
+    for (i = 0u; i < block->frames; ++i) {
+        left[i] = block->left[i];
+        right[i] = block->right[i];
+
+    }
+
+    {
+        fx_block work = {left,right,block->frames};
+        result = stereo_shared_state_process(ctx,work);
+    }
+
+    if (result < 0) { ctx->fault = 1u; return -1; }
+    if (!result) return 0;
+
+    for (i = 0u; i < block->frames; ++i) {
+        if (!(left[i] >= -FLT_MAX && left[i] <= FLT_MAX
+              && right[i] >= -FLT_MAX && right[i] <= FLT_MAX
+
+              )) {
+            ctx->fault = 1u;
+            return -1;
+        }
+    }
+
+    for (i = 0u; i < block->frames; ++i) {
+        block->left[i] = left[i];
+        block->right[i] = right[i];
+
+    }
+    return 1;
+}
+
+const cp100fx_dsp_ops_t cp100fx_flanger_shared_stereo={
+    CP100FX_FX_TYPE_FLANGER,CP100FX_DSP_STEREO,sizeof(cp100fx_flanger_instance_t),
+    stereo_init,stereo_reset,stereo_needs_process,stereo_shared_process,stereo_parameter,0
+};
+#endif
 
 /* Separate compiled callbacks and context sizes; mono scratch is one plane. */
 const cp100fx_dsp_ops_t cp100fx_flanger_stereo = {

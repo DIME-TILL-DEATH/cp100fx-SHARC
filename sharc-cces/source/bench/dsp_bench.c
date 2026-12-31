@@ -37,10 +37,12 @@ typedef struct {unsigned int module, variant; const cp100fx_dsp_ops_t *ops;} ben
 /* Stable case order. RF stereo and Master EQ are measured for research,
  * not admitted as menu entries in A2-Full. */
 static const bench_case_t cases[] = {
+#if CP100FX_DSP_BENCH_EQ
     PAIR(DSP_BENCH_EQ,eq,0), PAIR(DSP_BENCH_MASTER_EQ,master_eq,0),
 #if CP100FX_EQ_ASM_PROBE
     PAIR(DSP_BENCH_EQ,eq_asm_probe,1), PAIR(DSP_BENCH_MASTER_EQ,master_eq_asm_probe,1),
     STEREO(DSP_BENCH_EQ,eq_asm_direct,2), STEREO(DSP_BENCH_MASTER_EQ,master_eq_asm_direct,2),
+#endif
 #endif
     PAIR(DSP_BENCH_CHORUS,chorus,0), PAIR(DSP_BENCH_CHORUS,chorus,1),
     PAIR(DSP_BENCH_CHORUS,chorus,2), PAIR(DSP_BENCH_CHORUS,chorus,3),
@@ -53,11 +55,21 @@ static const bench_case_t cases[] = {
     PAIR(DSP_BENCH_PHASER,phaser,0), PAIR(DSP_BENCH_PHASER,phaser,1),
     PAIR(DSP_BENCH_PHASER,phaser,2), PAIR(DSP_BENCH_PHASER,phaser,3),
     PAIR(DSP_BENCH_PHASER,phaser,4),
+#if CP100FX_MOD_SHARED_PROBE
+    STEREO(DSP_BENCH_FLANGER,flanger_shared,2), STEREO(DSP_BENCH_FLANGER,flanger_shared,3),
+    STEREO(DSP_BENCH_PHASER,phaser_shared,5), STEREO(DSP_BENCH_PHASER,phaser_shared,6),
+    STEREO(DSP_BENCH_PHASER,phaser_shared,7), STEREO(DSP_BENCH_PHASER,phaser_shared,8),
+    STEREO(DSP_BENCH_PHASER,phaser_shared,9),
+#endif
     PAIR(DSP_BENCH_TREMOLO,tremolo,0), PAIR(DSP_BENCH_TREMOLO,tremolo,1),
     PAIR(DSP_BENCH_TREMOLO,tremolo,2), STEREO(DSP_BENCH_TREMOLO,tremolo,3),
     STEREO(DSP_BENCH_TREMOLO,tremolo,4), STEREO(DSP_BENCH_TREMOLO,tremolo,5),
 #if CP100FX_TREMOLO_SINE_PROBE
     PAIR(DSP_BENCH_TREMOLO,tremolo_sine_probe,6), STEREO(DSP_BENCH_TREMOLO,tremolo_sine_probe,9),
+#endif
+#if CP100FX_TREMOLO_CONTROL_PROBE
+    PAIR(DSP_BENCH_TREMOLO,tremolo_control,12), PAIR(DSP_BENCH_TREMOLO,tremolo_control,14),
+    STEREO(DSP_BENCH_TREMOLO,tremolo_control,15), STEREO(DSP_BENCH_TREMOLO,tremolo_control,17),
 #endif
     PAIR(DSP_BENCH_RF,resonance_filter,0), PAIR(DSP_BENCH_RF,resonance_filter,1),
     PAIR(DSP_BENCH_RF,resonance_filter,2), PAIR(DSP_BENCH_RF,resonance_filter,3),
@@ -105,6 +117,8 @@ volatile unsigned int g_tremolo_saw_probe_status,g_tremolo_saw_probe_points;
 volatile float g_tremolo_saw_probe_max_abs,g_tremolo_saw_probe_max_rel;
 volatile unsigned g_tremolo_sine_probe_status,g_tremolo_sine_probe_points;
 volatile float g_tremolo_sine_probe_max_abs;
+volatile unsigned g_tremolo_control_probe_status,g_tremolo_control_probe_points,g_tremolo_control_probe_segments;
+volatile float g_tremolo_control_probe_max_abs;
 volatile unsigned *g_biquad_probe_report;
 volatile unsigned g_biquad_probe_status,g_biquad_probe_words;
 
@@ -219,9 +233,9 @@ static int configure(const bench_case_t *c,void *ctx)
     case DSP_BENCH_CHORUS:
         return LOCAL(4u,v>=8u?v-6u:v>=6u?v-4u:v)&&LOCAL(0u,64u)&&LOCAL(1u,96u)&&LOCAL(2u,64u)&&LOCAL(3u,64u)&&LOCAL(5u,20u);
     case DSP_BENCH_FLANGER:
-        return LOCAL(0u,64u)&&LOCAL(1u,v)&&LOCAL(2u,96u)&&LOCAL(3u,64u)&&LOCAL(4u,64u)&&LOCAL(5u,64u)&&LOCAL(6u,20u);
+        return LOCAL(0u,64u)&&LOCAL(1u,v%2u)&&LOCAL(2u,96u)&&LOCAL(3u,64u)&&LOCAL(4u,64u)&&LOCAL(5u,64u)&&LOCAL(6u,20u);
     case DSP_BENCH_PHASER:
-        return LOCAL(0u,64u)&&LOCAL(1u,96u)&&LOCAL(2u,64u)&&LOCAL(3u,64u)&&LOCAL(4u,64u)&&LOCAL(5u,v)&&LOCAL(6u,20u);
+        return LOCAL(0u,64u)&&LOCAL(1u,96u)&&LOCAL(2u,64u)&&LOCAL(3u,64u)&&LOCAL(4u,64u)&&LOCAL(5u,v%5u)&&LOCAL(6u,20u);
     case DSP_BENCH_TREMOLO:
         v%=6u;
         return LOCAL(0u,96u)&&LOCAL(1u,96u)&&LOCAL(2u,64u)&&LOCAL(3u,v>=3u)&&LOCAL(6u,v%3u);
@@ -561,7 +575,7 @@ static void tremolo_sine_probe(void)
 }
 #endif
 
-#if CP100FX_EQ_ASM_PROBE && !defined(CP100FX_DSP_BENCH_HOST)
+#if CP100FX_DSP_BENCH_EQ && CP100FX_EQ_ASM_PROBE && !defined(CP100FX_DSP_BENCH_HOST)
 /* Vector biquad() API, CCES SHARC C/C++ library manual, pp 3-188/189.
  * The coefficients are signed feedback and ordered a2,a1,b2,b1,b0.
  * A separate stopped-audio microbenchmark: no production dependency.
@@ -654,6 +668,43 @@ finished:
 }
 #endif
 
+#if CP100FX_TREMOLO_CONTROL_PROBE
+/* Independent scalar waveform oracle, all Shape values, both smooth
+ * waves, representative normal/fast rates and wrap-adjacent phases. */
+static void tremolo_control_probe(void)
+{
+    unsigned bad=0u,points=0u,segments=0u,before=mode1();
+    float max_abs=0.f;
+    const float steps[]={.000001f,.00017f,.000301f,.020833334f};
+    g_tremolo_control_probe_status=1u;
+    for(unsigned wire=0u;wire<128u;++wire){
+        legacy_tremolo_modulation mod=legacy_tremolo_lfo_mod((fx_u8)wire);
+        float m=mod.normalized,exp=m<.5f?1.f-1.5f*m:1.f-1.5f*(m-.5f);
+        cp100fx_tremolo_saw_t saw;cp100fx_tremolo_saw_prepare(&saw,exp);
+        for(unsigned type=0u;type<=2u;type+=2u)
+            for(unsigned k=0u;k<4u;++k)
+                for(unsigned j=0u;j<=512u;++j){
+                    float p=(float)j*(1.f/512.f),a,da,z,dz,step=steps[k];
+                    unsigned n=cp100fx_tremolo_segment(type,p,step,8u,1,mod,&saw,&a,&da,&z,&dz);
+                    if(n==8u)++segments;
+                    for(unsigned i=0u;i<n;++i){
+                        float q=cp100fx_tremolo_phase_b(p);
+                        float ar=type==0u?legacy_tremolo_sine(p,mod.shaping,0):powf(m<.5f?1.f-p:p,exp);
+                        float zr=type==0u?legacy_tremolo_sine(q,mod.shaping,0):powf(m<.5f?1.f-q:q,exp);
+                        float err=fabsf(a-ar),errb=fabsf(z-zr);
+                        if(!(err<=.002f&&errb<=.002f&&a>=-.002f&&a<=1.002f&&z>=-.002f&&z<=1.002f))bad=1u;
+                        if(err>max_abs)max_abs=err;
+                        if(errb>max_abs)max_abs=errb;
+                        points+=2u;p=cp100fx_tremolo_phase_next(p,step);a+=da;z+=dz;
+                    }
+                }
+    }
+    g_tremolo_control_probe_points=points;g_tremolo_control_probe_segments=segments;
+    g_tremolo_control_probe_max_abs=max_abs;
+    g_tremolo_control_probe_status=bad||!segments||mode1()!=before?3u:2u;
+}
+#endif
+
 void cp100fx_dsp_bench_run(void)
 {
     dsp_bench_report_t *report;
@@ -663,6 +714,8 @@ void cp100fx_dsp_bench_run(void)
     g_tremolo_saw_probe_max_abs=g_tremolo_saw_probe_max_rel=0.f;
     g_tremolo_sine_probe_status=g_tremolo_sine_probe_points=0u;g_tremolo_sine_probe_max_abs=0.f;
     g_biquad_probe_report=0;g_biquad_probe_status=g_biquad_probe_words=0u;
+    g_tremolo_control_probe_status=g_tremolo_control_probe_points=g_tremolo_control_probe_segments=0u;
+    g_tremolo_control_probe_max_abs=0.f;
     g_fira_bench_status=g_fira_bench_words=0u;g_fira_bench_report=0;
     g_dsp_bench_report=0;
 #ifdef CP100FX_DSP_BENCH_HOST
@@ -736,8 +789,11 @@ finish:
 #if CP100FX_TREMOLO_SINE_PROBE
     if(report->rows_written==report->expected_rows&&mode1()==report->mode1)tremolo_sine_probe();
 #endif
-#if CP100FX_EQ_ASM_PROBE && !defined(CP100FX_DSP_BENCH_HOST)
+#if CP100FX_DSP_BENCH_EQ && CP100FX_EQ_ASM_PROBE && !defined(CP100FX_DSP_BENCH_HOST)
     if(report->rows_written==report->expected_rows&&mode1()==report->mode1)biquad_core_probe(budget);
+#endif
+#if CP100FX_TREMOLO_CONTROL_PROBE
+    if(report->rows_written==report->expected_rows&&mode1()==report->mode1)tremolo_control_probe();
 #endif
     g_dsp_bench_status=report->status;
 }

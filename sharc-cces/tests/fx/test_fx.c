@@ -12,7 +12,11 @@
 #define STR(x) STR0(x)
 #define TYPE CAT(fx_,FX_TEST_NAME)
 #define API(suffix) CAT(TYPE,suffix)
-#if defined(FX_TEST_CHORUS_BLOCK)
+#if defined(FX_TEST_MOD_SHARED)
+#define MODULE CAT(CAT(cp100fx_,FX_TEST_NAME),_shared_stereo)
+#elif defined(FX_TEST_TREMOLO_CONTROL)
+#define MODULE cp100fx_tremolo_control_stereo
+#elif defined(FX_TEST_CHORUS_BLOCK)
 #define MODULE cp100fx_chorus_block_stereo
 #elif defined(FX_TEST_TREMOLO_SINE)
 #define MODULE cp100fx_tremolo_sine_probe_stereo
@@ -31,7 +35,9 @@ static float l[32], r[32], expected_l[32], expected_r[32];
 
 static void compare_sample(float actual,float expected)
 {
-#if CP100FX_TREMOLO_FAST_SAW
+#if defined(FX_TEST_TREMOLO_CONTROL)
+    assert(fabsf(actual-expected)<=.0031f);
+#elif CP100FX_TREMOLO_FAST_SAW
     /* Candidate gain difference is bounded; never relax the exact build. */
     assert(fabsf(actual-expected)<=2e-6f);
 #else
@@ -88,7 +94,9 @@ static void tick_frames(unsigned n,unsigned frames)
 
 static void tick(unsigned n){tick_frames(n,32u);}
 
-#if defined(FX_TEST_CHORUS_BLOCK)
+#if defined(FX_TEST_TREMOLO_CONTROL)
+#define MONO_MODULE cp100fx_tremolo_control_mono
+#elif defined(FX_TEST_CHORUS_BLOCK)
 #define MONO_MODULE cp100fx_chorus_block_mono
 #elif defined(FX_TEST_TREMOLO_SINE)
 #define MONO_MODULE cp100fx_tremolo_sine_probe_mono

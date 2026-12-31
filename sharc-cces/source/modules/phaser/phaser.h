@@ -1,6 +1,7 @@
 #ifndef CP100FX_MODULE_PHASER_H
 #define CP100FX_MODULE_PHASER_H
 
+#include "../../config.h"
 #include "../fx_slot.h"
 #include "../common/fx.h"
 #include "legacy_phaser.h"
@@ -20,5 +21,8 @@ typedef struct {fx_switch sw; legacy_phaser_port channel;
 
 extern const cp100fx_dsp_ops_t cp100fx_phaser_stereo;
 extern const cp100fx_dsp_ops_t cp100fx_phaser_mono;
+#if CP100FX_MOD_SHARED_PROBE
+extern const cp100fx_dsp_ops_t cp100fx_phaser_shared_stereo;
+#endif
 
 #endif

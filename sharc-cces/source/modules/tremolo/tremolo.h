@@ -7,6 +7,7 @@
 #include "../../config.h"
 #include "tremolo_saw.h"
 #include "tremolo_sine.h"
+#include "tremolo_control.h"
 
 /* Native DSP context: algorithm state and foreground/ISR publication. */
 typedef struct {
@@ -43,6 +44,9 @@ extern const cp100fx_dsp_ops_t cp100fx_tremolo_stereo;
 extern const cp100fx_dsp_ops_t cp100fx_tremolo_mono;
 #if CP100FX_TREMOLO_SINE_PROBE
 extern const cp100fx_dsp_ops_t cp100fx_tremolo_sine_probe_mono,cp100fx_tremolo_sine_probe_stereo;
+#if CP100FX_TREMOLO_CONTROL_PROBE
+extern const cp100fx_dsp_ops_t cp100fx_tremolo_control_mono,cp100fx_tremolo_control_stereo;
+#endif
 #endif
 
 #endif

@@ -199,10 +199,48 @@ static void stereo_state_apply(cp100fx_tremolo_instance_t *s, const cp100fx_trem
 }
 
 
+#if CP100FX_TREMOLO_CONTROL_PROBE
+static int stereo_control_steady(cp100fx_tremolo_instance_t *s,fx_block b)
+{
+    legacy_tremolo_state *t=&s->state;
+    for(unsigned i=0u;i<b.frames;){
+        float p=cp100fx_tremolo_phase_next(t->phase,t->step),a,da,z,dz;
+        unsigned n=cp100fx_tremolo_segment(t->type,p,t->step,b.frames-i,t->stereo,t->mod,&s->saw,&a,&da,&z,&dz);
+        for(unsigned j=0u;j<n;++j,++i){
+            t->phase=p;t->phase_b=cp100fx_tremolo_phase_b(p);
+            t->wave=(legacy_tremolo_pair){a,z};
+            t->target=(legacy_tremolo_pair){1.5f-t->depth*a,1.5f-t->depth*z};
+            t->gain.a=hot_legacy_tremolo_smooth(t->gain.a,t->target.a);
+            t->gain.b=hot_legacy_tremolo_smooth(t->gain.b,t->target.b);
+            float l=b.left[i],r=b.right[i];
+            b.left[i]=fx_mix(l,l*t->gain.a,1.f);b.right[i]=fx_mix(r,r*t->gain.b,1.f);
+            p=cp100fx_tremolo_phase_next(p,t->step);a+=da;z+=dz;
+        }
+    }
+    return 1;
+}
+static int mono_control_steady(cp100fx_tremolo_mono_instance_t *s,float *left,unsigned frames)
+{
+    for(unsigned i=0u;i<frames;){
+        float p=cp100fx_tremolo_phase_next(s->phase,s->c.step),a,da,z,dz;
+        unsigned n=cp100fx_tremolo_segment(s->c.type,p,s->c.step,frames-i,0,s->c.mod,&s->c.saw,&a,&da,&z,&dz);
+        for(unsigned j=0u;j<n;++j,++i){
+            s->phase=p;s->gain=hot_legacy_tremolo_smooth(s->gain,1.5f-s->c.depth*a);
+            float l=left[i];left[i]=fx_mix(l,l*s->gain,1.f);
+            p=cp100fx_tremolo_phase_next(p,s->c.step);a+=da;
+        }
+    }
+    return 1;
+}
+#endif
 static int stereo_state_process(cp100fx_tremolo_instance_t *s,fx_block b)
 {
     if(!fx_valid_block(b))return -1;
     if(!fx_switch_active(&s->sw))return 0;
+#if CP100FX_TREMOLO_CONTROL_PROBE
+    if(s->fast_sine==2u&&s->sw.enabled&&s->sw.mix==1.f&&s->state.enabled&&s->state.type!=1u)
+        return stereo_control_steady(s,b);
+#endif
     /* The callback latches enable once per block. A settled unity
      * ramp cannot change until the next block; keep the exact mix expression. */
     if (s->sw.enabled && s->sw.mix == 1.f) {
@@ -253,6 +291,10 @@ static int mono_state_process(cp100fx_tremolo_mono_instance_t *s, float *left, u
 {
     if (!left || !frames) return -1;
     if (!fx_switch_active(&s->sw)) return 0;
+#if CP100FX_TREMOLO_CONTROL_PROBE
+    if(s->fast_sine==2u&&s->sw.enabled&&s->sw.mix==1.f&&s->c.type!=1u)
+        return mono_control_steady(s,left,frames);
+#endif
     /* The callback latches enable once per block. A settled unity
      * ramp cannot change until the next block; keep the exact mix expression. */
     if (s->sw.enabled && s->sw.mix == 1.f) {
@@ -537,5 +579,28 @@ const cp100fx_dsp_ops_t cp100fx_tremolo_sine_probe_stereo={
 const cp100fx_dsp_ops_t cp100fx_tremolo_sine_probe_mono={
     CP100FX_FX_TYPE_TREMOLO,CP100FX_DSP_MONO,sizeof(cp100fx_tremolo_mono_instance_t),
     mono_sine_probe_init,mono_reset,mono_needs_process,mono_process,mono_parameter,0
+};
+#endif
+
+#if CP100FX_TREMOLO_CONTROL_PROBE
+static int stereo_control_init(void *storage)
+{
+    int ok=stereo_init(storage);
+    if(ok)((cp100fx_tremolo_instance_t *)storage)->fast_sine=2u;
+    return ok;
+}
+static int mono_control_init(void *storage)
+{
+    int ok=mono_init(storage);
+    if(ok)((cp100fx_tremolo_mono_instance_t *)storage)->fast_sine=2u;
+    return ok;
+}
+const cp100fx_dsp_ops_t cp100fx_tremolo_control_stereo={
+    CP100FX_FX_TYPE_TREMOLO,CP100FX_DSP_STEREO,sizeof(cp100fx_tremolo_instance_t),
+    stereo_control_init,stereo_reset,stereo_needs_process,stereo_process,stereo_parameter,0
+};
+const cp100fx_dsp_ops_t cp100fx_tremolo_control_mono={
+    CP100FX_FX_TYPE_TREMOLO,CP100FX_DSP_MONO,sizeof(cp100fx_tremolo_mono_instance_t),
+    mono_control_init,mono_reset,mono_needs_process,mono_process,mono_parameter,0
 };
 #endif

@@ -142,6 +142,21 @@
 #define CP100FX_EQ_ASM_PROBE 0
 #endif
 
+/* Active compact timing profile can retire EQ comparisons; host full
+ * regression retains the EQ and ASM model coverage. */
+#ifndef CP100FX_DSP_BENCH_EQ
+#define CP100FX_DSP_BENCH_EQ 1
+#endif
+#ifndef CP100FX_MOD_SHARED_PROBE
+#define CP100FX_MOD_SHARED_PROBE 0
+#endif
+#ifndef CP100FX_TREMOLO_CONTROL_PROBE
+#define CP100FX_TREMOLO_CONTROL_PROBE 0
+#endif
+#if CP100FX_TREMOLO_CONTROL_PROBE && (!CP100FX_TREMOLO_SINE_PROBE || !CP100FX_TREMOLO_FAST_SAW)
+#error Control-rate probe requires the qualified waveform candidates
+#endif
+
 /* Stereo frames (L+R pairs) per DMA half-buffer. */
 #ifndef CP100FX_AUDIO_BLOCK_FRAMES
 #define CP100FX_AUDIO_BLOCK_FRAMES 32u
