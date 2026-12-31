@@ -53,19 +53,6 @@ static inline void hot_chorus_input(legacy_chorus_state *s,const legacy_chorus_c
     s->ring[s->cursor]=h;
 }
 
-static inline float hot_chorus_three_taps(legacy_chorus_state *s,const legacy_chorus_controls *c,
-    const float *sine0,const float *sine1,const float *sine2)
-{
-    unsigned i=(unsigned)(s->phase*65535.0f);
-    float l0=sine0?sine0[i]:legacy_lfo_normalized(i);
-    float l1=sine1?sine1[i]:legacy_lfo_normalized(i+21845u);
-    float l2=sine2?sine2[i]:legacy_lfo_normalized(i+43690u);
-    float sum=hot_legacy_chorus_tap(s,c,l0)+hot_legacy_chorus_tap(s,c,l1);
-    sum+=hot_legacy_chorus_tap(s,c,l2);
-    s->held_mod=l1;
-    return .5f*sum;
-}
-
 static inline float hot_chorus_detune(const legacy_chorus_state *s,float p,const float *win)
 {
     return hot_legacy_chorus_detune_tap(s,p,win)+
@@ -80,7 +67,7 @@ static inline void hot_chorus_advance(legacy_chorus_state *s,const legacy_chorus
 }
 
 static inline legacy_chorus_pair hot_legacy_chorus_tick(legacy_chorus_state *s,const legacy_chorus_controls *c,
-    legacy_chorus_pair in,const float *sine0,const float *sine1,const float *sine2,const float *win)
+    legacy_chorus_pair in,const float *win)
 {
     if(c->type<1u||c->type>6u)return in;
     hot_chorus_input(s,c,in.a);
@@ -90,9 +77,7 @@ static inline legacy_chorus_pair hot_legacy_chorus_tick(legacy_chorus_state *s,c
         b=hot_legacy_chorus_tap(s,c,t);
         s->held_mod=1.0f-t;
         a=c->type==1u?b:hot_legacy_chorus_tap(s,c,s->held_mod);
-    }else if(c->type<=4u){
-        b=hot_chorus_three_taps(s,c,sine0,sine1,sine2);
-        a=c->type==3u?b:-b;
+
     }else if(c->type==5u){
         float p=s->phase,q=1.0f-p;
         b=hot_chorus_detune(s,p,win);
@@ -115,7 +100,7 @@ static inline legacy_chorus_pair hot_legacy_chorus_tick(legacy_chorus_state *s,c
 
 
 static inline float hot_legacy_chorus_tick_mono(legacy_chorus_state *s,const legacy_chorus_controls *c,
-    float in,const float *sine0,const float *sine1,const float *sine2,const float *win)
+    float in,const float *win)
 {
     if(c->type<1u||c->type>6u)return in;
     hot_chorus_input(s,c,in);
@@ -124,9 +109,7 @@ static inline float hot_legacy_chorus_tick_mono(legacy_chorus_state *s,const leg
         float t=chorus_triangle_hot(s->phase);
         s->held_mod=1.0f-t;
         a=hot_legacy_chorus_tap(s,c,c->type==1u?t:s->held_mod);
-    }else if(c->type<=4u){
-        float sum=hot_chorus_three_taps(s,c,sine0,sine1,sine2);
-        a=c->type==3u?sum:-sum;
+
     }else if(c->type==5u){
         a=hot_chorus_detune(s,1.0f-s->phase,win);
     }else{
@@ -297,7 +280,9 @@ static void stereo_state_apply(cp100fx_chorus_instance_t *s, const cp100fx_choru
 }
 
 
-static int stereo_state_process(cp100fx_chorus_instance_t *s,fx_block b)
+/* Keep the Pass 2 call boundaries for triple-tap modes until target
+ * float32 hash parity has been re-established. */
+static int stereo_triple_process(cp100fx_chorus_instance_t *s,fx_block b)
 {
     if(!fx_valid_block(b))return -1;
     if(!fx_switch_active(&s->sw))return 0;
@@ -307,7 +292,7 @@ static int stereo_state_process(cp100fx_chorus_instance_t *s,fx_block b)
         for(unsigned i=0;i<b.frames;i++){
             float l=b.left[i],r=b.right[i],a=l,z=r,g;
             float mono=.5f*l+.5f*r;
-            legacy_chorus_pair y=hot_legacy_chorus_tick(&s->state,&s->c,(legacy_chorus_pair){mono,mono},0,0,0,window);
+            legacy_chorus_pair y=legacy_chorus_tick(&s->state,&s->c,(legacy_chorus_pair){mono,mono},0,0,0,window);
             a=y.a+s->c.dry*(l-mono);z=y.b+s->c.dry*(r-mono);
             g = 1.f;
             b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
@@ -318,7 +303,38 @@ static int stereo_state_process(cp100fx_chorus_instance_t *s,fx_block b)
         float l=b.left[i],r=b.right[i],a=l,z=r,g;
         if(!fx_switch_active(&s->sw))break;
         float mono=.5f*l+.5f*r;
-        legacy_chorus_pair y=hot_legacy_chorus_tick(&s->state,&s->c,(legacy_chorus_pair){mono,mono},0,0,0,window);
+        legacy_chorus_pair y=legacy_chorus_tick(&s->state,&s->c,(legacy_chorus_pair){mono,mono},0,0,0,window);
+        a=y.a+s->c.dry*(l-mono);z=y.b+s->c.dry*(r-mono);
+        g=fx_switch_tick(&s->sw);
+        b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
+    }
+    return 1;
+}
+
+
+static int stereo_state_process(cp100fx_chorus_instance_t *s,fx_block b)
+{
+    if(s->c.type==3u||s->c.type==4u)return stereo_triple_process(s,b);
+    if(!fx_valid_block(b))return -1;
+    if(!fx_switch_active(&s->sw))return 0;
+    /* The callback latches enable once per block. A settled unity
+     * ramp cannot change until the next block; keep the exact mix expression. */
+    if (s->sw.enabled && s->sw.mix == 1.f) {
+        for(unsigned i=0;i<b.frames;i++){
+            float l=b.left[i],r=b.right[i],a=l,z=r,g;
+            float mono=.5f*l+.5f*r;
+            legacy_chorus_pair y=hot_legacy_chorus_tick(&s->state,&s->c,(legacy_chorus_pair){mono,mono},window);
+            a=y.a+s->c.dry*(l-mono);z=y.b+s->c.dry*(r-mono);
+            g = 1.f;
+            b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
+        }
+        return 1;
+    }
+    for(unsigned i=0;i<b.frames;i++){
+        float l=b.left[i],r=b.right[i],a=l,z=r,g;
+        if(!fx_switch_active(&s->sw))break;
+        float mono=.5f*l+.5f*r;
+        legacy_chorus_pair y=hot_legacy_chorus_tick(&s->state,&s->c,(legacy_chorus_pair){mono,mono},window);
         a=y.a+s->c.dry*(l-mono);z=y.b+s->c.dry*(r-mono);
         g=fx_switch_tick(&s->sw);
         b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
@@ -347,7 +363,9 @@ static void mono_state_apply(cp100fx_chorus_mono_instance_t *s, const cp100fx_ch
 }
 
 
-static int mono_state_process(cp100fx_chorus_mono_instance_t *s, float *left, unsigned frames)
+/* Keep the Pass 2 call boundaries for triple-tap modes until target
+ * float32 hash parity has been re-established. */
+static int mono_triple_process(cp100fx_chorus_mono_instance_t *s, float *left, unsigned frames)
 {
     if (!left || !frames) return -1;
     if (!fx_switch_active(&s->sw)) return 0;
@@ -356,7 +374,7 @@ static int mono_state_process(cp100fx_chorus_mono_instance_t *s, float *left, un
     if (s->sw.enabled && s->sw.mix == 1.f) {
         for (unsigned i=0u;i<frames;++i) {
             float l=left[i], wet, g;
-            wet = hot_legacy_chorus_tick_mono(&s->state,&s->c,l,0,0,0,window);
+            wet = legacy_chorus_tick_mono(&s->state,&s->c,l,0,0,0,window);
             g = 1.f;
             left[i] = fx_mix(l,wet,g);
         }
@@ -365,7 +383,34 @@ static int mono_state_process(cp100fx_chorus_mono_instance_t *s, float *left, un
     for (unsigned i=0u;i<frames;++i) {
         float l=left[i], wet, g;
         if (!fx_switch_active(&s->sw)) break;
-        wet = hot_legacy_chorus_tick_mono(&s->state,&s->c,l,0,0,0,window);
+        wet = legacy_chorus_tick_mono(&s->state,&s->c,l,0,0,0,window);
+        g = fx_switch_tick(&s->sw);
+        left[i] = fx_mix(l,wet,g);
+    }
+    return 1;
+}
+
+
+static int mono_state_process(cp100fx_chorus_mono_instance_t *s, float *left, unsigned frames)
+{
+    if(s->c.type==3u||s->c.type==4u)return mono_triple_process(s,left,frames);
+    if (!left || !frames) return -1;
+    if (!fx_switch_active(&s->sw)) return 0;
+    /* The callback latches enable once per block. A settled unity
+     * ramp cannot change until the next block; keep the exact mix expression. */
+    if (s->sw.enabled && s->sw.mix == 1.f) {
+        for (unsigned i=0u;i<frames;++i) {
+            float l=left[i], wet, g;
+            wet = hot_legacy_chorus_tick_mono(&s->state,&s->c,l,window);
+            g = 1.f;
+            left[i] = fx_mix(l,wet,g);
+        }
+        return 1;
+    }
+    for (unsigned i=0u;i<frames;++i) {
+        float l=left[i], wet, g;
+        if (!fx_switch_active(&s->sw)) break;
+        wet = hot_legacy_chorus_tick_mono(&s->state,&s->c,l,window);
         g = fx_switch_tick(&s->sw);
         left[i] = fx_mix(l,wet,g);
     }

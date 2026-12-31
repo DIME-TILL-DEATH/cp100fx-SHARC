@@ -7,8 +7,21 @@
 static inline float master_hot(legacy_master_state *s,const legacy_master_controls *c,float x)
 {
     if(!c->enabled)return x;
-    for(unsigned i=0u;i<3u;++i)x=cp100fx_df2_hot(&s->band[i],&c->band[i],x);
+    x=cp100fx_df2_hot(&s->band[0],&c->band[0],x);
+    x=cp100fx_df2_hot(&s->band[1],&c->band[1],x);
+    x=cp100fx_df2_hot(&s->band[2],&c->band[2],x);
     return x;
+}
+
+/* Process paired channels at each section instead of traversing the same
+ * coefficients twice. The dry value is retained for the legacy enable law. */
+static inline void master_pair_hot(legacy_master_state *l,legacy_master_state *r,
+    const legacy_master_controls *c,float *a,float *b)
+{
+    if(!c->enabled)return;
+    cp100fx_df2_pair_hot(&l->band[0],&r->band[0],&c->band[0],a,b);
+    cp100fx_df2_pair_hot(&l->band[1],&r->band[1],&c->band[1],a,b);
+    cp100fx_df2_pair_hot(&l->band[2],&r->band[2],&c->band[2],a,b);
 }
 
 static void stereo_state_get_controls(const cp100fx_master_eq_instance_t *s, cp100fx_master_eq_controls_t *c);
@@ -16,12 +29,12 @@ static int prepare_controls(cp100fx_master_eq_controls_t *c, unsigned parameter,
 static void stereo_state_apply(cp100fx_master_eq_instance_t *s, const cp100fx_master_eq_controls_t *c);
 static void stereo_state_init(cp100fx_master_eq_instance_t *s);
 static void stereo_state_reset(cp100fx_master_eq_instance_t *s);
-static int stereo_state_process(cp100fx_master_eq_instance_t *s,fx_block b);
+static int stereo_state_process(cp100fx_master_eq_instance_t *s,const cp100fx_dsp_block_t *b,float *left,float *right);
 static void mono_state_init(cp100fx_master_eq_mono_instance_t *s);
 static void mono_state_reset(cp100fx_master_eq_mono_instance_t *s);
 static void mono_state_get_controls(const cp100fx_master_eq_mono_instance_t *s, cp100fx_master_eq_controls_t *c);
 static void mono_state_apply(cp100fx_master_eq_mono_instance_t *s, const cp100fx_master_eq_controls_t *c);
-static int mono_state_process(cp100fx_master_eq_mono_instance_t *s, float *left, unsigned frames);
+static int mono_state_process(cp100fx_master_eq_mono_instance_t *s,const float *input,float *left,unsigned frames);
 
 static void stereo_state_reset(cp100fx_master_eq_instance_t *s)
 {
@@ -56,28 +69,25 @@ static void stereo_state_apply(cp100fx_master_eq_instance_t *s, const cp100fx_ma
 }
 
 
-static int stereo_state_process(cp100fx_master_eq_instance_t *s,fx_block b)
+static int stereo_state_process(cp100fx_master_eq_instance_t *s,const cp100fx_dsp_block_t *b,float *left,float *right)
 {
-    if(!fx_valid_block(b))return -1;
+    unsigned i=0u;
     if(!fx_switch_active(&s->sw))return 0;
-    /* The callback latches enable once per block. A settled unity
-     * ramp cannot change until the next block; keep the exact mix expression. */
-    if (s->sw.enabled && s->sw.mix == 1.f) {
-        for(unsigned i=0;i<b.frames;i++){
-            float l=b.left[i],r=b.right[i],a=l,z=r,g;
-            a=master_hot(&s->state[0],&s->c,l);z=master_hot(&s->state[1],&s->c,r);
-            g = 1.f;
-            b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
+    if(s->sw.enabled&&s->sw.mix==1.f){
+        for(;i<b->frames;++i){
+            float l=b->left[i],r=b->right[i],a=l,z=r;
+            master_pair_hot(&s->state[0],&s->state[1],&s->c,&a,&z);
+            left[i]=fx_mix(l,a,1.f);right[i]=fx_mix(r,z,1.f);
         }
         return 1;
     }
-    for(unsigned i=0;i<b.frames;i++){
-        float l=b.left[i],r=b.right[i],a=l,z=r,g;
-        if(!fx_switch_active(&s->sw))break;
-        a=master_hot(&s->state[0],&s->c,l);z=master_hot(&s->state[1],&s->c,r);
-        g=fx_switch_tick(&s->sw);
-        b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
+    for(;i<b->frames&&fx_switch_active(&s->sw);++i){
+        float l=b->left[i],r=b->right[i],a=l,z=r;
+        master_pair_hot(&s->state[0],&s->state[1],&s->c,&a,&z);
+        float g=fx_switch_tick(&s->sw);
+        left[i]=fx_mix(l,a,g);right[i]=fx_mix(r,z,g);
     }
+    for(;i<b->frames;++i){left[i]=b->left[i];right[i]=b->right[i];}
     return 1;
 }
 
@@ -106,28 +116,22 @@ static void mono_state_apply(cp100fx_master_eq_mono_instance_t *s, const cp100fx
 }
 
 
-static int mono_state_process(cp100fx_master_eq_mono_instance_t *s, float *left, unsigned frames)
+static int mono_state_process(cp100fx_master_eq_mono_instance_t *s,const float *input,float *left,unsigned frames)
 {
-    if (!left || !frames) return -1;
-    if (!fx_switch_active(&s->sw)) return 0;
-    /* The callback latches enable once per block. A settled unity
-     * ramp cannot change until the next block; keep the exact mix expression. */
-    if (s->sw.enabled && s->sw.mix == 1.f) {
-        for (unsigned i=0u;i<frames;++i) {
-            float l=left[i], wet, g;
-            wet = master_hot(&s->state,&s->c,l);
-            g = 1.f;
-            left[i] = fx_mix(l,wet,g);
+    unsigned i=0u;
+    if(!fx_switch_active(&s->sw))return 0;
+    if(s->sw.enabled&&s->sw.mix==1.f){
+        for(;i<frames;++i){
+            float l=input[i],wet=master_hot(&s->state,&s->c,l);
+            left[i]=fx_mix(l,wet,1.f);
         }
         return 1;
     }
-    for (unsigned i=0u;i<frames;++i) {
-        float l=left[i], wet, g;
-        if (!fx_switch_active(&s->sw)) break;
-        wet = master_hot(&s->state,&s->c,l);
-        g = fx_switch_tick(&s->sw);
-        left[i] = fx_mix(l,wet,g);
+    for(;i<frames&&fx_switch_active(&s->sw);++i){
+        float l=input[i],wet=master_hot(&s->state,&s->c,l);
+        left[i]=fx_mix(l,wet,fx_switch_tick(&s->sw));
     }
+    for(;i<frames;++i)left[i]=input[i];
     return 1;
 }
 
@@ -218,16 +222,7 @@ static int stereo_process(void *storage, cp100fx_dsp_block_t *block)
     }
     ctx->sw.enabled = ctx->enabled;
 
-    for (i = 0u; i < block->frames; ++i) {
-        left[i] = block->left[i];
-        right[i] = block->right[i];
-
-    }
-
-    {
-        fx_block work = {left,right,block->frames};
-        result = stereo_state_process(ctx,work);
-    }
+    result = stereo_state_process(ctx,block,left,right);
 
     if (result < 0) { ctx->fault = 1u; return -1; }
     if (!result) return 0;
@@ -341,12 +336,7 @@ static int mono_process(void *storage, cp100fx_dsp_block_t *block)
     }
     ctx->sw.enabled = ctx->enabled;
 
-    for (i = 0u; i < block->frames; ++i) {
-        left[i] = block->left[i];
-
-    }
-
-    result = mono_state_process(ctx,left,block->frames);
+    result = mono_state_process(ctx,block->left,left,block->frames);
 
     if (result < 0) { ctx->fault = 1u; return -1; }
     if (!result) return 0;

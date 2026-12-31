@@ -116,6 +116,13 @@ static void test_mono(void)
             for(unsigned k=0u;k<3u;++k)mono_tick(n++,32u);
         }
     }
+    if(MODULE.type==CP100FX_FX_TYPE_CHORUS){
+        mono_set(0,64u);mono_set(1,96u);mono_set(2,64u);mono_set(3,64u);mono_set(5,20u);
+        for(unsigned type=0u;type<6u;++type){
+            mono_set(4,type);
+            for(unsigned k=0u;k<192u;++k)mono_tick(n++,32u);
+        }
+    }
     mono_set(FX_TIME_MS,200u);
     mono_set(FX_FREQUENCY_HZ,1000u);
     for(unsigned k=0u;k<160u;++k)mono_tick(n++,32u);
@@ -211,6 +218,14 @@ int main(void)
     set(FX_TIME_MS,200u);
     set(FX_FREQUENCY_HZ,1000u);
     tick(210u);
+
+    if(MODULE.type==CP100FX_FX_TYPE_CHORUS){
+        set(0,64u);set(1,96u);set(2,64u);set(3,64u);set(5,20u);
+        for(unsigned type=0u;type<6u;++type){
+            set(4,type);
+            for(unsigned k=0u;k<192u;++k)tick(2000u+type*192u+k);
+        }
+    }
 
     /* Tremolo linked mode must not lose the independent B gain when
      * returning from stereo. Exercise both switch directions mid-wave,
