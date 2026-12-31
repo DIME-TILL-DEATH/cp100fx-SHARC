@@ -38,5 +38,8 @@ typedef struct {
 } dsp_bench_report_t;
 extern volatile dsp_bench_report_t *g_dsp_bench_report;
 extern volatile unsigned int g_dsp_bench_status, g_dsp_bench_words;
+/* Independent target waveform qualification, outside timed intervals. */
+extern volatile unsigned int g_tremolo_saw_probe_status,g_tremolo_saw_probe_points;
+extern volatile float g_tremolo_saw_probe_max_abs,g_tremolo_saw_probe_max_rel;
 void cp100fx_dsp_bench_run(void);
 #endif

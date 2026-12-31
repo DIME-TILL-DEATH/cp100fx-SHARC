@@ -41,6 +41,9 @@ static const bench_case_t cases[] = {
     PAIR(DSP_BENCH_CHORUS,chorus,0), PAIR(DSP_BENCH_CHORUS,chorus,1),
     PAIR(DSP_BENCH_CHORUS,chorus,2), PAIR(DSP_BENCH_CHORUS,chorus,3),
     PAIR(DSP_BENCH_CHORUS,chorus,4), PAIR(DSP_BENCH_CHORUS,chorus,5),
+#if CP100FX_CHORUS_TRIPLE_PROBE
+    PAIR(DSP_BENCH_CHORUS,chorus_probe,6), PAIR(DSP_BENCH_CHORUS,chorus_probe,7),
+#endif
     PAIR(DSP_BENCH_FLANGER,flanger,0), PAIR(DSP_BENCH_FLANGER,flanger,1),
     PAIR(DSP_BENCH_PHASER,phaser,0), PAIR(DSP_BENCH_PHASER,phaser,1),
     PAIR(DSP_BENCH_PHASER,phaser,2), PAIR(DSP_BENCH_PHASER,phaser,3),
@@ -90,6 +93,8 @@ typedef char bench_capacity[(CASE_COUNT+2u<=DSP_BENCH_CAPACITY)?1:-1];
 
 volatile dsp_bench_report_t *g_dsp_bench_report;
 volatile unsigned int g_dsp_bench_status, g_dsp_bench_words;
+volatile unsigned int g_tremolo_saw_probe_status,g_tremolo_saw_probe_points;
+volatile float g_tremolo_saw_probe_max_abs,g_tremolo_saw_probe_max_rel;
 
 #ifdef CP100FX_DSP_BENCH_HOST
 /* Deterministic fake counter validates the harness only; never CPU timing. */
@@ -197,7 +202,7 @@ static int configure(const bench_case_t *c,void *ctx)
         return LOCAL(0u,20u)&&LOCAL(1u,28u)&&LOCAL(2u,20u)&&
             param(c,ctx,CP100FX_DSP_PARAM_FX_FREQUENCY_HZ,1000u);
     case DSP_BENCH_CHORUS:
-        return LOCAL(4u,v)&&LOCAL(0u,64u)&&LOCAL(1u,96u)&&LOCAL(2u,64u)&&LOCAL(3u,64u)&&LOCAL(5u,20u);
+        return LOCAL(4u,v>=6u?v-4u:v)&&LOCAL(0u,64u)&&LOCAL(1u,96u)&&LOCAL(2u,64u)&&LOCAL(3u,64u)&&LOCAL(5u,20u);
     case DSP_BENCH_FLANGER:
         return LOCAL(0u,64u)&&LOCAL(1u,v)&&LOCAL(2u,96u)&&LOCAL(3u,64u)&&LOCAL(4u,64u)&&LOCAL(5u,64u)&&LOCAL(6u,20u);
     case DSP_BENCH_PHASER:
@@ -483,11 +488,46 @@ done:
     g_dsp_bench_words=17u+108u*g_dsp_bench_report->rows_written;
 }
 
+#if CP100FX_TREMOLO_FAST_SAW
+/* Target libm comparison, not CPU timing. Cover every shaping value and
+ * the complete normal phase range with 257 points per exponent bin. */
+static void tremolo_saw_probe(void)
+{
+    unsigned bad=0u,points=0u,before=mode1();
+    float max_abs=0.f,max_rel=0.f;
+    g_tremolo_saw_probe_status=1u;
+    for(unsigned wire=0u;wire<=127u;++wire){
+        float m=legacy_tremolo_lfo_mod((fx_u8)wire).normalized;
+        float exponent=m<.5f?1.f-1.5f*m:1.f-1.5f*(m-.5f);
+        cp100fx_tremolo_saw_t s;
+        cp100fx_tremolo_saw_prepare(&s,exponent);
+        if(cp100fx_tremolo_saw_eval(&s,0.f)!=0.f||cp100fx_tremolo_saw_eval(&s,1.f)!=1.f)bad=1u;
+        float scale=.5f;
+        for(unsigned k=1u;k<=24u;++k,scale*=.5f){
+            for(unsigned j=0u;j<=256u;++j){
+                float x=(1.f+(float)j*(1.f/256.f))*scale;
+                float y=cp100fx_tremolo_saw_eval(&s,x),ref=powf(x,exponent);
+                float e=fabsf(y-ref),rel=e/ref;
+                if(!(y>=0.f&&y<=1.f&&e<=1e-6f&&rel<=4e-6f))bad=1u;
+                if(e>max_abs)max_abs=e;
+                if(rel>max_rel)max_rel=rel;
+                ++points;
+            }
+        }
+    }
+    g_tremolo_saw_probe_points=points;
+    g_tremolo_saw_probe_max_abs=max_abs;g_tremolo_saw_probe_max_rel=max_rel;
+    g_tremolo_saw_probe_status=bad||mode1()!=before?3u:2u;
+}
+#endif
+
 void cp100fx_dsp_bench_run(void)
 {
     dsp_bench_report_t *report;
     unsigned int i,a,b,pmctl=0u,hz=0u,budget=0u;
     g_dsp_bench_status=DSP_BENCH_RUNNING;g_dsp_bench_words=0u;
+    g_tremolo_saw_probe_status=g_tremolo_saw_probe_points=0u;
+    g_tremolo_saw_probe_max_abs=g_tremolo_saw_probe_max_rel=0.f;
     g_fira_bench_status=g_fira_bench_words=0u;g_fira_bench_report=0;
     g_dsp_bench_report=0;
 #ifdef CP100FX_DSP_BENCH_HOST
@@ -555,6 +595,9 @@ finish:
             cp100fx_fira_bench_run(budget);
 #endif
     }
+#if CP100FX_TREMOLO_FAST_SAW
+    if(report->rows_written==report->expected_rows&&mode1()==report->mode1)tremolo_saw_probe();
+#endif
     g_dsp_bench_status=report->status;
 }
 #endif

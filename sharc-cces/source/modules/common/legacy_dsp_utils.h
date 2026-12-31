@@ -87,4 +87,6 @@ void legacy_make_lfo_tables(float *sine0,float *sine1,float *sine2,float *bipola
 /* Immutable compact LUT; index wraps at 65536. */
 float legacy_lfo_bipolar(unsigned index);
 float legacy_lfo_normalized(unsigned index);
+/* Experimental three-phase lookup, one call, same immutable table. */
+void cp100fx_lfo_normalized3(unsigned index,float out[3]);
 #endif

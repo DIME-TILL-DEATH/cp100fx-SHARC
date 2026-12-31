@@ -53,6 +53,23 @@ static inline void hot_chorus_input(legacy_chorus_state *s,const legacy_chorus_c
     s->ring[s->cursor]=h;
 }
 
+#if CP100FX_CHORUS_TRIPLE_PROBE
+/* Candidate keeps float32 intermediate tap/sum boundaries explicit.
+ * Measure against restored original rows in the same target binary. */
+static inline float hot_chorus_three_taps(legacy_chorus_state *s,const legacy_chorus_controls *c)
+{
+    float lfo[3];
+    cp100fx_lfo_normalized3((unsigned)(s->phase*65535.0f),lfo);
+    volatile float a=hot_legacy_chorus_tap(s,c,lfo[0]);
+    volatile float b=hot_legacy_chorus_tap(s,c,lfo[1]);
+    volatile float sum=a+b;
+    volatile float z=hot_legacy_chorus_tap(s,c,lfo[2]);
+    sum=sum+z;
+    s->held_mod=lfo[1];
+    return .5f*sum;
+}
+#endif
+
 static inline float hot_chorus_detune(const legacy_chorus_state *s,float p,const float *win)
 {
     return hot_legacy_chorus_detune_tap(s,p,win)+
@@ -77,7 +94,11 @@ static inline legacy_chorus_pair hot_legacy_chorus_tick(legacy_chorus_state *s,c
         b=hot_legacy_chorus_tap(s,c,t);
         s->held_mod=1.0f-t;
         a=c->type==1u?b:hot_legacy_chorus_tap(s,c,s->held_mod);
-
+#if CP100FX_CHORUS_TRIPLE_PROBE
+    }else if(c->type<=4u){
+        b=hot_chorus_three_taps(s,c);
+        a=c->type==3u?b:-b;
+#endif
     }else if(c->type==5u){
         float p=s->phase,q=1.0f-p;
         b=hot_chorus_detune(s,p,win);
@@ -109,7 +130,11 @@ static inline float hot_legacy_chorus_tick_mono(legacy_chorus_state *s,const leg
         float t=chorus_triangle_hot(s->phase);
         s->held_mod=1.0f-t;
         a=hot_legacy_chorus_tap(s,c,c->type==1u?t:s->held_mod);
-
+#if CP100FX_CHORUS_TRIPLE_PROBE
+    }else if(c->type<=4u){
+        float sum=hot_chorus_three_taps(s,c);
+        a=c->type==3u?sum:-sum;
+#endif
     }else if(c->type==5u){
         a=hot_chorus_detune(s,1.0f-s->phase,win);
     }else{
@@ -314,7 +339,12 @@ static int stereo_triple_process(cp100fx_chorus_instance_t *s,fx_block b)
 
 static int stereo_state_process(cp100fx_chorus_instance_t *s,fx_block b)
 {
-    if(s->c.type==3u||s->c.type==4u)return stereo_triple_process(s,b);
+    if(s->c.type==3u||s->c.type==4u){
+#if CP100FX_CHORUS_TRIPLE_PROBE
+        if(!s->bench_triple)
+#endif
+            return stereo_triple_process(s,b);
+    }
     if(!fx_valid_block(b))return -1;
     if(!fx_switch_active(&s->sw))return 0;
     /* The callback latches enable once per block. A settled unity
@@ -393,7 +423,12 @@ static int mono_triple_process(cp100fx_chorus_mono_instance_t *s, float *left, u
 
 static int mono_state_process(cp100fx_chorus_mono_instance_t *s, float *left, unsigned frames)
 {
-    if(s->c.type==3u||s->c.type==4u)return mono_triple_process(s,left,frames);
+    if(s->c.type==3u||s->c.type==4u){
+#if CP100FX_CHORUS_TRIPLE_PROBE
+        if(!s->bench_triple)
+#endif
+            return mono_triple_process(s,left,frames);
+    }
     if (!left || !frames) return -1;
     if (!fx_switch_active(&s->sw)) return 0;
     /* The callback latches enable once per block. A settled unity
@@ -659,3 +694,26 @@ const cp100fx_dsp_ops_t cp100fx_chorus_mono = {
     mono_init, mono_reset, mono_needs_process, mono_process, mono_parameter, 0
 };
 
+
+#if CP100FX_CHORUS_TRIPLE_PROBE
+static int stereo_probe_init(void *storage)
+{
+    int ok=stereo_init(storage);
+    if(ok)((cp100fx_chorus_instance_t *)storage)->bench_triple=1u;
+    return ok;
+}
+static int mono_probe_init(void *storage)
+{
+    int ok=mono_init(storage);
+    if(ok)((cp100fx_chorus_mono_instance_t *)storage)->bench_triple=1u;
+    return ok;
+}
+const cp100fx_dsp_ops_t cp100fx_chorus_probe_stereo={
+    CP100FX_FX_TYPE_CHORUS,CP100FX_DSP_STEREO,sizeof(cp100fx_chorus_instance_t),
+    stereo_probe_init,stereo_reset,stereo_needs_process,stereo_process,stereo_parameter,0
+};
+const cp100fx_dsp_ops_t cp100fx_chorus_probe_mono={
+    CP100FX_FX_TYPE_CHORUS,CP100FX_DSP_MONO,sizeof(cp100fx_chorus_mono_instance_t),
+    mono_probe_init,mono_reset,mono_needs_process,mono_process,mono_parameter,0
+};
+#endif

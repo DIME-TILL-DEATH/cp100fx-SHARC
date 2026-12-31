@@ -266,3 +266,16 @@ float legacy_lfo_bipolar(unsigned index)
 float legacy_lfo_normalized(unsigned index)
 {return .5f*(1.f+legacy_lfo_bipolar(index));}
 
+
+/* Candidate: identical integer offsets and interpolation grouping; one
+ * call instead of three normalized LFO calls. Original functions above
+ * remain unchanged for reference/production paths. */
+void cp100fx_lfo_normalized3(unsigned index,float out[3])
+{
+    for(unsigned n=0u;n<3u;++n){
+        unsigned i=(index+n*21845u)&65535u,k=i>>LFO_SHIFT;
+        float f=(float)(i&((1u<<LFO_SHIFT)-1u))*(1.f/(float)(1u<<LFO_SHIFT));
+        float bipolar=lfo_table[k]+(lfo_table[k+1]-lfo_table[k])*f;
+        out[n]=.5f*(1.f+bipolar);
+    }
+}

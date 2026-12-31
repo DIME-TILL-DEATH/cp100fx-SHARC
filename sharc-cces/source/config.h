@@ -127,6 +127,11 @@
 #define CP100FX_TREMOLO_FAST_SAW 0
 #endif
 
+/* Extra same-run Chorus triple-tap candidate rows. Never menu variants. */
+#ifndef CP100FX_CHORUS_TRIPLE_PROBE
+#define CP100FX_CHORUS_TRIPLE_PROBE 0
+#endif
+
 /* Stereo frames (L+R pairs) per DMA half-buffer. */
 #ifndef CP100FX_AUDIO_BLOCK_FRAMES
 #define CP100FX_AUDIO_BLOCK_FRAMES 32u
