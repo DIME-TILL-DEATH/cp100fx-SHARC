@@ -123,7 +123,7 @@ Decoder reports mean_budget_pct and max_budget_pct for every phase and supports 
 
 ## Expanded target baseline — 2026-12-31 (Pass 3 compact build)
 
-Owner dump dsp-opt-stage4.dat / cp100fx_sharc_bench.map(3).xml, candidate 7d2d897, 400 MHz, 32 frames, 262144 CCLK per block. 91/91 rows; 87 unflagged, four dual-voice CPU budget failures. This is serialized TestBench with long rings in qualified SDRAM, CPU FIR reference, not production graph admission. All percentages of full DSP block budget; dense mean/peak of single voice, max for corresponding dual transition (change/release). No clipping, nonfinite, MODE1 or late-pace events. No standalone FIRA timing results yet: submitted 118-word FIRA dump is identical to CPU header/prefix (wrong magic), re-export required.
+Owner dump dsp-opt-stage4.dat / cp100fx_sharc_bench.map(3).xml, candidate 7d2d897, 400 MHz, 32 frames, 262144 CCLK per block. 91/91 rows; 87 unflagged, four dual-voice CPU budget failures. This is serialized TestBench with long rings in qualified SDRAM, CPU FIR reference, not production graph admission. All percentages of full DSP block budget; dense mean/peak of single voice, max for corresponding dual transition (change/release). No clipping, nonfinite, MODE1 or late-pace events. Corrected standalone FIRA dump subsequently passed all six cases; see [isolated FIRA measurements](design/fira-resource-manager.md).
 
 | Algorithm | Dense mean DSP % | Dense peak cycles (DSP %) | Dual peak cycles (DSP %) |
 |---|---:|---:|---:|
@@ -143,9 +143,12 @@ Hall, Room, Gated, Reverse dual variants 9,10,13,14 flagged 0x40; respectively 3
 | Spring variant | Dense mean DSP % M/S | Dense peak cycles M/S (DSP %) | All-phase peak cycles M/S (DSP %) |
 |---|---:|---:|---:|
 | Parametric | 4.278/4.349 | 11214/11400 (4.278/4.349%) | 15993/17414 (6.101/6.643%) |
-| Hybrid CPU FIR1 | 3.756/3.827 | 9846/10032 (3.756/3.827%) | 5.579/5.651% |
-| Hybrid CPU FIR1024 | 16.335/16.406 | 42822/43008 (16.335/16.406%) | 18.158/18.231% |
-| Hybrid CPU FIR1536 | 22.585/22.656 | 59206/59392 (22.585/22.656%) | 24.408/24.951% |
+| Hybrid CPU FIR1 | 3.756/3.827 | 9846/10032 (3.756/3.827%) | 14625/14815 (5.579/5.651%) |
+| Hybrid CPU FIR1024 | 16.335/16.406 | 42822/43008 (16.335/16.406%) | 47601/47791 (18.158/18.231%) |
+| Hybrid CPU FIR1536 | 22.585/22.656 | 59206/59392 (22.585/22.656%) | 63985/65407 (24.408/24.951%) |
 | Hybrid CPU FIR2048 | 28.835/28.906 | 75590/75776 (28.835/28.906%) | 80369/80559 (30.658/30.731%) |
 
 FIR1536 minus FIR1 dense peak 49360 CCLK per block (18.829 percentage points), exact slope matching previous standalone benchmark. 1536 stereo natural release 2542 calls within 20000-block window; peak 24.951%, whole-window mean 2.946% (includes idle time). Parametric stereo natural release 2542 calls, peak 6.643%, whole-window mean 0.620%. Spring steady Parametric fits ~5% target, transition peaks above; preserve accepted math. Hybrid FIRA target roughly FIR1 CPU proxy plus scheduling/reconstruction overhead, not measured. Current CPU all-phase measurements differ from older standalone fixture/phase setup; do not claim regression without matched test.
+
+
+Owner clarification (2026-12-31): always include the new Parametric Spring and Hybrid Spring in reverb comparison reports, with measured mean and peak CPU % (mono/stereo separately), and explicitly label the accepted Spring math as reference/no further algorithm optimization. Hybrid FIR offload through FIRA remains a resource/pipeline integration task, not a rewrite of the accepted Spring algorithm; distinguish measured CPU FIR reference from estimated or measured accelerated results. If program code space becomes insufficient, first exclude reverb cases and their implementation from the active target benchmark, not merely skip runtime execution; retain host regressions and source. Keep all other effects including Delay, compact FX and fixed NAM/IR/Gate; retain the standalone ER module unless a further space constraint requires review. Use historical measured Spring and other Reverb results with source/build/fixture attribution while excluded. Do not displace NAM SRAM or drop compact optimization coverage to keep reverb cases. Existing 91-case build fits, but SW16 free is only 1956 short words; prepare a compact/Delay-only benchmark profile as needed for the next source-changing pass. Keep original case keys stable and report actual word count. Return to reverb after the compact optimization phase if excluded.

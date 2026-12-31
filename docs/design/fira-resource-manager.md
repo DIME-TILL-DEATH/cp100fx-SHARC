@@ -44,3 +44,19 @@ Spatial memory v1: `memory/spatial_memory.{c,h}` is a thin foreground lease wrap
 After the last IR row retires without faults, TestBench runs a separate stopped-audio accelerator diagnostic. Six cases, 272 windows each: FIR64x32, FIR1536x16, FIR2048x16, FIR4096x32, two FIR64x32 jobs, IR4096x32 + FIR1536x16. Existing fixed IR backing is reused only after OFF/no in-flight/no handle; remaining aligned coefficient/history/output windows come from the SRAM FX pool. Sparse exact dyadic convolution checked at every output, including wrap. No audio ISR, NAM or SPORT traffic; no wait in production code. The stand deliberately polls a bounded software FIFO to completion, and reports elapsed CCLK including polling/dispatch overhead, max submit/poll call ticks, first/total completion, over-period windows, numerical mismatches, faults. This is measured isolated service latency, NOT accelerator PCLK occupancy or CPU audio load, NOT a qualified multi-client audio schedule. Fault/timeout quarantines affected DMA extents and stops this probe.
 
 When g_dsp_bench_status is 2 or 3, suspend and export the main report as before (Count 9845 for 91 complete rows), plus g_fira_bench_report pointer, Count g_fira_bench_words (118 for six rows), Stride 1, DM hex32. g_fira_bench_status: 0 not run (IR/MODE1/incomplete main report), 1 running, 2 passed, 3 diagnostic failure, 4 setup failure. Main status remains independent of the FIRA probe. Decode with python tools/decode_fira_bench.py fira.txt --csv fira.csv. Inspect elapsed period percentage separately from submit/poll CPU callback percentages; future hardware TCB/interrupt scheduling under contention still needs qualification. Keep actual MAP and exact source SHA with both dumps. No runtime shared schedule enabled.
+
+
+## Target FIRA qualification, isolated stopped-audio probe
+
+Owner corrected dump `fira-opt-stage1(1).dat` has exactly 118 32-bit words (10 header + 6 × 18 row words), magic 0x46495231, version 1, status 2, rows 6/6, clock_kind 1, budget 262144 CCLK, failed_rows 0. Supersedes the incorrect first export. All six cases completed 272 blocks each (1632 total), zero mismatches, flags, deadline overruns, and maximum absolute error bits zero for the sparse dyadic fixtures. These are elapsed CCLK including dispatch and polling, not CPU utilization or measured accelerator PCLK counters.
+
+| FIR geometry | Mean CCLK | Peak CCLK | Mean / peak period % | Submit peak CCLK | Poll-call peak CCLK | Max polls |
+|---|---:|---:|---:|---:|---:|---:|
+| 64 × 32 | 2538.007 | 2539 | 0.968173 / 0.968552 | 382 | 365 | 9 |
+| 1536 × 16 | 25570.004 | 25571 | 9.754182 / 9.754562 | 382 | 365 | 115 |
+| 2048 × 16 | 33804.004 | 33805 | 12.895204 / 12.895584 | 382 | 365 | 153 |
+| 4096 × 32 | 99768.007 | 99769 | 38.058474 / 38.058853 | 382 | 365 | 472 |
+| 64 × 32 + 64 × 32 | 4675.007 | 4676 | 1.783374 / 1.783752 | 598 | 495 | 16 |
+| 4096 × 32 + 1536 × 16 | 125145.004 | 125146 | 47.739030 / 47.739410 | 598 | 495 | 579 |
+
+Single submit/poll max = 0.146/0.139% of CPU block budget; paired submission (both jobs combined)/max poll call = 0.228/0.189%. Do not sum those callback maxima as measured total CPU load or treat hundreds of probe polling calls as production scheduling. Pair leaves 136998 CCLK in a full period, but actual available deadline window depends on NAM, graph ordering and DMA launch/consume. No SPORT/NAM contention tested. Exclusive production manager unchanged. Qualified only isolated FIFO completion and sparse exact convolution; realistic dense coefficients, concurrent audio scheduling, DMA admission and wet latency alignment remain pending.
