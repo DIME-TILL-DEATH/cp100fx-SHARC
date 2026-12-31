@@ -22,6 +22,7 @@ extern const cp100fx_dsp_ops_t cp100fx_chorus_stereo;
 extern const cp100fx_dsp_ops_t cp100fx_chorus_mono;
 #if CP100FX_CHORUS_TRIPLE_PROBE
 extern const cp100fx_dsp_ops_t cp100fx_chorus_probe_mono,cp100fx_chorus_probe_stereo;
+extern const cp100fx_dsp_ops_t cp100fx_chorus_block_mono,cp100fx_chorus_block_stereo;
 #endif
 
 #endif

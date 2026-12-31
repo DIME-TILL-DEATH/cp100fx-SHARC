@@ -14,9 +14,19 @@
 #else
 #define SAW_PTR(s) ((const cp100fx_tremolo_saw_t *)0)
 #endif
-static inline float hot_legacy_tremolo_sine(float p,float shape,const float *bipolar)
+#if CP100FX_TREMOLO_SINE_PROBE
+#define FAST_SINE(s) ((s)->fast_sine)
+#else
+#define FAST_SINE(s) 0u
+#endif
+static inline float hot_legacy_tremolo_sine(float p,float shape,const float *bipolar,unsigned fast)
 {
     unsigned index=(unsigned)(65535.0f*p);
+#if CP100FX_TREMOLO_SINE_PROBE
+    if(fast&&!bipolar)return cp100fx_tremolo_sine_fast(index,shape);
+#else
+    (void)fast;
+#endif
     float v=bipolar?bipolar[index]:legacy_lfo_bipolar(index);
     return .5f*(1.0f+(1.0f+shape)*(v/(shape+fabsf(v))));
 }
@@ -45,14 +55,14 @@ static inline float hot_saw_wave(float p,float m,float exponent,const cp100fx_tr
 #endif
 }
 
-static inline void hot_legacy_tremolo_tick(legacy_tremolo_state *s,const float *bipolar,const cp100fx_tremolo_saw_t *saw)
+static inline void hot_legacy_tremolo_tick(legacy_tremolo_state *s,const float *bipolar,const cp100fx_tremolo_saw_t *saw,unsigned fast)
 {
     s->phase+=s->step;if(s->phase>1)s->phase=0;
     s->phase_b=s->phase+.5f;if(s->phase_b>1)s->phase_b-=1;
     float p=s->phase,q=s->phase_b;
     if(s->type==0){
-        s->wave.a=hot_legacy_tremolo_sine(p,s->mod.shaping,bipolar);
-        s->wave.b=s->stereo?hot_legacy_tremolo_sine(q,s->mod.shaping,bipolar):s->wave.a;
+        s->wave.a=hot_legacy_tremolo_sine(p,s->mod.shaping,bipolar,fast);
+        s->wave.b=s->stereo?hot_legacy_tremolo_sine(q,s->mod.shaping,bipolar,fast):s->wave.a;
     }else if(s->type==1){
         s->wave.a=p>=s->mod.threshold;s->wave.b=s->stereo?(q>=s->mod.threshold):s->wave.a;
     }else{
@@ -68,20 +78,20 @@ static inline void hot_legacy_tremolo_tick(legacy_tremolo_state *s,const float *
     s->gain.b=hot_legacy_tremolo_smooth(s->gain.b,s->target.b);
 }
 
-static inline legacy_tremolo_pair hot_legacy_tremolo_process(legacy_tremolo_state *s,legacy_tremolo_pair in,const float *bipolar,const cp100fx_tremolo_saw_t *saw)
+static inline legacy_tremolo_pair hot_legacy_tremolo_process(legacy_tremolo_state *s,legacy_tremolo_pair in,const float *bipolar,const cp100fx_tremolo_saw_t *saw,unsigned fast)
 {
-    if(s->enabled)hot_legacy_tremolo_tick(s,bipolar,saw);
+    if(s->enabled)hot_legacy_tremolo_tick(s,bipolar,saw,fast);
     else s->gain=(legacy_tremolo_pair){1,1};
     return (legacy_tremolo_pair){in.a*s->gain.a,in.b*s->gain.b};
 }
 
 static inline float hot_legacy_tremolo_tick_mono(float *phase,float *gain,float step,float depth,
-    legacy_tremolo_modulation mod,unsigned type,float in,const float *bipolar,const cp100fx_tremolo_saw_t *saw)
+    legacy_tremolo_modulation mod,unsigned type,float in,const float *bipolar,const cp100fx_tremolo_saw_t *saw,unsigned fast)
 {
     float p=*phase+step, wave;
     if(p>1)p=0;
     *phase=p;
-    if(type==0)wave=hot_legacy_tremolo_sine(p,mod.shaping,bipolar);
+    if(type==0)wave=hot_legacy_tremolo_sine(p,mod.shaping,bipolar,fast);
     else if(type==1)wave=p>=mod.threshold;
     else wave=hot_saw_wave(p,mod.normalized,hot_saw_exponent(mod.normalized),saw);
     *gain=hot_legacy_tremolo_smooth(*gain,1.5f-depth*wave);
@@ -198,7 +208,7 @@ static int stereo_state_process(cp100fx_tremolo_instance_t *s,fx_block b)
     if (s->sw.enabled && s->sw.mix == 1.f) {
         for(unsigned i=0;i<b.frames;i++){
             float l=b.left[i],r=b.right[i],a=l,z=r,g;
-            legacy_tremolo_pair y=hot_legacy_tremolo_process(&s->state,(legacy_tremolo_pair){l,r},0,SAW_PTR(s));a=y.a;z=y.b;
+            legacy_tremolo_pair y=hot_legacy_tremolo_process(&s->state,(legacy_tremolo_pair){l,r},0,SAW_PTR(s),FAST_SINE(s));a=y.a;z=y.b;
             g = 1.f;
             b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
         }
@@ -207,7 +217,7 @@ static int stereo_state_process(cp100fx_tremolo_instance_t *s,fx_block b)
     for(unsigned i=0;i<b.frames;i++){
         float l=b.left[i],r=b.right[i],a=l,z=r,g;
         if(!fx_switch_active(&s->sw))break;
-        legacy_tremolo_pair y=hot_legacy_tremolo_process(&s->state,(legacy_tremolo_pair){l,r},0,SAW_PTR(s));a=y.a;z=y.b;
+        legacy_tremolo_pair y=hot_legacy_tremolo_process(&s->state,(legacy_tremolo_pair){l,r},0,SAW_PTR(s),FAST_SINE(s));a=y.a;z=y.b;
         g=fx_switch_tick(&s->sw);
         b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
     }
@@ -248,7 +258,7 @@ static int mono_state_process(cp100fx_tremolo_mono_instance_t *s, float *left, u
     if (s->sw.enabled && s->sw.mix == 1.f) {
         for (unsigned i=0u;i<frames;++i) {
             float l=left[i], wet, g;
-            wet = hot_legacy_tremolo_tick_mono(&s->phase,&s->gain,s->c.step,s->c.depth,s->c.mod,s->c.type,l,0,SAW_PTR(&s->c));
+            wet = hot_legacy_tremolo_tick_mono(&s->phase,&s->gain,s->c.step,s->c.depth,s->c.mod,s->c.type,l,0,SAW_PTR(&s->c),FAST_SINE(s));
             g = 1.f;
             left[i] = fx_mix(l,wet,g);
         }
@@ -257,7 +267,7 @@ static int mono_state_process(cp100fx_tremolo_mono_instance_t *s, float *left, u
     for (unsigned i=0u;i<frames;++i) {
         float l=left[i], wet, g;
         if (!fx_switch_active(&s->sw)) break;
-        wet = hot_legacy_tremolo_tick_mono(&s->phase,&s->gain,s->c.step,s->c.depth,s->c.mod,s->c.type,l,0,SAW_PTR(&s->c));
+        wet = hot_legacy_tremolo_tick_mono(&s->phase,&s->gain,s->c.step,s->c.depth,s->c.mod,s->c.type,l,0,SAW_PTR(&s->c),FAST_SINE(s));
         g = fx_switch_tick(&s->sw);
         left[i] = fx_mix(l,wet,g);
     }
@@ -506,3 +516,26 @@ const cp100fx_dsp_ops_t cp100fx_tremolo_mono = {
     mono_init, mono_reset, mono_needs_process, mono_process, mono_parameter, 0
 };
 
+
+#if CP100FX_TREMOLO_SINE_PROBE
+static int stereo_sine_probe_init(void *storage)
+{
+    int ok=stereo_init(storage);
+    if(ok)((cp100fx_tremolo_instance_t *)storage)->fast_sine=1u;
+    return ok;
+}
+static int mono_sine_probe_init(void *storage)
+{
+    int ok=mono_init(storage);
+    if(ok)((cp100fx_tremolo_mono_instance_t *)storage)->fast_sine=1u;
+    return ok;
+}
+const cp100fx_dsp_ops_t cp100fx_tremolo_sine_probe_stereo={
+    CP100FX_FX_TYPE_TREMOLO,CP100FX_DSP_STEREO,sizeof(cp100fx_tremolo_instance_t),
+    stereo_sine_probe_init,stereo_reset,stereo_needs_process,stereo_process,stereo_parameter,0
+};
+const cp100fx_dsp_ops_t cp100fx_tremolo_sine_probe_mono={
+    CP100FX_FX_TYPE_TREMOLO,CP100FX_DSP_MONO,sizeof(cp100fx_tremolo_mono_instance_t),
+    mono_sine_probe_init,mono_reset,mono_needs_process,mono_process,mono_parameter,0
+};
+#endif

@@ -6,6 +6,7 @@
 #include "legacy_tremolo.h"
 #include "../../config.h"
 #include "tremolo_saw.h"
+#include "tremolo_sine.h"
 
 /* Native DSP context: algorithm state and foreground/ISR publication. */
 typedef struct {
@@ -25,14 +26,23 @@ typedef struct {fx_switch sw;legacy_tremolo_state state;unsigned rate;
     volatile cp100fx_tremolo_controls_t snapshots[2];
     volatile unsigned int generation, enabled, initialized, fault;
     unsigned int applied;
+#if CP100FX_TREMOLO_SINE_PROBE
+    unsigned int fast_sine;
+#endif
 } cp100fx_tremolo_instance_t;
 typedef struct {fx_switch sw; float phase, gain; cp100fx_tremolo_controls_t c;
     volatile cp100fx_tremolo_controls_t snapshots[2];
     volatile unsigned int generation, enabled, initialized, fault;
     unsigned int applied;
+#if CP100FX_TREMOLO_SINE_PROBE
+    unsigned int fast_sine;
+#endif
 } cp100fx_tremolo_mono_instance_t;
 
 extern const cp100fx_dsp_ops_t cp100fx_tremolo_stereo;
 extern const cp100fx_dsp_ops_t cp100fx_tremolo_mono;
+#if CP100FX_TREMOLO_SINE_PROBE
+extern const cp100fx_dsp_ops_t cp100fx_tremolo_sine_probe_mono,cp100fx_tremolo_sine_probe_stereo;
+#endif
 
 #endif

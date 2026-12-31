@@ -126,7 +126,7 @@ void legacy_make_lfo_tables(float *sine0,float *sine1,float *sine2,float *bipola
 #define LFO_BITS 10u
 #define LFO_SIZE (1u<<LFO_BITS)
 #define LFO_SHIFT (16u-LFO_BITS)
-static const float lfo_table[LFO_SIZE+1u]={
+const float cp100fx_lfo_table[LFO_SIZE+1u]={
     0.000000000e+0f, 6.135978270e-3f, 1.227172557e-2f, 1.840701140e-2f, 2.454160340e-2f, 3.067527153e-2f, 3.680778667e-2f, 4.293891415e-2f,
     4.906842485e-2f, 5.519608408e-2f, 6.132167205e-2f, 6.744495034e-2f, 7.356568426e-2f, 7.968365401e-2f, 8.579862118e-2f, 9.191036224e-2f,
     9.801863134e-2f, 1.041232198e-1f, 1.102238819e-1f, 1.163204014e-1f, 1.224125400e-1f, 1.285000741e-1f, 1.345827579e-1f, 1.406603754e-1f,
@@ -261,7 +261,7 @@ float legacy_lfo_bipolar(unsigned index)
 {
     unsigned i=index&65535u,k=i>>LFO_SHIFT;
     float f=(float)(i&((1u<<LFO_SHIFT)-1u))*(1.f/(float)(1u<<LFO_SHIFT));
-    return lfo_table[k]+(lfo_table[k+1]-lfo_table[k])*f;
+    return cp100fx_lfo_table[k]+(cp100fx_lfo_table[k+1]-cp100fx_lfo_table[k])*f;
 }
 float legacy_lfo_normalized(unsigned index)
 {return .5f*(1.f+legacy_lfo_bipolar(index));}
@@ -275,7 +275,7 @@ void cp100fx_lfo_normalized3(unsigned index,float out[3])
     for(unsigned n=0u;n<3u;++n){
         unsigned i=(index+n*21845u)&65535u,k=i>>LFO_SHIFT;
         float f=(float)(i&((1u<<LFO_SHIFT)-1u))*(1.f/(float)(1u<<LFO_SHIFT));
-        float bipolar=lfo_table[k]+(lfo_table[k+1]-lfo_table[k])*f;
+        float bipolar=cp100fx_lfo_table[k]+(cp100fx_lfo_table[k+1]-cp100fx_lfo_table[k])*f;
         out[n]=.5f*(1.f+bipolar);
     }
 }

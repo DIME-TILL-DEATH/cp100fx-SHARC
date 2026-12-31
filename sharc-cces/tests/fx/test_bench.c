@@ -11,7 +11,7 @@ int main(void)
     r=g_dsp_bench_report;
     assert(r&&g_dsp_bench_status==DSP_BENCH_DONE&&r->status==DSP_BENCH_DONE);
     assert(r->magic==DSP_BENCH_MAGIC&&r->clock_kind==0u&&r->rows_written==r->expected_rows);
-    assert(r->rows_written==((CP100FX_DSP_BENCH_REVERB?89u:65u)+(CP100FX_CHORUS_TRIPLE_PROBE?4u:0u)+(CP100FX_EQ_ASM_PROBE?6u:0u))&&g_dsp_bench_words==17u+108u*r->rows_written);
+    assert(r->rows_written==((CP100FX_DSP_BENCH_REVERB?89u:65u)+(CP100FX_CHORUS_TRIPLE_PROBE?8u:0u)+(CP100FX_EQ_ASM_PROBE?6u:0u)+(CP100FX_TREMOLO_SINE_PROBE?3u:0u))&&g_dsp_bench_words==17u+108u*r->rows_written);
     for(i=0;i<r->rows_written;++i){
         const volatile dsp_bench_row_t *row=&r->rows[i];
         assert(!row->flags&&row->state_words);
@@ -37,7 +37,7 @@ int main(void)
         if(candidate->module!=DSP_BENCH_CHORUS||candidate->variant<6u)continue;
         for(unsigned j=0u;j<r->rows_written;++j){
             const volatile dsp_bench_row_t *ref=&r->rows[j];
-            if(ref->module!=DSP_BENCH_CHORUS||ref->variant!=candidate->variant-4u||ref->channels!=candidate->channels)continue;
+            if(ref->module!=DSP_BENCH_CHORUS||ref->variant!=(candidate->variant>=8u?candidate->variant-6u:candidate->variant-4u)||ref->channels!=candidate->channels)continue;
             for(p=0u;p<DSP_BENCH_PHASES;++p){
                 assert(ref->phase[p].hash==candidate->phase[p].hash);
                 assert(ref->phase[p].peak_bits==candidate->phase[p].peak_bits);
@@ -46,8 +46,8 @@ int main(void)
             ++matched;
         }
     }
-    assert(matched==4u);
-    puts("Chorus triple candidate: all 24 same-run host phase hashes/peaks PASS");
+    assert(matched==8u);
+    puts("Chorus triple candidate: all 48 same-run host phase hashes/peaks PASS");
 #endif
 #if CP100FX_EQ_ASM_PROBE
     unsigned eq_matched=0u;
@@ -74,6 +74,11 @@ int main(void)
            g_tremolo_saw_probe_points,(double)g_tremolo_saw_probe_max_abs,(double)g_tremolo_saw_probe_max_rel);
 #else
     assert(g_tremolo_saw_probe_status==0u);
+#endif
+#if CP100FX_TREMOLO_SINE_PROBE
+    assert(g_tremolo_sine_probe_status==2u&&g_tremolo_sine_probe_points==1048704u);
+    printf("Tremolo Sine waveform: %u points, max abs %.9g PASS\n",
+           g_tremolo_sine_probe_points,(double)g_tremolo_sine_probe_max_abs);
 #endif
     printf("DSP Bench: %u cases, all phases and report layout PASS (fake clock, not target timing)\n",(unsigned)r->rows_written);
     {

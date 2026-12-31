@@ -68,6 +68,32 @@ static inline float hot_chorus_three_taps(legacy_chorus_state *s,const legacy_ch
     s->held_mod=lfo[1];
     return .5f*sum;
 }
+/* Block-specialized triple path, all tap interpolation and sum grouping
+ * retained. Keep explicit float32 LFO/tap/sum boundaries as in variant 6/7.
+ * The base is common to all heads; only the fractional offset varies. */
+static inline float triple_tap_base(const float *ring,unsigned base,float width,float lfo)
+{
+    float off=lfo*width;
+    unsigned n=(unsigned)off,i=(base+n)&2047u;
+    float frac=off-(float)n;
+    return ring[i]*(1.f-frac)+ring[(i+1u)&2047u]*frac;
+}
+static inline float triple_block_sample(legacy_chorus_state *s,const legacy_chorus_controls *c,float in)
+{
+    float h=cp100fx_first_order_hot(&s->hp,&c->hp,in);
+    s->phase+=c->step;if(s->phase>1.f)s->phase=0.f;
+    s->ring[s->cursor]=h;
+    unsigned index=(unsigned)(s->phase*65535.0f),base=s->cursor+c->delay;
+    volatile float l0=cp100fx_lfo_normalized_hot(index);
+    volatile float l1=cp100fx_lfo_normalized_hot(index+21845u);
+    volatile float l2=cp100fx_lfo_normalized_hot(index+43690u);
+    volatile float a=triple_tap_base(s->ring,base,c->width,l0);
+    volatile float b=triple_tap_base(s->ring,base,c->width,l1);
+    volatile float sum=a+b;
+    volatile float z=triple_tap_base(s->ring,base,c->width,l2);
+    sum=sum+z;s->held_mod=l1;
+    return .5f*sum;
+}
 #endif
 
 static inline float hot_chorus_detune(const legacy_chorus_state *s,float p,const float *win)
@@ -337,10 +363,36 @@ static int stereo_triple_process(cp100fx_chorus_instance_t *s,fx_block b)
 }
 
 
+#if CP100FX_CHORUS_TRIPLE_PROBE
+static int stereo_triple_block(cp100fx_chorus_instance_t *s,fx_block b)
+{
+    if(!fx_valid_block(b))return -1;
+    if(!fx_switch_active(&s->sw))return 0;
+    const int invert=s->c.type==4u,enabled=s->c.enabled;
+    const int unity=s->sw.enabled&&s->sw.mix==1.f;
+    for(unsigned i=0u;i<b.frames;++i){
+        if(!unity&&!fx_switch_active(&s->sw))break;
+        float l=b.left[i],r=b.right[i],mono=.5f*l+.5f*r;
+        float wet=triple_block_sample(&s->state,&s->c,mono);
+        float a=mono,z=mono;
+        if(enabled){
+            float dry=mono*s->c.dry;
+            a=dry+((invert?-wet:wet)*s->c.wet)*s->state.ramp;
+            z=dry+(wet*s->c.wet)*s->state.ramp;
+        }
+        hot_chorus_advance(&s->state,&s->c);
+        a=a+s->c.dry*(l-mono);z=z+s->c.dry*(r-mono);
+        float g=unity?1.f:fx_switch_tick(&s->sw);
+        b.left[i]=fx_mix(l,a,g);b.right[i]=fx_mix(r,z,g);
+    }
+    return 1;
+}
+#endif
 static int stereo_state_process(cp100fx_chorus_instance_t *s,fx_block b)
 {
     if(s->c.type==3u||s->c.type==4u){
 #if CP100FX_CHORUS_TRIPLE_PROBE
+        if(s->bench_triple==2u)return stereo_triple_block(s,b);
         if(!s->bench_triple)
 #endif
             return stereo_triple_process(s,b);
@@ -421,10 +473,28 @@ static int mono_triple_process(cp100fx_chorus_mono_instance_t *s, float *left, u
 }
 
 
+#if CP100FX_CHORUS_TRIPLE_PROBE
+static int mono_triple_block(cp100fx_chorus_mono_instance_t *s,float *left,unsigned frames)
+{
+    if(!left||!frames)return -1;
+    if(!fx_switch_active(&s->sw))return 0;
+    const int invert=s->c.type==4u,enabled=s->c.enabled;
+    const int unity=s->sw.enabled&&s->sw.mix==1.f;
+    for(unsigned i=0u;i<frames;++i){
+        if(!unity&&!fx_switch_active(&s->sw))break;
+        float l=left[i],wet=triple_block_sample(&s->state,&s->c,l);
+        float y=enabled?l*s->c.dry+((invert?-wet:wet)*s->c.wet)*s->state.ramp:l;
+        hot_chorus_advance(&s->state,&s->c);
+        left[i]=fx_mix(l,y,unity?1.f:fx_switch_tick(&s->sw));
+    }
+    return 1;
+}
+#endif
 static int mono_state_process(cp100fx_chorus_mono_instance_t *s, float *left, unsigned frames)
 {
     if(s->c.type==3u||s->c.type==4u){
 #if CP100FX_CHORUS_TRIPLE_PROBE
+        if(s->bench_triple==2u)return mono_triple_block(s,left,frames);
         if(!s->bench_triple)
 #endif
             return mono_triple_process(s,left,frames);
@@ -708,6 +778,26 @@ static int mono_probe_init(void *storage)
     if(ok)((cp100fx_chorus_mono_instance_t *)storage)->bench_triple=1u;
     return ok;
 }
+static int stereo_block_init(void *storage)
+{
+    int ok=stereo_init(storage);
+    if(ok)((cp100fx_chorus_instance_t *)storage)->bench_triple=2u;
+    return ok;
+}
+static int mono_block_init(void *storage)
+{
+    int ok=mono_init(storage);
+    if(ok)((cp100fx_chorus_mono_instance_t *)storage)->bench_triple=2u;
+    return ok;
+}
+const cp100fx_dsp_ops_t cp100fx_chorus_block_stereo={
+    CP100FX_FX_TYPE_CHORUS,CP100FX_DSP_STEREO,sizeof(cp100fx_chorus_instance_t),
+    stereo_block_init,stereo_reset,stereo_needs_process,stereo_process,stereo_parameter,0
+};
+const cp100fx_dsp_ops_t cp100fx_chorus_block_mono={
+    CP100FX_FX_TYPE_CHORUS,CP100FX_DSP_MONO,sizeof(cp100fx_chorus_mono_instance_t),
+    mono_block_init,mono_reset,mono_needs_process,mono_process,mono_parameter,0
+};
 const cp100fx_dsp_ops_t cp100fx_chorus_probe_stereo={
     CP100FX_FX_TYPE_CHORUS,CP100FX_DSP_STEREO,sizeof(cp100fx_chorus_instance_t),
     stereo_probe_init,stereo_reset,stereo_needs_process,stereo_process,stereo_parameter,0

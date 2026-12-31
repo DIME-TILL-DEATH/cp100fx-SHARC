@@ -86,6 +86,17 @@ float legacy_mod_hpf_argument(fx_u8 v);
 void legacy_make_lfo_tables(float *sine0,float *sine1,float *sine2,float *bipolar);
 /* Immutable compact LUT; index wraps at 65536. */
 float legacy_lfo_bipolar(unsigned index);
+/* Shared immutable table, no extra allocation. Explicitly preserve the
+ * reference interpolation order when specializing a complete hot path. */
+extern const float cp100fx_lfo_table[1025];
+static inline float cp100fx_lfo_bipolar_hot(unsigned index)
+{
+    unsigned i=index&65535u,k=i>>6;
+    float f=(float)(i&63u)*(1.f/64.f);
+    return cp100fx_lfo_table[k]+(cp100fx_lfo_table[k+1u]-cp100fx_lfo_table[k])*f;
+}
+static inline float cp100fx_lfo_normalized_hot(unsigned index)
+{return .5f*(1.f+cp100fx_lfo_bipolar_hot(index));}
 float legacy_lfo_normalized(unsigned index);
 /* Experimental three-phase lookup, one call, same immutable table. */
 void cp100fx_lfo_normalized3(unsigned index,float out[3]);

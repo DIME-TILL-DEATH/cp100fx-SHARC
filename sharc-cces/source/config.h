@@ -127,6 +127,11 @@
 #define CP100FX_TREMOLO_FAST_SAW 0
 #endif
 
+/* Same-run Sine candidate; default production stays exact. */
+#ifndef CP100FX_TREMOLO_SINE_PROBE
+#define CP100FX_TREMOLO_SINE_PROBE 0
+#endif
+
 /* Extra same-run Chorus triple-tap candidate rows. Never menu variants. */
 #ifndef CP100FX_CHORUS_TRIPLE_PROBE
 #define CP100FX_CHORUS_TRIPLE_PROBE 0

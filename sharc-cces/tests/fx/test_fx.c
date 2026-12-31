@@ -12,7 +12,11 @@
 #define STR(x) STR0(x)
 #define TYPE CAT(fx_,FX_TEST_NAME)
 #define API(suffix) CAT(TYPE,suffix)
-#if defined(FX_TEST_EQ_DIRECT)
+#if defined(FX_TEST_CHORUS_BLOCK)
+#define MODULE cp100fx_chorus_block_stereo
+#elif defined(FX_TEST_TREMOLO_SINE)
+#define MODULE cp100fx_tremolo_sine_probe_stereo
+#elif defined(FX_TEST_EQ_DIRECT)
 #define MODULE CAT(CAT(cp100fx_,FX_TEST_NAME),_asm_direct_stereo)
 #elif defined(FX_TEST_EQ_ASM)
 #define MODULE CAT(CAT(cp100fx_,FX_TEST_NAME),_asm_probe_stereo)
@@ -84,7 +88,11 @@ static void tick_frames(unsigned n,unsigned frames)
 
 static void tick(unsigned n){tick_frames(n,32u);}
 
-#ifdef FX_TEST_EQ_ASM
+#if defined(FX_TEST_CHORUS_BLOCK)
+#define MONO_MODULE cp100fx_chorus_block_mono
+#elif defined(FX_TEST_TREMOLO_SINE)
+#define MONO_MODULE cp100fx_tremolo_sine_probe_mono
+#elif defined(FX_TEST_EQ_ASM)
 #define MONO_MODULE CAT(CAT(cp100fx_,FX_TEST_NAME),_asm_probe_mono)
 #else
 #define MONO_MODULE CAT(CAT(cp100fx_,FX_TEST_NAME),_mono)
