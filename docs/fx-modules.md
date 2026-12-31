@@ -84,3 +84,7 @@ Native Flanger/Phaser/Resonance Filter per-sample inline kernels preserve origin
 ### Optimization pass 3 (candidate)
 
 Inline Chorus/Tremolo/Compressor exact scalar paths. Linked Tremolo skips the unused B waveform while preserving separate gain smoothing; ER skips only settled enabled tail ramps. No context or topology change, no explicit SIMD or approximation. See [Pass 2 report and Pass 3 acceptance](dsp-testbench-pass2.md). Host and target verification pending.
+
+### Owner performance criteria
+
+See [per-effect CPU targets](dsp-effect-cpu-targets.md). Modulation ≤2%, EQ ~1%, reverb ~5%, with continued clean optimizations below target; the objective is individual effect efficiency. No all-effects-simultaneous A2-Full requirement. Keep separate mono/stereo measurements and transition maxima; actual supported chain admission is a separate task.

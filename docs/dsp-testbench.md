@@ -60,3 +60,7 @@ Host `make -C sharc-cces/tests/fx test`, word-test and sanitize include the comp
 ## Measured baseline and optimization iterations
 
 [Baseline 0](dsp-testbench-baseline0.md), [Pass 1](dsp-testbench-pass1.md) and [Pass 2 hardware results / Pass 3 candidate](dsp-testbench-pass2.md) record the first three successful owner hardware runs and optimization scope. Keep the report version, 65 cases and 7037 words unchanged for comparison. Compare phase hashes as well as mean/peak timing; any changed hash needs a numerical investigation before acceptance. No combined ISR claim.
+
+## Individual effect performance criteria
+
+Follow the [owner CPU targets](dsp-effect-cpu-targets.md): modulation ≤2%, EQ ~1%, reverb ~5% per instance, not a sum of all effects in A2-Full. Report mono/stereo peak as percent of the report's budget, steady and transition peaks separately, and remaining margin to each target. Continue clean optimizations even below target. No report schema change is required. Combined ISR admission for supported configurations remains a separate qualification.
