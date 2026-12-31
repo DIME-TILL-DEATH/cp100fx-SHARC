@@ -60,6 +60,7 @@ static const bench_case_t cases[] = {
     STEREO(DSP_BENCH_ER,early_reflections,2),
     STEREO(DSP_BENCH_DELAY,bench_delay,0),
     STEREO(DSP_BENCH_DELAY,bench_delay,1),
+#if CP100FX_DSP_BENCH_REVERB
     STEREO(DSP_BENCH_RV_CLASSIC,bench_reverb_classic,0),
     STEREO(DSP_BENCH_RV_CLASSIC,bench_reverb_classic,8),
     STEREO(DSP_BENCH_RV_SPATIAL,bench_reverb_spatial,1),
@@ -79,6 +80,7 @@ static const bench_case_t cases[] = {
     PAIR(DSP_BENCH_SPRING_HYBRID_CPU,bench_spring_hybrid,1024),
     PAIR(DSP_BENCH_SPRING_HYBRID_CPU,bench_spring_hybrid,1536),
     PAIR(DSP_BENCH_SPRING_HYBRID_CPU,bench_spring_hybrid,2048),
+#endif
 };
 #undef PAIR
 #undef MONO
@@ -212,11 +214,13 @@ static int configure(const bench_case_t *c,void *ctx)
     case DSP_BENCH_DELAY:
         return LOCAL(0u,96u)&&LOCAL(1u,70u)&&LOCAL(5u,32u)&&LOCAL(7u,48u)&&LOCAL(8u,48u)&&LOCAL(9u,64u)&&
             LOCAL(10u,v)&&param(c,ctx,CP100FX_DSP_PARAM_FX_TIME_MS,40u);
+#if CP100FX_DSP_BENCH_REVERB
     case DSP_BENCH_RV_CLASSIC: case DSP_BENCH_RV_SPATIAL:
     case DSP_BENCH_RV_NONLINEAR: case DSP_BENCH_RV_LEGACY_SPRING:
         return LOCAL(1u,v&7u)&&LOCAL(0u,96u)&&LOCAL(3u,55u)&&LOCAL(2u,70u);
     case DSP_BENCH_SPRING_PARAMETRIC: case DSP_BENCH_SPRING_HYBRID_CPU:
         return LOCAL(0u,32u)&&LOCAL(2u,75u)&&LOCAL(3u,64u)&&LOCAL(4u,100u)&&LOCAL(5u,32u)&&LOCAL(6u,127u);
+#endif
     case DSP_BENCH_COMPRESSOR:
         return LOCAL(0u,32u)&&LOCAL(1u,64u)&&LOCAL(2u,0u)&&LOCAL(3u,10u)&&LOCAL(4u,32u);
     case DSP_BENCH_GATE:
@@ -243,12 +247,14 @@ static int change(const bench_case_t *c,void *ctx,unsigned int n)
     case DSP_BENCH_DELAY:
         if(n==0u)return param(c,ctx,CP100FX_DSP_PARAM_FX_TIME_MS,65u);
         return LOCAL(1u,odd?70u:64u);
+#if CP100FX_DSP_BENCH_REVERB
     case DSP_BENCH_RV_CLASSIC: case DSP_BENCH_RV_SPATIAL:
     case DSP_BENCH_RV_NONLINEAR: case DSP_BENCH_RV_LEGACY_SPRING:
         if(c->variant>=8u&&n==0u)return LOCAL(9u,17u);
         return LOCAL(0u,odd?96u:80u);
     case DSP_BENCH_SPRING_PARAMETRIC: case DSP_BENCH_SPRING_HYBRID_CPU:
         return LOCAL(0u,odd?32u:24u);
+#endif
     case DSP_BENCH_COMPRESSOR:return LOCAL(1u,odd?64u:32u);
     case DSP_BENCH_GATE:return param(c,ctx,CP100FX_DSP_PARAM_DECAY,odd?8u:12u);
     case DSP_BENCH_NAM:return param(c,ctx,CP100FX_DSP_PARAM_MONITOR,odd?0u:1u);
@@ -431,6 +437,7 @@ static void run_case(const bench_case_t *c,void *fixed)
         begin=ticks();ok=ops->reset(ctx);row.reset_ticks=ticks()-begin;
         if(!ok){row.flags|=DSP_BENCH_ERR_SETUP;goto done;}
     }
+#if CP100FX_DSP_BENCH_REVERB
     if(c->module==DSP_BENCH_SPRING_HYBRID_CPU){
         unsigned n=c->variant;
         coeff=cp100fx_fx_pool_allocate(2u,n*sizeof(float));
@@ -443,6 +450,7 @@ static void run_case(const bench_case_t *c,void *fixed)
         if(!cp100fx_spatial_bench_bind_ir(ctx,coeff,n)){row.flags|=DSP_BENCH_ERR_SETUP;goto done;}
         row.state_words+=n;
     }
+#endif
     if(!configure(c,ctx)){row.flags|=DSP_BENCH_ERR_PARAM;goto done;}
 #ifndef CP100FX_DSP_BENCH_HOST
     if(c->module==DSP_BENCH_IR&&!prepare_ir(ctx)){row.flags|=DSP_BENCH_ERR_SETUP;goto done;}

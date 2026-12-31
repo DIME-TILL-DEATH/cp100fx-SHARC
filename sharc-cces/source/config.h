@@ -115,6 +115,12 @@
 #define CP100FX_DSP_BENCH 0
 #endif
 
+/* Host regression defaults to full coverage. Target TestBench may omit
+ * reverb implementation to keep code space available for compact work. */
+#ifndef CP100FX_DSP_BENCH_REVERB
+#define CP100FX_DSP_BENCH_REVERB 1
+#endif
+
 /* Stereo frames (L+R pairs) per DMA half-buffer. */
 #ifndef CP100FX_AUDIO_BLOCK_FRAMES
 #define CP100FX_AUDIO_BLOCK_FRAMES 32u

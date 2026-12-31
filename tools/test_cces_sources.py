@@ -12,7 +12,10 @@ for cfg in configs:
     assert {"modules/nam/reference", "modules/preamp", "modules/power_amp"} <= set(source.get("excluding", "").split("|"))
     excluded=set(source.get("excluding","").split("|"))
     if cfg.get("id").endswith(".1830000001"):
-        assert not {"modules/spatial","modules/spring"} & excluded
+        assert "modules/spatial" not in excluded
+        assert {"modules/spring","modules/spatial/fx_reverb_classic.c","modules/spatial/fx_reverb_legacy_spring.c","modules/spatial/fx_reverb_nonlinear.c","modules/spatial/fx_reverb_spatial.c","modules/spatial/kernels/reverb_classic.c","modules/spatial/kernels/reverb_common.c","modules/spatial/kernels/reverb_legacy_spring.c","modules/spatial/kernels/reverb_network.c","modules/spatial/kernels/reverb_nonlinear.c","modules/spatial/kernels/reverb_spatial.c"} <= excluded
+        assert not {"modules/spatial/fx_delay.c", "modules/spatial/fx_delay_xfade.c", "modules/spatial/kernels/legacy_delay.c"} & excluded
+        assert any(e.get("value") == "CP100FX_DSP_BENCH_REVERB=0" for e in cfg.findall(".//listOptionValue"))
     else:
         assert {"modules/spatial","modules/spring"} <= excluded
 print("CCES source roots: source/system only in all four configurations")

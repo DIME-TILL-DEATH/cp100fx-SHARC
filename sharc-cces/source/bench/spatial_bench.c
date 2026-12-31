@@ -3,12 +3,14 @@
 #include "spatial_bench.h"
 #include "dsp_bench.h"
 #include "../modules/spatial/fx_delay.h"
+#if CP100FX_DSP_BENCH_REVERB
 #include "../modules/spatial/fx_reverb_classic.h"
 #include "../modules/spatial/fx_reverb_spatial.h"
 #include "../modules/spatial/fx_reverb_nonlinear.h"
 #include "../modules/spatial/fx_reverb_legacy_spring.h"
 #include "../modules/spring/fx_reverb_spring_parametric.h"
 #include "../modules/spring/fx_reverb_spring_hybrid.h"
+#endif
 
 /* Standalone harness: control and process never preempt one another. */
 static unsigned parameter_id(unsigned p)
@@ -31,6 +33,7 @@ static int N##_param(void *p,unsigned id,unsigned v){N##_bench *s=p;return fx_##
 static int N##_process(void *p,cp100fx_dsp_block_t *b){N##_bench *s=p;return fx_##N##_process(&s->state,(fx_block){b->left,b->right,b->frames});} \
 const cp100fx_dsp_ops_t cp100fx_bench_##N##_stereo={0u,CP100FX_DSP_STEREO,sizeof(N##_bench),N##_init,N##_reset,N##_needs,N##_process,N##_param,0};
 SPATIAL(delay)
+#if CP100FX_DSP_BENCH_REVERB
 SPATIAL(reverb_classic)
 SPATIAL(reverb_spatial)
 SPATIAL(reverb_nonlinear)
@@ -48,15 +51,18 @@ const cp100fx_dsp_ops_t cp100fx_bench_##N##_stereo={0u,CP100FX_DSP_STEREO,sizeof
 SPRING(spring_parametric)
 SPRING(spring_hybrid)
 #undef SPRING
+#endif
 
 unsigned cp100fx_spatial_bench_ring_words(unsigned module)
 {
     switch(module){
     case DSP_BENCH_DELAY:return fx_delay_voice_words;
+#if CP100FX_DSP_BENCH_REVERB
     case DSP_BENCH_RV_CLASSIC:return fx_reverb_classic_voice_words;
     case DSP_BENCH_RV_SPATIAL:return fx_reverb_spatial_voice_words;
     case DSP_BENCH_RV_NONLINEAR:return fx_reverb_nonlinear_voice_words;
     case DSP_BENCH_RV_LEGACY_SPRING:return fx_reverb_legacy_spring_voice_words;
+#endif
     default:return 0u;
     }
 }
@@ -66,14 +72,18 @@ int cp100fx_spatial_bench_bind(unsigned module,void *p,float *primary,float *spa
 #define BIND(ID,N) case ID:{N##_bench *s=p;s->primary=primary;s->spare=spare;return 1;}
     switch(module){
     BIND(DSP_BENCH_DELAY,delay)
+#if CP100FX_DSP_BENCH_REVERB
     BIND(DSP_BENCH_RV_CLASSIC,reverb_classic)
     BIND(DSP_BENCH_RV_SPATIAL,reverb_spatial)
     BIND(DSP_BENCH_RV_NONLINEAR,reverb_nonlinear)
     BIND(DSP_BENCH_RV_LEGACY_SPRING,reverb_legacy_spring)
+#endif
     default:return 0;
     }
 #undef BIND
 }
+#if CP100FX_DSP_BENCH_REVERB
 int cp100fx_spatial_bench_bind_ir(void *ctx,const float *coeff,unsigned taps)
 {return fx_reverb_spring_hybrid_bind_ir(ctx,FX_SPRING_TANK,coeff,taps);}
+#endif
 #endif

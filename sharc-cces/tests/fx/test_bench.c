@@ -1,3 +1,4 @@
+#include "../../source/config.h"
 #include "../../source/bench/dsp_bench.h"
 #include "../../source/bench/fira_bench.h"
 #include <assert.h>
@@ -10,7 +11,7 @@ int main(void)
     r=g_dsp_bench_report;
     assert(r&&g_dsp_bench_status==DSP_BENCH_DONE&&r->status==DSP_BENCH_DONE);
     assert(r->magic==DSP_BENCH_MAGIC&&r->clock_kind==0u&&r->rows_written==r->expected_rows);
-    assert(r->rows_written==89u&&g_dsp_bench_words==17u+108u*r->rows_written);
+    assert(r->rows_written==(CP100FX_DSP_BENCH_REVERB?89u:65u)&&g_dsp_bench_words==17u+108u*r->rows_written);
     for(i=0;i<r->rows_written;++i){
         const volatile dsp_bench_row_t *row=&r->rows[i];
         assert(!row->flags&&row->state_words);
@@ -28,8 +29,8 @@ int main(void)
         }
         assert(row->phase[DSP_BENCH_CHANGE].setter_max_ticks==1u);
     }
-    assert(seen==((1u<<19)-1u- (1u<<8)-(1u<<9)));
-    puts("DSP Bench: 89 compact/spatial cases, all phases and report layout PASS (fake clock, not target timing)");
+    assert(seen==((1u<<(CP100FX_DSP_BENCH_REVERB?19u:13u))-1u-(1u<<8)-(1u<<9)));
+    printf("DSP Bench: %u cases, all phases and report layout PASS (fake clock, not target timing)\n",(unsigned)r->rows_written);
     {
         const volatile fira_bench_report_t *f=g_fira_bench_report;
         assert(f&&g_fira_bench_status==2u&&f->status==2u&&f->clock_kind==0u);
