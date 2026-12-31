@@ -1,4 +1,5 @@
 #include "../../source/bench/dsp_bench.h"
+#include "../../source/bench/fira_bench.h"
 #include <assert.h>
 #include <stdio.h>
 int main(void)
@@ -29,5 +30,14 @@ int main(void)
     }
     assert(seen==((1u<<19)-1u- (1u<<8)-(1u<<9)));
     puts("DSP Bench: 89 compact/spatial cases, all phases and report layout PASS (fake clock, not target timing)");
+    {
+        const volatile fira_bench_report_t *f=g_fira_bench_report;
+        assert(f&&g_fira_bench_status==2u&&f->status==2u&&f->clock_kind==0u);
+        assert(f->magic==FIRA_BENCH_MAGIC&&f->rows_written==FIRA_BENCH_ROWS&&!f->failed_rows);
+        assert(g_fira_bench_words==118u);
+        for(i=0u;i<FIRA_BENCH_ROWS;++i)
+            assert(f->rows[i].blocks==272u&&!f->rows[i].flags&&!f->rows[i].mismatches&&f->rows[i].elapsed_max_ticks);
+        puts("FIRA benchmark: six isolated/queued geometry cases PASS (software model, fake clock)");
+    }
     return 0;
 }

@@ -35,7 +35,7 @@ $(BUILD)/test_early_reflections: test_early_reflections.c $(ER_SOURCES) $(REF)/f
 	@mkdir -p $(@D)
 	$(CC) $(STRICT) $(CFLAGS) $(filter %.c,$^) -lm -o $@
 SPATIAL_SOURCES := $(wildcard $(SRC)/modules/spatial/*.c $(SRC)/modules/spatial/kernels/*.c $(SRC)/modules/spring/*.c)
-$(BUILD)/test_bench: test_bench.c $(SRC)/bench/spatial_bench.c $(SPATIAL_SOURCES) $(SRC)/bench/dsp_bench.c $(SRC)/bench/dsp_bench.h $(SRC)/bench/spatial_bench.h $(SRC)/modules/gate/gate.c $(SRC)/memory/fx_pool.c $(FX_SOURCES) $(ER_SOURCES) $(COMMON) $(HEADERS)
+$(BUILD)/test_bench: test_bench.c $(SRC)/bench/fira_bench.c $(SRC)/bench/fira_bench.h $(SRC)/dsp/accel_resource.c ../mock/fira_backend.c $(SRC)/bench/spatial_bench.c $(SPATIAL_SOURCES) $(SRC)/bench/dsp_bench.c $(SRC)/bench/dsp_bench.h $(SRC)/bench/spatial_bench.h $(SRC)/modules/gate/gate.c $(SRC)/memory/fx_pool.c $(FX_SOURCES) $(ER_SOURCES) $(COMMON) $(HEADERS)
 	@mkdir -p $(@D)
 	$(CC) $(STRICT) $(CFLAGS) -DCP100FX_DSP_BENCH=1 -DCP100FX_DSP_BENCH_HOST=1 $(filter %.c,$^) -lm -o $@
 $(BUILD)/test_pool: test_pool.c $(SRC)/memory/fx_pool.c $(SRC)/memory/fx_pool.h

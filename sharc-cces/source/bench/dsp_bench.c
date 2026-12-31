@@ -1,5 +1,6 @@
 #include "../config.h"
 #include "dsp_bench.h"
+#include "fira_bench.h"
 
 #if CP100FX_DSP_BENCH
 #include "../dsp/dsp_chain.h"
@@ -479,6 +480,7 @@ void cp100fx_dsp_bench_run(void)
     dsp_bench_report_t *report;
     unsigned int i,a,b,pmctl=0u,hz=0u,budget=0u;
     g_dsp_bench_status=DSP_BENCH_RUNNING;g_dsp_bench_words=0u;
+    g_fira_bench_status=g_fira_bench_words=0u;g_fira_bench_report=0;
     g_dsp_bench_report=0;
 #ifdef CP100FX_DSP_BENCH_HOST
     report=&host_report;hz=400000000u;budget=262144u;
@@ -534,6 +536,17 @@ void cp100fx_dsp_bench_run(void)
 finish:
     report->status=report->failed_rows||report->rows_written!=report->expected_rows?
         DSP_BENCH_FAILED:DSP_BENCH_DONE;
+    /* Separate stopped-audio FIRA probe: no reuse after IR or MODE1 fault.
+     * Budget failures in isolated CPU spatial rows do not prevent it. */
+    if(report->rows_written==report->expected_rows){
+#ifdef CP100FX_DSP_BENCH_HOST
+        if(!report->failed_rows)cp100fx_fira_bench_run(budget);
+#else
+        if(report->rows[report->rows_written-1u].module==DSP_BENCH_IR&&
+           !report->rows[report->rows_written-1u].flags)
+            cp100fx_fira_bench_run(budget);
+#endif
+    }
     g_dsp_bench_status=report->status;
 }
 #endif
