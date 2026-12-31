@@ -1,6 +1,6 @@
-# Relative NAM Tone Stack — investigation 1
+# Relative NAM Tone Stack — standalone research
 
-Standalone host research only. Run `node research.js` (no dependencies). The numerical implementation is JavaScript, not a production DSP kernel. Parameters are integer 0..20 (display /2), default reference 10,10,10. Default mode None; Linear Pre/Post and the NAM wrapper are outside this first circuit experiment. No metadata parsing, presence or depth.
+Only effect-library/tonestack; no CCES production project, NAM, SPI, STM32 or preset integration. Owner contract: None default, Linear Pre/Post, Marshall Post, Fender/Mark Pre; controls/capture integer 0..20 (display /2), capture default 10 (5.0), manual only. Gain is independent and before NAM. No Presence or Depth.
 
 ## Circuit model
 
@@ -12,56 +12,45 @@ Sources:
 
 Marshall has split middle track; Fender and Mark use a rheostat. Source impedances 1k/40k/45k and 1M load are approximations, not measured. Mark's optional 100k series resistor and volume bright cap excluded. Pot audio taper approximated by p^2.5, linear where indicated (Mark taper assumed); endpoints use 1 ohm. Actual taper and source/load to be verified. No tube simulation. Independent nodal oracle uses a complex frequency-domain solve represented as a real block system.
 
-## Method
 
-Let G be the resistor conductance matrix, E capacitor incidence, C diagonal capacitance, and v=G^-1(b*x-E*i). Capacitor voltages e=E^T*v, i=s*C*e. Then M=E^T G^-1 E C, u=E^T G^-1 b, and H=-s*o^T G^-1 E C (I+s*M)^-1 u (DC is zero). The cubic denominator is det(I+s*M); adjugate gives a quadratic numerator after factoring s. The common DC zero cancels analytically in the ratio. Work in q=s/1000 for conditioning.
+## Algorithm
 
-Relative cascade uses three sections: target numerator/reference numerator; paired two RC poles; remaining one RC pole. Compare float-rounded SOS coefficients and trapezoidal state-variable integrators (TPT). Both use the same analog section factors. This is a fixed-parameter experiment only; no smoothing or concurrent parameter publishing. Float32 sample simulation rounds elementary operations, not a SHARC cycle model. TPT prototype computes divisions in tick; these must be hoisted to prepare in a production kernel. No actual SPICE, CCES, target timing, or listening claim. The 81-bin frequency grid is not a continuous bound. Inverse stability checked for center reference on all target points and selected extreme pairs, not all possible rounded SOS pairings. Magnitude only, no phase/time-varying qualification.
+- `research.js` is the historical JS circuit oracle. `node research.js` reruns fixed-parameter comparisons; `results.json` records the first host experiment.
+- `node regularization.js` reruns spectral-factor design on 2106 directed corner pairs; `regularization-results.json` holds those results. For an offending cascade choose one section and replace its denominator by the stable spectral factor of |D(jw)|² + lambda |N(jw)|². First-order or second-order section order is unchanged. Choose lambda by a frequency grid followed by bounded doubling/bisection and verification of the full cascade. Of three candidates choose the least RMS deviation from the ideally clipped magnitude over 20 Hz–20 kHz. Mean errors (old global wet/dry blend -> new method) on guarded pairs: Marshall 7.59 -> 1.81 dB, Fender 9.19 -> 4.06 dB, Mark 8.82 -> 3.97 dB. Some extreme pairs still have up to 24 dB error. This is not exact inverse recovery, and spectral-factor regularization changes phase. It is an experimental choice, not a listening-qualified final algorithm.
+- `design.c`: derive RC polynomials via nodal conductance matrix and three capacitor states; factor the common DC zero and RC poles; target/capture ratio is two biquads and one first-order section. Linear uses low shelf 120 Hz, peak 800 Hz Q=.7, high shelf 6 kHz, prewarped bilinear and 0.6 dB per integer step (=1.2 dB per display unit); these values are provisional. All modes use the same coefficient-design path and candidate 17.9 dB cap. Equal BMT or None is exact bypass.
+- `ts_regularize`: rational Bernstein subdivision of magnitude-squared polynomials on x=w²=t/(1-t), positive denominator coefficients give a convex upper bound; depth and node limits with conservative product-of-section-peaks fallback. This is a numerical ideal-model bound, not formal interval arithmetic. Scale first two prefix transfers to <= unity with compensating gain in last section; no extra per-sample multiply. Recompute analog representation of actual rounded SOS/TPT coefficients and check continuous-frequency bound <= requested cap+0.1 dB. This checks stationary linear transfer, NOT time-domain amplitude or float roundoff under arbitrary signals. TPT internal state can exceed interstage amplitude.
+- `kernel.c`: mono, caller-owned state; 2 second-order and one first-order filter for analog modes, three second-order for Linear. Algorithm dispatch outside steady-state sample loop; no per-sample divisions, pow, allocation, or cross-effect calls. SOS 13/15 multiplies before compiler optimization; TPT depends on operation scheduling. Gain has one multiply or exact neutral bypass.
+- Gain candidate slopes 1.2, 1.8, 2.4 dB/display unit; default test slope 1.8, candidate limit +/-12 dB. Formula uses relative difference, not absolute pot position. Gain and Tone Stack limits are independent: +12 and +17.9 dB can stack to +29.9 dB PRE. This is NOT a recommended final joint headroom policy; fit with real captures and evaluate clipping/extrapolation before integration.
+- `ts_instance` uses one history and active/pending prepared snapshots. Request serialized at block boundary, ramp 128 samples to dry, switch/reset history only at next begin_block, ramp 128 up. Latest request wins; return to active cancels pending. No interpolation of unstable coefficients and no second simultaneous filter. This may produce a brief audible dip/modulation when rapidly turning knobs; test listening and consider alternatives after CPU measurement. Input Gain ramps linearly in amplitude over 128 frames; independent of tone mode. Caller owns synchronization and routes gain before NAM, tone once at PRE or POST returned by ts_begin_block. No ISR mailbox implemented.
 
-## Experimental boost guard
-
-The product of exact per-section peak magnitudes provides a conservative continuous-frequency fallback for the ideal cascade. Tighten this bound on the full cascade: multiply the magnitude-squared polynomials, transform x=w^2=t/(1-t) to Bernstein coefficients, and use rational Bernstein coefficient ratios with positive denominator coefficients as upper bounds. Subdivide by de Casteljau until the bound is within 1e-5 relative of evaluated lower bound, or use the conservative fallback. A 1e-6 amplitude margin is added to the tight bound. This is a numerical ideal-model bound, not a formal interval-arithmetic proof. Blend with unity: Hsafe = (1-alpha)+alpha*Hrelative, alpha = min(1,(10^(18/20)-1)/(bound-1)) when bound exceeds the limit. The triangle inequality bounds the ideal response by +18 dB; this is a conservative global mix, not frequency-selective regularization or an audio peak limiter. Large boosts can therefore reduce intended correction across all frequencies. Tested bound against all center-reference frequency grids and applied to selected center-worst and global-worst reference/target pairs. GuardedCenter reports the number of center-reference targets affected, including DC and Nyquist. Floating-point errors and internal headroom still need qualification. Scale the cascade input by alpha in production rather than amplifying first. At equal settings or None, use exact bypass. No dynamic transitions implemented.
-
-## Gain
-
-Candidate dB/unit slopes 1.2, 1.8 and 2.4; delta in displayed units, clamp candidate +/-12 dB; gain = 10^(clamp(delta*slope)/20). Unity at equality, independent of tone stack mode. Final slope must be fitted to real captures. Do not normalize wet audio independently for objective comparisons.
-
-## Real NAM validation candidates (not downloaded or processed)
-
-- https://www.tone3000.com/tones/marshall-jcm800-bass-series-1540 — multiple gain/EQ groups; exact BMT settings not all documented.
-- https://www.tone3000.com/tones/marshall-jcm800-2203-updated-2534 — fixed EQ and gain in 0.5 increments; amplifier has gain mod; useful for gain fit.
-- https://www.tone3000.com/tones/mark-iic-high-gain-86876 — single documented Mark setting, not a controlled EQ sweep.
-
-Use paired identical DI and calibration, same capture architecture and sample rate, no boost changes, same master/presence/cab/load; compare uncorrected baseline, PRE and POST for each target via raw ESR, aligned spectral error and loudness-matched blind listening. For gain fit, scan dB offset on one common reference, evaluate held-out DI and target settings. Do not claim real capture comparison without actual files.
-
-## Results
-
-See results.json for the executed V8 host run. Values in dB except peakOut (amplitude), p positions are integers 0..20. allReferencePeak is the maximum across all min/max settings at each sampled frequency, not just center; this exposes the need for regularization. Next: continuous/denser verification of the guard, C mono kernels with prepared coefficients and transition tests; obtain matched captures and fit gain, then target measurement. No integration.
-
-## Portable C99 processing experiment
-
-`kernel.c` implements caller-owned mono SOS/TPT prepared snapshots and state, with no division, allocation, or transcendental functions in the audio loop. It accepts analog section coefficients and alpha from the JS design oracle; the circuit solver and guard are NOT yet ported to C. Gain law is independently configurable and prepared outside processing. Alpha=0 is exact dry bypass; caller must select it for None/equal settings and reset before re-enable. No smoothing, preset, concurrency or control parser.
-
-Verified locally with the exact source blob `f5ca4246f47594bd105edf20957560314aeffb2b`:
+## Standalone host test
 
 ```sh
-cc -std=c99 -O2 -Wall -Wextra -Werror -pedantic -ffp-contract=off -fno-fast-math -DTS_TEST kernel.c -lm -o test
-./test
-cc -std=c99 -O1 -g -Wall -Wextra -Werror -pedantic -ffp-contract=off -fno-fast-math -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie -DTS_TEST kernel.c -lm -o test-sanitize
-./test-sanitize
+make -C effect-library/tonestack test
+make -C effect-library/tonestack sanitize
+make -C effect-library/tonestack sanitize-quick
+make -C effect-library/tonestack bench
 ```
 
-Both runs: SOS max sine error 0.000134526105 dB; TPT 8.26042241e-07 dB; exact partition invariance (1 vs 32 samples), exact dry bypass, finite sample outputs and gain sanity checks. Test fixture is Mark B/M/T 2/6/8 against capture 5/5/5, four sine frequencies. This does not qualify every C configuration or parameter transition. No target build or cycle measurement. The current kernel is intentionally unoptimized, including generic SOS first-order processing.
+Actual local GCC strict C99 build (-O2 -g -Wall -Wextra -Werror -pedantic -ffp-contract=off -fno-fast-math) and full ASan/UBSan (-O1, no PIE) passed. Initial full sanitizer command timed out; independent rerun completed with exit 0. Quick sanitizer also passed. Source blob hashes in `host-results.json` match exact tested local files. Host only; not CI, not hardware.
 
-## Capture comparison tool
+124404 pairs at 48000 and 48828.125 Hz: all 9261 target values against center AND all capture values against center for each analog model/rate, all 27x27 corners (except equal for analog), 1024 deterministic pseudorandom pairs per analog model/rate, all 27x27 corners for both Linear modes/rates. 8846 regularized. Both SOS and TPT tested against complex reference of regularized analog cascade at 83 frequencies including DC/Nyquist. Max rounded full-band bound 17.901214/17.9001824 dB; max sampled error .00596734422/.000534649628 dB; max phase error .000546544393/6.5531881e-7 rad. Independent complex nodal ratio error 6.13811276e-10 across all analog corners at five normalized angular frequencies; same component assumptions, independent solve. Fixed sine fixtures, exact block partition equality, neutral bypass, latest-wins transition and relative Gain tested. Noise/impulse 70 cases (5 active modes x 2 rates x 7 pairs): output peak 1.11293221/1.11293173 for input <=.1, internal state peaks .482201755/.0873570815, worst SOS vs TPT ESR 5.45252739e-9; long silence decays. Note output peak > .1*10^(18/20); frequency magnitude bound is not a sample peak limiter. Transition fixture max adjacent step .00133905979, not proof of inaudibility. No exhaustive 9261² arbitrary-pair or listening qualification.
 
-`compare_wav.py` (Python 3, numpy, scipy) compares already rendered, sample-aligned mono 48 kHz WAVs, without independent loudness normalization:
+## CCES standalone benchmark
+
+`bench.c` has standalone main, no board/audio/DMA initialization. Create separate ADSP-21489 Release executable with `design.c kernel.c bench.c` and include directory; define TS_TARGET_SHARC; math library and binary64-or-better double (DBL_MANT_DIG>=53, enforced by design.c), no fast-math, enough stack for bounded recursive Bernstein search (up to 40 levels). Do not link this into normal firmware. Use same compiler optimization/clock as production when comparing. Run from reset, wait until debugger-visible ts_bench_done==20, inspect ts_bench_results[20] (mode, algorithm, center/extreme capture, prep min/max/mean, 32-frame steady min/max/mean, transition max, rounded bound), ts_bench_timer_overhead, ts_bench_gain_max. Capture MAP and stack usage, CPU clock, compiler options. Timing on target uses repository precedent __builtin_emuclk(); unsigned wrap subtraction, no assumed clock. Host bench ran successfully, but clock() granularity/noise makes its isolated block numbers unsuitable for target estimates. Host sizeof config=120 bytes, instance=272 bytes (not SHARC words). If double precision unavailable or foreground design too costly, consider cached capture coefficients / precomputed model terms or moving preparation to MCU; this needs target measurement and explicit later protocol design.
+
+## Real NAM validation (blocked)
+
+- https://www.tone3000.com/tones/marshall-jcm800-2203-updated-2534 — fixed EQ and gain 0.5 increments, gain mod, A2-Full/Lite; exclude boost variants.
+- https://www.tone3000.com/tones/marshall-jcm800-bass-series-1540 — exploratory EQ/gain groups; not exact 2203 circuit oracle.
+- https://www.tone3000.com/tones/mark-iic-high-gain-86876 — single Mark documented setting; no controlled sweep.
+
+Use paired identical DI and calibration, same capture architecture and sample rate, no boost changes, same master/presence/cab/load; compare uncorrected baseline, PRE and POST for each target via raw ESR, aligned spectral error and loudness-matched blind listening. For gain fit, scan dB offset on one common reference, evaluate held-out DI and target settings. `compare_wav.py` compares already rendered, aligned mono 48 kHz WAVs, without independent loudness normalization:
 
 ```sh
 python compare_wav.py target.wav reference.wav pre.wav post.wav --skip 24000
 python compare_wav.py target.wav gain-minus6.wav gain-zero.wav gain-plus6.wav
 ```
 
-Reports raw ESR, RMS level error, and Welch spectral RMSE over 40 Hz–10 kHz excluding bins more than 60 dB below the target peak. The script does not perform NAM inference, alignment, calibration, or generate corrected audio; those steps must use identical rendering conditions. Select slope by minimizing aggregate held-out error, not by normalizing the output. Verified with synthetic 250 Hz sine float WAVs: identical ESR=0 and spectral/level error=0; half-amplitude ESR=0.25, level=-6.0206 dB, spectral RMSE=6.0206 dB. No real capture results yet.
-
-The JCM800 2203 Jesco series has A2-Full and A2-Lite versions with fixed documented BMT/master/presence, 11.4 dBu input calibration and gain increments of 0.5. Exclude SD1 captures. The Bass Series is a different circuit, useful only as exploratory PRE/POST or EQ evidence, not as the 2203 oracle. Obtain matched Fender/Mark captures with fixed switches and known controls; TONE3000 download requires authorized access, and the T3K license restricts redistribution of model files. Keep those files local and out of the repository.
+No real NAM capture files downloaded or processed; no matched Fender/Mark sets found yet. Keep third-party captures local, do not redistribute. No claims of actual SPICE, hardware, acoustic or capture validation. Next: target cycles and memory, real paired NAM captures/DI, fit Gain and joint headroom; refine transition/regularization if needed. Integration only after owner review.

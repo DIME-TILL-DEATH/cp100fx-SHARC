@@ -1,0 +1,58 @@
+{
+  "testedSourceBlobs": {
+    "design.c": "6a916b8be329bc09de1f9183b351893ffc1a0167",
+    "tonestack.h": "818cd6519b2c244dd842c930d6b147c8c3d9f65f",
+    "kernel.c": "d70e295e2a187002eca07ba150be0b5d739395fb",
+    "test.c": "1f68085b9a9a4747d6e90abfa23704dbef2641a9",
+    "bench.c": "93b46737f66ea7715d465af291dac6fecdd900e4",
+    "Makefile": "cc662cd247b303cff69bc35fbce6829e45921287",
+    ".gitignore": "011b774c24017dfe10b5ed4246f34b2cd0078962"
+  },
+  "host": {
+    "compiler": "GCC strict C99",
+    "normalExit": 0,
+    "sanitizerExit": 0,
+    "sanitizerQuickExit": 0,
+    "fullPairs": 124404,
+    "guarded": 8846,
+    "quickPairs": 10524,
+    "quickGuarded": 1522,
+    "sampleRates": [
+      48000,
+      48828.125
+    ],
+    "frequencyBins": 83,
+    "complexNodalRelativeError": 6.13811276e-10,
+    "roundedFullBandDb": [
+      17.901214,
+      17.9001824
+    ],
+    "maxGridDb": [
+      17.9012054,
+      17.9001737
+    ],
+    "maxMagnitudeErrorDb": [
+      0.00596734422,
+      0.000534649628
+    ],
+    "maxPhaseErrorRad": [
+      0.000546544393,
+      6.5531881e-7
+    ],
+    "noiseImpulseOutputPeak": [
+      1.11293221,
+      1.11293173
+    ],
+    "noiseImpulseStatePeak": [
+      0.482201755,
+      0.0873570815
+    ],
+    "noiseImpulseMaxEsr": 5.45252739e-9,
+    "transitionMaxStep": 0.00133905979,
+    "hostConfigBytes": 120,
+    "hostInstanceBytes": 272,
+    "benchExit": 0
+  },
+  "target": "not executed",
+  "realNam": "not executed"
+}
