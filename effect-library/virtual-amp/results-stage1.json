@@ -1,0 +1,225 @@
+{
+  "rows": [
+    {
+      "fs": 48000,
+      "name": "clean",
+      "bias": [
+        -0.08025,
+        -0.08025,
+        204.35344,
+        1.43482,
+        0
+      ],
+      "relativeRms": 2.2745046688625522e-7,
+      "peakV": 0.00013062065944779988,
+      "maxIter": 6,
+      "maxResidual": 9.941225620480054e-11,
+      "lowPlate": 0,
+      "negativePlateCurrent": 632,
+      "gridOutside": 592,
+      "plateOutside": 0,
+      "initMisses": 0,
+      "runtimeMisses": 0,
+      "tableBytes": 16400
+    },
+    {
+      "fs": 48000,
+      "name": "crunch",
+      "bias": [
+        -0.08025,
+        -0.08025,
+        231.59876,
+        1.84705,
+        0
+      ],
+      "relativeRms": 2.220896004626008e-7,
+      "peakV": 0.0001130712975481174,
+      "maxIter": 6,
+      "maxResidual": 9.990741567378336e-11,
+      "lowPlate": 0,
+      "negativePlateCurrent": 664,
+      "gridOutside": 630,
+      "plateOutside": 0,
+      "initMisses": 0,
+      "runtimeMisses": 0,
+      "tableBytes": 16400
+    },
+    {
+      "fs": 48000,
+      "name": "cold",
+      "bias": [
+        -0.08025,
+        -0.08025,
+        274.02777,
+        2.59803,
+        0
+      ],
+      "relativeRms": 7.714121097507049e-9,
+      "peakV": 6.210847622867277e-7,
+      "maxIter": 5,
+      "maxResidual": 9.94244088101115e-11,
+      "lowPlate": 0,
+      "negativePlateCurrent": 168,
+      "gridOutside": 162,
+      "plateOutside": 0,
+      "initMisses": 0,
+      "runtimeMisses": 0,
+      "tableBytes": 16400
+    },
+    {
+      "fs": 48000,
+      "name": "cold39k",
+      "bias": [
+        -0.08025,
+        -0.08025,
+        292.05168,
+        3.10297,
+        0
+      ],
+      "relativeRms": 1.0543767254386045e-8,
+      "peakV": 1.896147612256982e-7,
+      "maxIter": 5,
+      "maxResidual": 9.947824074901801e-11,
+      "lowPlate": 0,
+      "negativePlateCurrent": 168,
+      "gridOutside": 163,
+      "plateOutside": 0,
+      "initMisses": 0,
+      "runtimeMisses": 0,
+      "tableBytes": 16400
+    },
+    {
+      "fs": 48000,
+      "name": "follower",
+      "bias": [
+        150,
+        149.85007,
+        300,
+        150.59436,
+        0
+      ],
+      "relativeRms": 2.519210721230939e-9,
+      "peakV": 1.389418446962054e-8,
+      "maxIter": 3,
+      "maxResidual": 9.975220822966424e-11,
+      "lowPlate": 0,
+      "negativePlateCurrent": 0,
+      "gridOutside": 0,
+      "plateOutside": 0,
+      "initMisses": 0,
+      "runtimeMisses": 0,
+      "tableBytes": 16400
+    },
+    {
+      "fs": 48828.125,
+      "name": "clean",
+      "bias": [
+        -0.08025,
+        -0.08025,
+        204.35344,
+        1.43482,
+        0
+      ],
+      "relativeRms": 2.2862451993385216e-7,
+      "peakV": 0.00013595236923436005,
+      "maxIter": 6,
+      "maxResidual": 9.997802585814952e-11,
+      "lowPlate": 0,
+      "negativePlateCurrent": 625,
+      "gridOutside": 584,
+      "plateOutside": 0,
+      "initMisses": 0,
+      "runtimeMisses": 0,
+      "tableBytes": 16400
+    },
+    {
+      "fs": 48828.125,
+      "name": "crunch",
+      "bias": [
+        -0.08025,
+        -0.08025,
+        231.59876,
+        1.84705,
+        0
+      ],
+      "relativeRms": 2.3088305111835252e-7,
+      "peakV": 0.00012320766090567759,
+      "maxIter": 6,
+      "maxResidual": 9.975083172658605e-11,
+      "lowPlate": 0,
+      "negativePlateCurrent": 657,
+      "gridOutside": 615,
+      "plateOutside": 0,
+      "initMisses": 0,
+      "runtimeMisses": 0,
+      "tableBytes": 16400
+    },
+    {
+      "fs": 48828.125,
+      "name": "cold",
+      "bias": [
+        -0.08025,
+        -0.08025,
+        274.02777,
+        2.59803,
+        0
+      ],
+      "relativeRms": 7.601294990165634e-9,
+      "peakV": 6.627018294125264e-7,
+      "maxIter": 6,
+      "maxResidual": 9.841195566795413e-11,
+      "lowPlate": 0,
+      "negativePlateCurrent": 178,
+      "gridOutside": 174,
+      "plateOutside": 0,
+      "initMisses": 0,
+      "runtimeMisses": 0,
+      "tableBytes": 16400
+    },
+    {
+      "fs": 48828.125,
+      "name": "cold39k",
+      "bias": [
+        -0.08025,
+        -0.08025,
+        292.05168,
+        3.10297,
+        0
+      ],
+      "relativeRms": 1.054328990022331e-8,
+      "peakV": 1.9593368794090793e-7,
+      "maxIter": 6,
+      "maxResidual": 9.946940406763138e-11,
+      "lowPlate": 0,
+      "negativePlateCurrent": 177,
+      "gridOutside": 174,
+      "plateOutside": 0,
+      "initMisses": 0,
+      "runtimeMisses": 0,
+      "tableBytes": 16400
+    },
+    {
+      "fs": 48828.125,
+      "name": "follower",
+      "bias": [
+        150,
+        149.85007,
+        300,
+        150.59436,
+        0
+      ],
+      "relativeRms": 2.4839074384123903e-9,
+      "peakV": 1.364124635472308e-8,
+      "maxIter": 3,
+      "maxResidual": 9.994786305555538e-11,
+      "lowPlate": 0,
+      "negativePlateCurrent": 0,
+      "gridOutside": 0,
+      "plateOutside": 0,
+      "initMisses": 0,
+      "runtimeMisses": 0,
+      "tableBytes": 16400
+    }
+  ],
+  "derivativeError": 3.496994360752126e-13
+}
