@@ -1,0 +1,9 @@
+* Dempwolf-Zolzer 2011 Table 1 RSD-1; independent B-source realization.
+* No parasitic capacitors here: stage netlists stamp them explicitly.
+.func sp(z) {max(z,0)+ln(1+exp(-abs(z)))}
+.func ik(g,a) {0.002242*pow(sp(3.4*(g+a/103.2))/3.4,1.26)}
+.func ig(g) {0.0006177*pow(sp(9.901*g)/9.901,1.314)+8.025e-8}
+.subckt triode_rsd1 a g k
+Ba a k I={ik(v(g,k),v(a,k))-ig(v(g,k))}
+Bg g k I={ig(v(g,k))}
+.ends triode_rsd1

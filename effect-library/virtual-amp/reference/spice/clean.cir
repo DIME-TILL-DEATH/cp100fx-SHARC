@@ -1,0 +1,27 @@
+* clean: standalone stage; SI units, ngspice validation pending
+.include rsd1.lib
+Vb b 0 300
+Vin in 0 DC 0 SIN(0 4 500)
+Cin in x 2.2e-8
+Rs x g 68000
+Rg g 0 1000000
+Ra b a 100000
+Rk k 0 1500
+Ck k 0 0.000025
+Cga g a 2.4e-12
+Cgk g k 2.3e-12
+Cak a k 9e-13
+Xtriode a g k triode_rsd1
+Cout a out 2.2e-8
+Rl out 0 1000000
+.options reltol=1e-8 abstol=1e-12 vntol=1e-8
+.control
+op
+print v(g) v(a) v(k)
+tran 1u 40m 0 1u
+set wr_singlescale
+set wr_vecnames
+wrdata clean.csv v(in) v(g) v(a) v(k) v(out)
+quit
+.endc
+.end
